@@ -13,17 +13,44 @@ cd "$root"
 
 # 模块依赖图：与 build.zig 保持一致。新增层时必须同步这里。
 # 写法要点：`--dep X` 必须在它所属的 `-M...` 之前，且 root 模块的 --dep 要在整串最前面。
+# 依赖图必须与 build.zig 保持一致。新增模块时同步更新这里。
+# 格式：<模块名>:<路径>[:<依赖1>,<依赖2>...]
+LAYERS=(
+  "base:pkg/base/src/root.zig:"
+  "log:pkg/log/src/root.zig:"
+  "config:pkg/config/src/root.zig:"
+  "response:pkg/response/src/root.zig:base"
+  "extract:pkg/extract/src/root.zig:base,response"
+  "di:pkg/di/src/root.zig:base"
+  "middleware:pkg/middleware/src/root.zig:base,extract,response"
+  "router:pkg/router/src/root.zig:base,extract,response"
+  "server:pkg/server/src/root.zig:base,router,extract,response,di"
+  "app:pkg/app/src/root.zig:base,router,extract,response,di,server,middleware,log,config"
+)
+
 build_args() {
   local f="$1"
-  echo "-fno-emit-bin" \
-    "--dep base --dep router --dep extract --dep response --dep di --dep app --dep server -Mroot=$f" \
-    "-Mbase=pkg/base/src/root.zig" \
-    "--dep base -Mresponse=pkg/response/src/root.zig" \
-    "--dep base --dep response -Mextract=pkg/extract/src/root.zig" \
-    "--dep base -Mdi=pkg/di/src/root.zig" \
-    "--dep base --dep extract --dep response -Mrouter=pkg/router/src/root.zig" \
-    "--dep base --dep router --dep extract --dep response -Mserver=pkg/server/src/root.zig" \
-    "--dep base --dep router --dep extract --dep response --dep di --dep server -Mapp=pkg/app/src/root.zig"
+  # root 模块依赖全部层
+  local root_deps=""
+  for layer in "${LAYERS[@]}"; do
+    root_deps="$root_deps --dep ${layer%%:*}"
+  done
+  echo "-fno-emit-bin $root_deps -Mroot=$f"
+
+  for layer in "${LAYERS[@]}"; do
+    local name="${layer%%:*}"
+    local rest="${layer#*:}"
+    local path="${rest%%:*}"
+    local deps="${rest#*:}"
+    local dep_flags=""
+    if [ -n "$deps" ]; then
+      IFS=',' read -ra arr <<< "$deps"
+      for d in "${arr[@]}"; do
+        dep_flags="$dep_flags --dep $d"
+      done
+    fi
+    echo "$dep_flags -M$name=$path"
+  done
 }
 
 fail=0
