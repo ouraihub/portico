@@ -14,6 +14,18 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
     });
 
+    const log = b.addModule("log", .{
+        .root_source_file = b.path("pkg/log/src/root.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+
+    const config = b.addModule("config", .{
+        .root_source_file = b.path("pkg/config/src/root.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+
     const response = b.addModule("response", .{
         .root_source_file = b.path("pkg/response/src/root.zig"),
         .target = target,
@@ -88,6 +100,8 @@ pub fn build(b: *std.Build) void {
     portico.addImport("middleware", middleware);
     portico.addImport("extract", extract);
     portico.addImport("response", response);
+    portico.addImport("log", log);
+    portico.addImport("config", config);
     portico.addImport("server", server);
     portico.addImport("app", app);
 
@@ -95,6 +109,8 @@ pub fn build(b: *std.Build) void {
     // 每个层单独测试，避免一个层失败掩盖其他层的问题
     const layers = .{
         .{ "base", base },
+        .{ "log", log },
+        .{ "config", config },
         .{ "response", response },
         .{ "extract", extract },
         .{ "di", di },
@@ -115,6 +131,8 @@ pub fn build(b: *std.Build) void {
         t.root_module.addImport("middleware", middleware);
         t.root_module.addImport("extract", extract);
         t.root_module.addImport("response", response);
+        t.root_module.addImport("log", log);
+        t.root_module.addImport("config", config);
         t.root_module.addImport("router", router);
         t.root_module.addImport("server", server);
         t.root_module.addImport("app", app);
