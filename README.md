@@ -1,0 +1,222 @@
+# Portico
+
+Portico is a small HTTP API framework for Zig. Applications declare routes and
+beans in Zig; the route table, handler shape checks, dependency graph, and
+error-catalog checks are resolved at compile time where possible.
+
+The public application API is the `portico` module. The framework currently
+builds against Zig **0.17.1**.
+
+## Three-minute quickstart
+
+From the repository root:
+
+```sh
+zig version
+zig build run-hello
+```
+
+`run-hello` keeps the server in the foreground. In a second terminal, call it
+with curl:
+
+```sh
+# macOS, Linux, and Git Bash
+curl -i http://127.0.0.1:8080/
+
+# Windows PowerShell or cmd.exe (use curl.exe in PowerShell)
+curl.exe -i http://127.0.0.1:8080/
+```
+
+The response is a JSON greeting (`{"message":"hello"}`). Stop the server
+with `Ctrl-C`.
+
+### Run the users example
+
+The users example demonstrates typed path/query/body extraction, validation,
+DI, external configuration, middleware, and an in-memory DAO:
+
+```sh
+zig build run-users
+```
+
+It reads `examples/users/resources/application.zon` and listens on port 8081.
+Create a user from another terminal:
+
+```sh
+# macOS, Linux, and Git Bash
+curl -i -X POST http://127.0.0.1:8081/api/users \
+  -H 'content-type: application/json' \
+  -d '{"name":"ann","email":"ann@example.com","password":"correct horse"}'
+
+curl -i 'http://127.0.0.1:8081/api/users?page=1&page_size=20'
+curl -i http://127.0.0.1:8081/api/users/1
+```
+
+```powershell
+# Windows PowerShell (the native alternative to shell quoting)
+Invoke-RestMethod -Method Post `
+  -Uri http://127.0.0.1:8081/api/users `
+  -ContentType 'application/json' `
+  -Body '{"name":"ann","email":"ann@example.com","password":"correct horse"}'
+
+Invoke-RestMethod -Uri 'http://127.0.0.1:8081/api/users?page=1&page_size=20'
+```
+
+The password is accepted for registration but is not included in a user
+response. The example uses memory storage, so data disappears when the process
+stops.
+
+Configuration can be overridden without editing the ZON file:
+
+```sh
+# Any shell: command-line override
+zig build run-users -- --server.port=9000
+
+# POSIX shells
+APP_SERVER_PORT=9001 zig build run-users
+
+# PowerShell
+$env:APP_SERVER_PORT = "9001"; zig build run-users
+```
+
+## A small typed route
+
+A controller declares route patterns and typed handlers. `Path`, `Query`,
+`Json`, and the return type are part of the handler signature:
+
+```zig
+const portico = @import("portico");
+const domain = @import("domain");
+
+pub fn UserController(comptime Service: type) type {
+    return struct {
+        pub const prefix = "/api/users";
+        pub const routes = .{
+            portico.get("/{id}", getById),
+        };
+
+        fn getById(
+            svc: *Service,
+            id: portico.Path(domain.UserId),
+        ) !portico.json(domain.UserVo) {
+            const user = try svc.getById(id.value);
+            return .{ .value = domain.UserVo.from(user) };
+        }
+    };
+}
+```
+
+Route conflicts, missing route declarations, invalid path parameters, and
+unsupported handler shapes are compile errors rather than runtime routing
+configuration failures.
+
+## Composition, DI, and configuration
+
+The application module is the composition root: it chooses implementations,
+registers beans, selects middleware, and collects controller routes.
+
+```zig
+const portico = @import("portico");
+const app_config = @import("app_config");
+const user_service = @import("user_service");
+const user_controller = @import("user_controller");
+const MemoryUserDao = @import("memory_user_dao");
+
+pub const AppConfig = app_config.AppConfig;
+pub const UserDao = MemoryUserDao;
+pub const UserService = user_service.UserService(UserDao);
+pub const UserController = user_controller.UserController(UserService);
+
+const spec: portico.Spec = .{
+    .beans = &.{ UserDao, UserService },
+    .config = AppConfig,
+    .middleware = &.{ portico.mw.TraceId, portico.mw.Recover },
+    .errors = &.{user_service.catalog},
+};
+
+pub const App = portico.App(
+    spec,
+    portico.collectRoutes(spec, &.{UserController}),
+);
+```
+
+A configuration type is an ordinary Zig struct. Portico loads defaults,
+`application.zon`, an optional profile file, environment variables, and command
+line overrides in that order. The users example defines `server.host`,
+`server.port`, and `limits.body_bytes` in `src/config/app_config.zig`, with the
+file at `resources/application.zon` supplying example values.
+
+## Example layout
+
+The users example follows the conventional controller/service/DAO split while
+keeping the application wiring explicit:
+
+```text
+examples/users/
+  main.zig                         # process entry point and server startup
+  application.zig                  # composition root: beans, config, routes
+  resources/
+    application.zon                # external configuration
+  src/
+    controller/user_controller.zig # HTTP routes, extraction, DTO/VO mapping
+    service/user_service.zig       # business orchestration and rules
+    service/user_rules.zig         # reusable validation rules
+    dao/user_dao.zig               # storage contract
+    dao/memory/memory_user_dao.zig # in-memory DAO implementation
+    domain/                        # entities, DTOs, VOs, query types
+    exception/user_error.zig       # service/DAO errors and catalog
+    config/app_config.zig          # typed configuration and Options mapping
+  tests/
+    controller/                    # HTTP contract tests
+    service/                       # business-rule tests
+    dao/                           # persistence-semantics tests
+    config/                        # configuration-loading tests
+```
+
+`main.zig` loads `AppConfig`, derives `portico.Options`, initializes the
+application, installs a log sink, and calls `app.run()`. Replacing the memory
+DAO is a composition-root change; the service depends on the DAO contract, not
+on HTTP or a concrete storage backend.
+
+## Build and test commands
+
+Run these from `portico/`:
+
+```sh
+zig build                 # build and install the hello/users executables
+zig build check             # version, formatting, file length, and test locations
+zig build test             # layer tests plus example/domain/service/DAO/API tests
+zig build test-fuzz        # parser fuzz corpus test
+zig build bench -Doptimize=ReleaseFast  # routing and in-memory request benchmarks
+```
+
+`check` and the separate compile-error assertions use Bash scripts in `scripts/`.
+
+```sh
+zig build test-compile-errors
+```
+
+Both steps need `bash` on `PATH`; on Windows, use Git Bash or WSL.
+Controller tests use `portico.testing.TestApp`: they exercise HTTP dispatch in
+memory, without accepting socket connections. Server integration tests use loopback.
+
+`bench` compares routing with a simple linear scan, then measures JSON and
+text responses in memory, including a 100-worker run. It is not a network load test.
+
+## Portico compared with Spring Boot 3 and axum
+
+| Capability | Portico | Spring Boot 3 | axum |
+| --- | --- | --- | --- |
+| Typed routing | Compile-time route declarations (`get`, `post`, etc.), route-conflict checks, and typed extractors such as `Path(T)`, `Query(T)`, and `Json(T)`. | Annotation-based mappings such as `@GetMapping`; Java types are checked by the compiler, while mapping/context errors are generally discovered during application startup. | Typed `Router` handlers and extractor traits such as `Path<T>`, `Query<T>`, and `Json<T>`; the router is composed in Rust code. |
+| DI | `Spec.beans` declares a compile-time bean graph; handler parameters can receive registered typed beans. | Runtime application context with annotations/configuration and a mature ecosystem of scopes and integrations. | No built-in bean-container convention; shared state is normally passed with `State` or application-owned layers. |
+| Configuration | Typed Zig struct plus ZON files, profile files, `APP_*` environment overrides, and `--section.field=value` command-line overrides. | Rich property binding, profiles, environment/config-file conventions, and many integrations. | No single framework-wide configuration model; applications choose crates and their own loading/validation. |
+| BF.Core alignment | `portico.core_contracts` provides the concepts used by the examples: `PageQuery`/`PageResult`, `ErrorCatalog`, `ValidationErrors`, and `ErrorResponse`. This is conceptual alignment, not a BF.Core binary or wire-compatibility dependency. | No built-in BF.Core dependency; equivalent DTO, validation, pagination, and error contracts are application code or library choices. | No built-in BF.Core dependency; equivalent contracts are application types and extractors/layers. |
+
+Portico is intentionally closer to a compile-time application toolkit than to a
+full enterprise platform. It does not currently promise database drivers or an
+ORM, authentication/authorization, OpenAPI generation, distributed tracing,
+transactions/AOP, or a Spring-sized integration catalog. The examples are
+intended to show the wiring and HTTP contracts, not to imply production
+readiness for every deployment. `Options` exposes basic body, connection, and
+graceful-drain limits, but no performance or resource-pooling result is claimed
+here.

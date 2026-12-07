@@ -1,4 +1,4 @@
-//! 配置类（模块 `app_config`，对应 `@ConfigurationProperties`）。
+//! 用户服务的配置与监听选项映射。
 //! 字段结构与 resources/application.zon 一致；环境变量 `APP_<SECTION>_<FIELD>`
 //! 与命令行 `--<section>.<field>=` 可覆盖任一字段。
 const portico = @import("portico");

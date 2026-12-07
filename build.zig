@@ -125,44 +125,68 @@ pub fn build(b: *std.Build) void {
     portico.addImport("server", server);
     portico.addImport("app", app);
 
+    const structure = b.addSystemCommand(&.{ "bash", "scripts/check-structure.sh" });
+    b.step("check", "Check toolchain, formatting, and source layout").dependOn(&structure.step);
+
     // --- 测试 ---------------------------------------------------------------
-    // 每个层单独测试，避免一个层失败掩盖其他层的问题
-    const layers = .{
+    const test_step = b.step("test", "Run framework and example tests");
+    const test_modules = .{
         .{ "base", base },
         .{ "core", core },
-        .{ "log", log },
         .{ "config", config },
-        .{ "testing", testing_mod },
-        .{ "response", response },
-        .{ "extract", extract },
         .{ "di", di },
+        .{ "extract", extract },
+        .{ "log", log },
         .{ "middleware", middleware },
+        .{ "response", response },
         .{ "router", router },
         .{ "server", server },
         .{ "app", app },
         .{ "portico", portico },
+        .{ "testing_request", b.createModule(.{
+            .root_source_file = b.path("pkg/testing/src/request.zig"),
+            .target = target,
+            .optimize = optimize,
+        }) },
+        .{ "testing_response", b.createModule(.{
+            .root_source_file = b.path("pkg/testing/src/response.zig"),
+            .target = target,
+            .optimize = optimize,
+        }) },
     };
-
-    const test_step = b.step("test", "Run all layer tests");
-    inline for (layers) |entry| {
-        const name = entry[0];
-        const mod = entry[1];
-        const t = b.addTest(.{ .root_module = mod });
-        t.root_module.addImport("base", base);
-        t.root_module.addImport("di", di);
-        t.root_module.addImport("middleware", middleware);
-        t.root_module.addImport("extract", extract);
-        t.root_module.addImport("response", response);
-        t.root_module.addImport("log", log);
-        t.root_module.addImport("config", config);
-        t.root_module.addImport("testing", testing_mod);
-        t.root_module.addImport("router", router);
-        t.root_module.addImport("core", core);
-        t.root_module.addImport("server", server);
-        t.root_module.addImport("app", app);
-        const run = b.addRunArtifact(t);
-        run.step.name = b.fmt("test-{s}", .{name});
-        test_step.dependOn(&run.step);
+    const suites = .{
+        .{ "unit/base/base_test", .{"base"} },
+        .{ "unit/core/core_test", .{"core"} },
+        .{ "unit/config/config_test", .{"config"} },
+        .{ "unit/di/di_test", .{"di"} },
+        .{ "unit/extract/extract", .{ "extract", "core" } },
+        .{ "unit/log/logger", .{"log"} },
+        .{ "unit/log/redact", .{"log"} },
+        .{ "unit/log/sink", .{"log"} },
+        .{ "unit/log/types", .{"log"} },
+        .{ "unit/middleware/middleware", .{"middleware"} },
+        .{ "unit/response/response", .{ "response", "core" } },
+        .{ "unit/router/declaration", .{"router"} },
+        .{ "unit/router/pattern", .{ "router", "base" } },
+        .{ "unit/router/table", .{ "router", "extract" } },
+        .{ "unit/testing/request", .{"testing_request"} },
+        .{ "unit/testing/response", .{"testing_response"} },
+        .{ "integration/app_test", .{ "app", "router", "config", "log" } },
+        .{ "integration/app_alloc_test", .{"portico"} },
+        .{ "integration/server_test", .{ "server", "base" } },
+    };
+    inline for (suites) |suite| {
+        const module = b.createModule(.{
+            .root_source_file = b.path("tests/" ++ suite[0] ++ ".zig"),
+            .target = target,
+            .optimize = optimize,
+        });
+        inline for (suite[1]) |name| {
+            inline for (test_modules) |dep| {
+                if (comptime std.mem.eql(u8, name, dep[0])) module.addImport(name, dep[1]);
+            }
+        }
+        _ = addTestRun(b, test_step, "test-" ++ suite[0], module);
     }
 
     // --- 编译失败用例 --------------------------------------------------------
@@ -178,12 +202,26 @@ pub fn build(b: *std.Build) void {
         .root_module = b.createModule(.{
             .root_source_file = b.path("bench/router.zig"),
             .target = target,
-            .optimize = .ReleaseFast,
+            .optimize = optimize,
         }),
     });
     bench.root_module.addImport("router", router);
     const bench_run = b.addRunArtifact(bench);
-    b.step("bench", "Run routing microbenchmarks").dependOn(&bench_run.step);
+    const bench_step = b.step("bench", "Run routing and request microbenchmarks");
+    bench_step.dependOn(&bench_run.step);
+
+    const request_bench = b.addExecutable(.{
+        .name = "portico-bench-request",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("bench/request.zig"),
+            .target = target,
+            .optimize = optimize,
+        }),
+    });
+    request_bench.root_module.addImport("portico", portico);
+    const request_bench_run = b.addRunArtifact(request_bench);
+    request_bench_run.step.dependOn(&bench_run.step);
+    bench_step.dependOn(&request_bench_run.step);
 
     const fuzz = b.createModule(.{
         .root_source_file = b.path("tests/fuzz/input_parsers.zig"),

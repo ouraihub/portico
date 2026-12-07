@@ -1,5 +1,4 @@
-//! 启动入口（对应 `@SpringBootApplication` 主类的 `main`）：
-//! 加载配置、接日志、启动。装配在 application.zig，业务在 src/。
+//! 加载配置、接入日志并启动服务。应用装配见 application.zig。
 //!
 //!   zig build run-users                        # 读 resources/application.zon
 //!   zig build run-users -- --server.port=9000  # 命令行覆盖

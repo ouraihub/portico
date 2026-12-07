@@ -145,18 +145,3 @@ pub const pattern = router.pattern;
 /// HTTP 方法与状态码别名，省得应用到处 `@import("std")`。
 pub const Method = std.http.Method;
 pub const Status = std.http.Status;
-
-test {
-    _ = app;
-    _ = server;
-    _ = base;
-    _ = router;
-    _ = di;
-    _ = extract;
-    _ = middleware;
-    _ = logger;
-    _ = config_mod;
-    _ = testing_mod;
-    _ = response;
-    _ = core;
-}

@@ -32,6 +32,7 @@ pub const InvokeFn = *const fn (
     req: *std.http.Server.Request,
     params: []const Param,
     template: []const u8,
+    scratch: std.mem.Allocator,
 ) void;
 
 pub const Dispatch = struct {
@@ -41,7 +42,7 @@ pub const Dispatch = struct {
     invoke: InvokeFn,
 
     /// 处理一个请求。总是写一次响应。
-    pub fn handle(self: Dispatch, req: *std.http.Server.Request) void {
+    pub fn handle(self: Dispatch, req: *std.http.Server.Request, scratch: std.mem.Allocator) void {
         // 1) 拆 target：`?` 之前是路径，之后是 query
         const target = req.head.target;
         const q = std.mem.indexOfScalar(u8, target, '?');
@@ -54,7 +55,7 @@ pub const Dispatch = struct {
 
         switch (m.kind) {
             .found => {
-                self.invoke(self.context, m.entry.?, req, m.params, m.template);
+                self.invoke(self.context, m.entry.?, req, m.params, m.template, scratch);
             },
             .method_not_allowed => {
                 var allow_buf: [64]u8 = undefined;
@@ -71,100 +72,3 @@ pub const Dispatch = struct {
         }
     }
 };
-
-// ---------------------------------------------------------------------------
-
-const testing = std.testing;
-
-fn makeEntries() [3]router.declaration.Entry {
-    const H = struct {
-        fn h() void {}
-    };
-    return .{
-        .{
-            .method = .GET,
-            .template = "/health",
-            .segments = comptime router.pattern.parsePattern("/health"),
-            .endpoint = @ptrCast(&H.h),
-            .type_name = "test.handler",
-            .caller = testCaller,
-            .param_shape = @splat(.unsupported),
-            .param_len = 0,
-            .param_count = 0,
-            .controller = "test",
-        },
-        .{
-            .method = .GET,
-            .template = "/users/{id}",
-            .segments = comptime router.pattern.parsePattern("/users/{id}"),
-            .endpoint = @ptrCast(&H.h),
-            .type_name = "test.handler",
-            .caller = testCaller,
-            .param_shape = @splat(.unsupported),
-            .param_len = 0,
-            .param_count = 1,
-            .controller = "test",
-        },
-        .{
-            .method = .POST,
-            .template = "/users",
-            .segments = comptime router.pattern.parsePattern("/users"),
-            .endpoint = @ptrCast(&H.h),
-            .type_name = "test.handler",
-            .caller = testCaller,
-            .param_shape = @splat(.unsupported),
-            .param_len = 0,
-            .param_count = 0,
-            .controller = "test",
-        },
-    };
-}
-
-test "formatAllow writes comma separated list" {
-    const methods = [_]Method{ .GET, .POST, .PUT };
-    var buf: [32]u8 = undefined;
-    try testing.expectEqualStrings("GET, POST, PUT", router.table.formatAllow(&methods, &buf));
-}
-
-test "table resolves found and 405 and 404" {
-    var entries = makeEntries();
-    var t = try Table.init(testing.allocator, &entries);
-    defer t.deinit();
-
-    var p: [router.table.max_params]Param = undefined;
-    var a: [router.table.max_allowed]Method = undefined;
-
-    try testing.expectEqual(router.MatchKind.found, t.match(.GET, "/health", &p, &a).kind);
-    try testing.expectEqual(router.MatchKind.found, t.match(.GET, "/users/7", &p, &a).kind);
-    try testing.expectEqual(router.MatchKind.method_not_allowed, t.match(.GET, "/users", &p, &a).kind);
-    try testing.expectEqual(router.MatchKind.not_found, t.match(.GET, "/missing", &p, &a).kind);
-}
-
-test "query string is stripped before matching" {
-    var entries = makeEntries();
-    var t = try Table.init(testing.allocator, &entries);
-    defer t.deinit();
-
-    var p: [router.table.max_params]Param = undefined;
-    var a: [router.table.max_allowed]Method = undefined;
-
-    // 模拟 Dispatch.handle 里的切分
-    const target = "/users/42?x=1&y=2";
-    const i = std.mem.indexOfScalar(u8, target, '?').?;
-    const path = target[0..i];
-    try testing.expectEqualStrings("/users/42", path);
-
-    const m = t.match(.GET, path, &p, &a);
-    try testing.expectEqual(router.MatchKind.found, m.kind);
-    try testing.expectEqualStrings("42", m.params[0].value);
-}
-
-fn testCaller(
-    _: *anyopaque,
-    _: *const router.declaration.Entry,
-    _: *std.http.Server.Request,
-    _: []const Param,
-    _: []const u8,
-    _: *const @import("extract").Parts,
-    _: *router.declaration.CallOutcome,
-) void {}

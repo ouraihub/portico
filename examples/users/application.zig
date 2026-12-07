@@ -1,4 +1,4 @@
-//! 组合根（模块 `users_application`，对应 Spring 的应用上下文）：
+//! 应用组合根：
 //! 选定 DAO 实现，实例化 service 与 controller，声明 Bean、配置、中间件。
 //! 唯一同时看到所有层的模块。
 //!

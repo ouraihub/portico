@@ -1,6 +1,4 @@
-//! controller 层测试（对应 `@SpringBootTest` + MockMvc）：经 `portico.testing.TestApp`
-//! 在内存中走完整链路（路由 → 中间件 → 参数绑定 → controller → service → dao → 响应），
-//! 不开端口。只验证 HTTP 契约：状态码、响应体形状、错误码、头。
+//! 用 `portico.testing.TestApp` 在内存中验证 HTTP 状态、响应体、错误码和响应头。
 //! 业务规则与存储语义分别在 tests/service、tests/dao 里测。
 const std = @import("std");
 const portico = @import("portico");

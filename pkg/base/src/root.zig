@@ -11,8 +11,3 @@ pub const Param = struct { name: []const u8, value: []const u8 };
 
 pub const Options = options.Options;
 pub const Shutdown = shutdown.Shutdown;
-
-test {
-    _ = options;
-    _ = shutdown;
-}

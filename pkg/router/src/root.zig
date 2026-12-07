@@ -27,9 +27,3 @@ pub const Table = table.Table;
 /// 路由表匹配结果（区分 found / 405 / 404）。
 pub const Match = table.Match;
 pub const MatchKind = table.MatchKind;
-
-test {
-    _ = pattern;
-    _ = declaration;
-    _ = table;
-}

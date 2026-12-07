@@ -83,7 +83,7 @@ pub const Shutdown = struct {
 /// 同一进程只运行一个服务，因此这是安全的。
 var signal_target: *Shutdown = undefined;
 
-fn posixHandler(_: c_int) callconv(.c) void {
+fn posixHandler(_: std.posix.SIG) callconv(.c) void {
     signal_target.request();
 }
 
@@ -116,64 +116,3 @@ const win = if (builtin.os.tag == .windows) struct {
         return 0;
     }
 };
-
-// ---------------------------------------------------------------------------
-
-test "initially not requested, nothing in flight" {
-    var threaded: Io.Threaded = .init(std.testing.allocator, .{});
-    defer threaded.deinit();
-
-    const sh = Shutdown.init(threaded.io());
-    try std.testing.expect(!sh.requested());
-    try std.testing.expectEqual(@as(u32, 0), sh.inflightCount());
-}
-
-test "request flips the flag" {
-    var threaded: Io.Threaded = .init(std.testing.allocator, .{});
-    defer threaded.deinit();
-
-    var sh = Shutdown.init(threaded.io());
-    sh.request();
-    try std.testing.expect(sh.requested());
-}
-
-test "begin/finish tracks inflight count" {
-    var threaded: Io.Threaded = .init(std.testing.allocator, .{});
-    defer threaded.deinit();
-
-    var sh = Shutdown.init(threaded.io());
-    sh.begin();
-    sh.begin();
-    try std.testing.expectEqual(@as(u32, 2), sh.inflightCount());
-    sh.finish();
-    try std.testing.expectEqual(@as(u32, 1), sh.inflightCount());
-    sh.finish();
-    try std.testing.expectEqual(@as(u32, 0), sh.inflightCount());
-}
-
-test "drain returns true immediately when idle" {
-    var threaded: Io.Threaded = .init(std.testing.allocator, .{});
-    defer threaded.deinit();
-    const io = threaded.io();
-
-    var sh = Shutdown.init(io);
-    const start = Io.Clock.Timestamp.now(io, .awake);
-    try std.testing.expect(sh.drain(5000, 10));
-    const elapsed = start.durationTo(Io.Clock.Timestamp.now(io, .awake));
-    try std.testing.expect(elapsed.raw.toMilliseconds() < 200);
-}
-
-test "drain times out while work remains" {
-    var threaded: Io.Threaded = .init(std.testing.allocator, .{});
-    defer threaded.deinit();
-    const io = threaded.io();
-
-    var sh = Shutdown.init(io);
-    sh.begin();
-    const start = Io.Clock.Timestamp.now(io, .awake);
-    try std.testing.expect(!sh.drain(60, 10));
-    const elapsed = start.durationTo(Io.Clock.Timestamp.now(io, .awake));
-    // 至少等满超时时间
-    try std.testing.expect(elapsed.raw.toMilliseconds() >= 50);
-    sh.finish();
-}

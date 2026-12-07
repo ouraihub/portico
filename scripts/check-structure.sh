@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+if [[ $(zig version) != 0.17.1 ]]; then
+    echo 'Portico requires Zig 0.17.1' >&2
+    exit 1
+fi
+
+zig fmt --check build.zig pkg src examples tests bench
+
+shopt -s globstar nullglob
+files=(build.zig README.md)
+for file in build.zig.zon {pkg,src,examples,tests,bench,scripts}/**/*.{zig,zon,md,sh}; do
+    [[ ! -f "$file" ]] || files+=("$file")
+done
+
+awk '
+    FNR == 501 {
+        printf "%s: exceeds 500 lines\n", FILENAME
+        failed = 1
+    }
+    FILENAME ~ /\.zig$/ && $0 ~ /^[[:space:]]*test([^[:alnum:]_]|$)/ &&
+    FILENAME !~ /^tests\/(unit|integration|compile_errors|fuzz)\// &&
+    FILENAME !~ /^examples\/[^/]+\/tests\// {
+        printf "%s:%d: test declaration outside a test directory\n", FILENAME, FNR
+        failed = 1
+    }
+    END { if (failed) exit 1 }
+' "${files[@]}"

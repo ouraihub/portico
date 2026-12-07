@@ -5,157 +5,47 @@
 //! 而 handler 必须保持编译期已知，才能按形参生成注入与提取代码。
 
 const std = @import("std");
+const route_mod = @import("route.zig");
+pub const Method = std.http.Method;
+pub const route = route_mod.route;
+pub const get = route_mod.get;
+pub const post = route_mod.post;
+pub const put = route_mod.put;
+pub const patch = route_mod.patch;
+pub const delete = route_mod.delete;
+pub const ParamKind = route_mod.ParamKind;
+pub const extractorConsumesBody = route_mod.extractorConsumesBody;
+pub const classifyParam = route_mod.classifyParam;
 const pattern = @import("pattern.zig");
 const extract = @import("extract");
 const response = @import("response");
 const core = @import("core");
 
-pub const Method = std.http.Method;
-
-/// 声明一条路由。`pattern` 会在编译期校验。
-pub fn route(
-    comptime method: Method,
-    comptime tmpl: []const u8,
-    comptime handler: anytype,
-) type {
-    comptime {
-        if (pattern.validatePattern(tmpl)) |err_name| {
-            @compileError("invalid route pattern \"" ++ tmpl ++ "\": " ++ err_name);
-        }
-        if (@TypeOf(handler) != type and @typeInfo(@TypeOf(handler)) != .@"fn") {
-            @compileError("route handler must be a function, got " ++ @typeName(@TypeOf(handler)));
-        }
-    }
-
-    return struct {
-        pub const http_method: Method = method;
-        pub const path_pattern = tmpl;
-        pub const endpoint = handler;
-
-        /// 该路由占用的路径参数个数，供调用方准备栈上参数数组。
-        pub const param_count = pattern.paramCount(tmpl);
-        /// 归一化模板，用于冲突检测与日志字段。
-        pub const canonical = pattern.normalized(tmpl);
-    };
-}
-
-pub fn get(comptime p: []const u8, comptime h: anytype) type {
-    return route(.GET, p, h);
-}
-pub fn post(comptime p: []const u8, comptime h: anytype) type {
-    return route(.POST, p, h);
-}
-pub fn put(comptime p: []const u8, comptime h: anytype) type {
-    return route(.PUT, p, h);
-}
-pub fn patch(comptime p: []const u8, comptime h: anytype) type {
-    return route(.PATCH, p, h);
-}
-pub fn delete(comptime p: []const u8, comptime h: anytype) type {
-    return route(.DELETE, p, h);
-}
-
-/// 采集到的单条路由（编译期元数据，运行期只读）。
 pub const Entry = struct {
     method: Method,
-    /// 归一化模板，例如 `/users/{id}`。
     template: []const u8,
-    /// 编译期切好的段表。运行期匹配直接用它，不再解析模板字符串。
     segments: []const Segment,
-    /// handler 的地址。类型信息不在这里——见 `type_name` 与 `param_shape`。
     endpoint: *const anyopaque,
-    /// handler 的类型名，用于诊断。
     type_name: []const u8,
-    /// handler 形参的形状描述，编译期算出，运行期只读。
-    /// 定长数组 + 有效长度，避免依赖 comptime 可变存储的切片。
     param_shape: [max_handler_params]ParamKind = @splat(.unsupported),
-    /// `param_shape` 中有效的前缀长度。
     param_len: usize = 0,
     param_count: usize,
     controller: []const u8,
-    /// 编译期为该 handler 生成的调用器。第一个参数是 app 提供的上下文
-    /// （通常是 DI 容器），第三个是请求信息。返回值写入响应。
     caller: Caller,
 };
 
-/// 调用器：把容器内 Bean 与请求信息填进 handler 形参并执行。
-///
-/// 签名与 `server.dispatch.InvokeFn` 一致，便于直接挂到路由条目上。
-/// `context` 是 app 层提供的容器；`req`/`params`/`template` 是请求信息。
-/// 响应由 handler 自己写，或由 app 层在 handler 返回后补写。
-pub const Caller = *const fn (
-    context: *anyopaque,
-    entry: *const Entry,
-    req: *std.http.Server.Request,
-    params: []const pattern.Param,
-    template: []const u8,
-    parts: *const extract.Parts,
-    out: *CallOutcome,
-) void;
-
-/// 返回值槽位的最大字节数。覆盖常见返回类型（JSON DTO、字符串切片等）。
+pub const Caller = *const fn (context: *anyopaque, entry: *const Entry, req: *std.http.Server.Request, params: []const pattern.Param, template: []const u8, parts: *const extract.Parts, out: *CallOutcome) void;
 pub const max_response_slot: usize = 256;
-
-/// 调用结果。调用器把 handler 的返回值或错误写在这里，
-/// 由 app 层决定如何转成 HTTP 响应。
 pub const CallOutcome = struct {
-    /// handler 返回的错误（提取失败或业务错误）。非 null 时忽略 `value`。
-    /// 业务错误在这里是同 HTTP 状态的内置错误（见 `response.carrierOf`），
-    /// 业务详情在 `entry`。
     err: ?extract.Error = null,
-    /// 业务错误码表命中的条目；内置错误为 null，由 `response.entryOf(err)` 决定。
     entry: ?core.ErrorEntry = null,
-    /// handler 的返回值，指向调用器栈帧上的临时存储。
-    /// 只在 `writeTo` 调用期间有效。
     value_ptr: ?*const anyopaque = null,
-    /// 把返回值写入响应。调用器已按返回值类型生成。
     write_fn: ?*const fn (value: *const anyopaque, writer: *response.Writer) anyerror!void = null,
-    /// 返回值存储槽。由调用方提供，长度与返回值类型一致（`@sizeOf`）。
     slot: [max_response_slot]u8 align(16) = undefined,
-
     pub fn writeTo(self: CallOutcome, writer: *response.Writer) !void {
-        if (self.value_ptr) |v| {
-            if (self.write_fn) |f| try f(v, writer);
-        }
+        if (self.value_ptr) |v| if (self.write_fn) |f| try f(v, writer);
     }
 };
-
-/// handler 形参的类别。由 `collect` 在编译期按形参类型判定。
-pub const ParamKind = enum {
-    /// `*Bean`：注入容器内实例
-    bean,
-    /// `*CallInfo`（或等价的请求信息）：注入请求上下文
-    call_info,
-    /// 提取器：调用其 `extract(parts)` 得到值
-    extractor,
-    /// 其他类型：已由 `collect` 报编译错误，不会出现在运行期
-    unsupported,
-};
-
-/// 提取器是否消耗请求体。用于强制「消耗体的提取器必须是最后一个形参」。
-pub fn extractorConsumesBody(comptime T: type) bool {
-    return @hasDecl(T, "consumes_body") and T.consumes_body;
-}
-
-/// 判定单个 handler 形参的类别。
-/// `Beans` 用于确认 `*T` 确实是已注册的 Bean。
-pub fn classifyParam(comptime Beans: []const type, comptime T: type) ParamKind {
-    const info = @typeInfo(T);
-
-    // 提取器是值类型（struct），带 `extractor_kind` 声明。
-    // 必须先排除指针：`@hasDecl` 不能用于指针类型。
-    if (info == .@"struct" and @hasDecl(T, "extractor_kind")) return .extractor;
-    if (info != .pointer) return .unsupported;
-
-    const Child = info.pointer.child;
-    for (Beans) |B| {
-        if (B == Child) return .bean;
-    }
-    // 请求信息类型由 app 层定义，形状为 `*T` 且 T 有 `req`/`params` 字段
-    if (@hasField(Child, "req") and @hasField(Child, "params")) return .call_info;
-
-    return .unsupported;
-}
 
 const Segment = pattern.Segment;
 
@@ -463,7 +353,7 @@ fn assertMappedErrors(comptime E: type, comptime catalogs: []const type, comptim
 
 /// 比较两条已归一化模板的「结构」：字面段必须相同，参数段与尾捕获视为同形。
 /// 这样 `/u/{id}` 与 `/u/{name}` 会被判为冲突。
-fn patternShapeEqual(comptime a: []const u8, comptime b: []const u8) bool {
+pub fn patternShapeEqual(comptime a: []const u8, comptime b: []const u8) bool {
     const segs_a = comptime pattern.parsePattern(a);
     const segs_b = comptime pattern.parsePattern(b);
     if (segs_a.len != segs_b.len) return false;
@@ -479,113 +369,4 @@ fn patternShapeEqual(comptime a: []const u8, comptime b: []const u8) bool {
         }
     }
     return true;
-}
-
-// ---------------------------------------------------------------------------
-// 测试
-// ---------------------------------------------------------------------------
-
-const testing = std.testing;
-
-fn noop() void {}
-
-test "route carries method, template, handler" {
-    const R = get("/users/{id}", noop);
-    try testing.expectEqual(Method.GET, R.http_method);
-    try testing.expectEqualStrings("/users/{id}", R.path_pattern);
-    try testing.expectEqualStrings("/users/{id}", R.canonical);
-    try testing.expectEqual(@as(usize, 1), R.param_count);
-    try testing.expect(R.endpoint == noop);
-}
-
-test "all verbs are available" {
-    try testing.expectEqual(Method.GET, get("/a", noop).http_method);
-    try testing.expectEqual(Method.POST, post("/a", noop).http_method);
-    try testing.expectEqual(Method.PUT, put("/a", noop).http_method);
-    try testing.expectEqual(Method.PATCH, patch("/a", noop).http_method);
-    try testing.expectEqual(Method.DELETE, delete("/a", noop).http_method);
-}
-
-test "joinPrefix concatenates" {
-    try testing.expectEqualStrings("/api/users", comptime joinPrefix("/api", "/users"));
-    try testing.expectEqualStrings("/users", comptime joinPrefix("", "/users"));
-}
-
-const DemoController = struct {
-    pub const prefix = "/api";
-    pub const routes = .{
-        get("/users", noop),
-        post("/users", noop),
-        get("/users/{id}", noop),
-    };
-};
-
-test "collect gathers routes with prefix applied" {
-    const entries = comptime collect(&.{}, &.{DemoController});
-    try testing.expectEqual(@as(usize, 3), entries.len);
-    try testing.expectEqualStrings("/api/users", entries[0].template);
-    try testing.expectEqual(Method.POST, entries[1].method);
-    try testing.expectEqualStrings("/api/users/{id}", entries[2].template);
-    try testing.expectEqual(@as(usize, 1), entries[2].param_count);
-}
-
-test "empty path inside a prefixed controller means the prefix root" {
-    const C = struct {
-        pub const prefix = "/api/users";
-        pub const routes = .{
-            get("", list),
-            get("/", root),
-        };
-        fn list() void {}
-        fn root() void {}
-    };
-    // 两者归一化后都是 /api/users，属结构性重复 → 该用例只验证其一时的结果
-    const One = struct {
-        pub const prefix = "/api/users";
-        pub const routes = .{get("", list)};
-        fn list() void {}
-    };
-    const entries = comptime collect(&.{}, &.{One});
-    try testing.expectEqualStrings("/api/users", entries[0].template);
-    _ = C;
-}
-
-test "empty path without prefix is a compile error" {
-    // 该用例由 tests/compile_errors/empty_route.zig 覆盖（编译失败用例）
-    try testing.expect(@hasDecl(@import("pattern.zig"), "validatePattern"));
-}
-
-test "collect without prefix" {
-    const C = struct {
-        pub const routes = .{get("/health", noop)};
-    };
-    const entries = comptime collect(&.{}, &.{C});
-    try testing.expectEqual(@as(usize, 1), entries.len);
-    try testing.expectEqualStrings("/health", entries[0].template);
-}
-
-test "same path different methods is allowed" {
-    const C = struct {
-        pub const routes = .{
-            get("/x", noop),
-            post("/x", noop),
-            delete("/x", noop),
-        };
-    };
-    const entries = comptime collect(&.{}, &.{C});
-    try testing.expectEqual(@as(usize, 3), entries.len);
-}
-
-test "shape comparison treats param names as equal" {
-    try testing.expect(comptime patternShapeEqual("/u/{id}", "/u/{name}"));
-    try testing.expect(comptime patternShapeEqual("/f/{*a}", "/f/{*b}"));
-    try testing.expect(!comptime patternShapeEqual("/u/{id}", "/u/{id}/x"));
-    try testing.expect(!comptime patternShapeEqual("/u/{id}", "/v/{id}"));
-    // 参数段与尾捕获不是同形：`/f/{x}` 只吃一段，`/f/{*x}` 吃余下全部
-    try testing.expect(!comptime patternShapeEqual("/f/{x}", "/f/{*x}"));
-}
-
-test "normalization makes trailing slash a conflict" {
-    try testing.expect(comptime patternShapeEqual("/health", "/health/"));
-    try testing.expect(comptime patternShapeEqual("//a//b", "/a/b"));
 }
