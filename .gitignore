@@ -8,3 +8,7 @@ zig-out/
 # 编辑器
 .vscode/
 .idea/
+
+# 参考源码（只读，各自有独立仓库）
+axum-ref/
+jetzig/
