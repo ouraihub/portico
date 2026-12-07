@@ -46,6 +46,7 @@ test "POST creates user, response has no password fields" {
     defer res.deinit();
     try expectStatus(res, 201);
     try testing.expectEqualStrings("application/json", res.header("content-type").?);
+    try testing.expectEqual(@as(usize, 32), res.header("x-trace-id").?.len);
     try testing.expect(std.mem.indexOf(u8, res.body, "password") == null);
     try testing.expect(std.mem.indexOf(u8, res.body, "hash") == null);
 
@@ -152,7 +153,12 @@ test "GET by id, list, DELETE lifecycle" {
         var res = try t.client.get("/api/users/1");
         defer res.deinit();
         try expectStatus(res, 404);
-        try expectCode(res, 2001);
+        const trace = res.header("x-trace-id").?;
+        try testing.expectEqual(@as(usize, 32), trace.len);
+        var parsed = try res.json();
+        defer parsed.deinit();
+        try testing.expectEqual(@as(i64, 2001), parsed.value.object.get("code").?.integer);
+        try testing.expectEqualStrings(trace, parsed.value.object.get("trace_id").?.string);
     }
 }
 
@@ -190,19 +196,4 @@ test "list page size is capped" {
     var parsed = try res.json();
     defer parsed.deinit();
     try testing.expectEqual(@as(i64, @intCast(portico.PageQuery.max_page_size)), parsed.value.object.get("page_size").?.integer);
-}
-
-test "every response carries a trace id; error body repeats it" {
-    var t: Fixture = undefined;
-    try setup(&t, .{});
-    defer t.deinit();
-
-    var res = try t.client.get("/api/users/99");
-    defer res.deinit();
-    const trace = res.header("x-trace-id").?;
-    try testing.expectEqual(@as(usize, 32), trace.len);
-
-    var parsed = try res.json();
-    defer parsed.deinit();
-    try testing.expectEqualStrings(trace, parsed.value.object.get("trace_id").?.string);
 }

@@ -185,7 +185,7 @@ Run these from `portico/`:
 ```sh
 zig build                 # build and install the hello/users executables
 zig build check             # version, formatting, file length, and test locations
-zig build test             # layer tests plus example/domain/service/DAO/API tests
+zig build test             # framework and example test suites
 zig build test-fuzz        # parser fuzz corpus test
 zig build bench -Doptimize=ReleaseFast  # routing and in-memory request benchmarks
 ```
@@ -197,8 +197,9 @@ zig build test-compile-errors
 ```
 
 Both steps need `bash` on `PATH`; on Windows, use Git Bash or WSL.
-Controller tests use `portico.testing.TestApp`: they exercise HTTP dispatch in
-memory, without accepting socket connections. Server integration tests use loopback.
+Controller tests dispatch HTTP in memory using `portico.testing.TestApp`.
+Fixture initialization binds an ephemeral port but does not start an accept loop.
+Server integration tests send requests over loopback.
 
 `bench` compares routing with a simple linear scan, then measures JSON and
 text responses in memory, including a 100-worker run. It is not a network load test.

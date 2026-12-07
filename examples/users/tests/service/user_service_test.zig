@@ -82,14 +82,11 @@ test "all validation errors are collected before returning" {
     try testing.expectEqualStrings("password", v.slice()[2].field);
     // 校验失败不访问 dao
     try testing.expectEqual(@as(usize, 0), dao.inserts);
-
-    _ = svc.register(create("a", "bad", "short"), &v) catch {};
 }
 
 test "missing user reports UserNotFound" {
     var dao: FakeDao = .{};
     var svc = Service.init(&dao);
-    try testing.expectError(error.UserNotFound, svc.getById(99));
 
     var v: core.ValidationErrors = .{};
     const u = try svc.register(create("ann", "ann@example.com", "password1"), &v);

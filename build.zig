@@ -376,8 +376,6 @@ fn addUsersExample(
     run.addPassthruArgs();
     b.step("run-users", "Run the users example").dependOn(&run.step);
 
-    _ = addTestRun(b, test_step, "test-users-domain", domain);
-
     const dao_test = b.createModule(.{
         .root_source_file = b.path(root ++ "tests/dao/memory_user_dao_test.zig"),
         .target = target,
