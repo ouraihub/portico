@@ -16,16 +16,17 @@ cd "$root"
 # 依赖图必须与 build.zig 保持一致。新增模块时同步更新这里。
 # 格式：<模块名>:<路径>[:<依赖1>,<依赖2>...]
 LAYERS=(
+  "core:pkg/core/src/root.zig:"
   "base:pkg/base/src/root.zig:"
   "log:pkg/log/src/root.zig:"
   "config:pkg/config/src/root.zig:"
-  "response:pkg/response/src/root.zig:base"
-  "extract:pkg/extract/src/root.zig:base,response"
+  "response:pkg/response/src/root.zig:base,core"
+  "extract:pkg/extract/src/root.zig:base,response,core"
   "di:pkg/di/src/root.zig:base"
   "middleware:pkg/middleware/src/root.zig:base,extract,response"
-  "router:pkg/router/src/root.zig:base,extract,response"
+  "router:pkg/router/src/root.zig:base,extract,response,core"
   "server:pkg/server/src/root.zig:base,router,extract,response,di"
-  "app:pkg/app/src/root.zig:base,router,extract,response,di,server,middleware,log,config"
+  "app:pkg/app/src/root.zig:base,router,extract,response,di,server,middleware,log,config,core"
 )
 
 build_args() {

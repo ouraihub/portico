@@ -1,6 +1,6 @@
 //! 组合根：声明控制器与应用规格。
 const portico = @import("portico");
-const controller = @import("controller.zig");
+const controller = @import("src/controller/hello_controller.zig");
 
 const spec: portico.Spec = .{};
 

@@ -1,16 +1,15 @@
-//! 接口测试：经 `portico.testing.TestApp` 在内存中走完整链路
-//! （路由 → 中间件 → 提取器 → 控制器 → 服务 → 仓储 → 响应），不开端口。
-//!
-//! 层内规则各自在本层测试（domain / service / MemoryUserRepo）；
-//! 这里只验证 HTTP 契约：状态码、响应体形状、错误码、头。
+//! controller 层测试（对应 `@SpringBootTest` + MockMvc）：经 `portico.testing.TestApp`
+//! 在内存中走完整链路（路由 → 中间件 → 参数绑定 → controller → service → dao → 响应），
+//! 不开端口。只验证 HTTP 契约：状态码、响应体形状、错误码、头。
+//! 业务规则与存储语义分别在 tests/service、tests/dao 里测。
 const std = @import("std");
 const portico = @import("portico");
-const users = @import("users_app");
+const users = @import("users_application");
 
 const testing = std.testing;
 const Fixture = portico.testing.TestApp(users.App);
 
-fn setup(t: *Fixture, cfg: users.Config) !void {
+fn setup(t: *Fixture, cfg: users.AppConfig) !void {
     try t.init(testing.allocator, users.serverOptions(cfg), cfg);
 }
 
@@ -24,10 +23,20 @@ fn expectStatus(res: portico.testing.Response, expected: u16) !void {
     }
 }
 
-fn expectCode(res: portico.testing.Response, code: []const u8) !void {
+fn expectCode(res: portico.testing.Response, code: u32) !void {
     var parsed = try res.json();
     defer parsed.deinit();
-    try testing.expectEqualStrings(code, parsed.value.object.get("code").?.string);
+    try testing.expectEqual(@as(i64, code), parsed.value.object.get("code").?.integer);
+}
+
+fn expectValidationField(res: portico.testing.Response, field: []const u8) !void {
+    var parsed = try res.json();
+    defer parsed.deinit();
+    const errors = parsed.value.object.get("errors") orelse return error.TestNoFieldErrors;
+    for (errors.array.items) |item| {
+        if (std.mem.eql(u8, field, item.object.get("field").?.string)) return;
+    }
+    return error.TestMissingFieldError;
 }
 
 test "POST creates user, response has no password fields" {
@@ -58,7 +67,7 @@ test "duplicate email is 409 conflict" {
     var res = try t.client.post("/api/users", "{\"name\":\"x\",\"email\":\"ANN@example.com\",\"password\":\"12345678\"}");
     defer res.deinit();
     try expectStatus(res, 409);
-    try expectCode(res, "conflict");
+    try expectCode(res, 2002);
 }
 
 test "invalid input is 422" {
@@ -71,10 +80,13 @@ test "invalid input is 422" {
         "{\"name\":\"a\",\"email\":\"not-an-email\",\"password\":\"12345678\"}",
         "{\"name\":\"a\",\"email\":\"a@b.io\",\"password\":\"short\"}",
     };
-    for (bad) |body| {
+    const expected_field = [_][]const u8{ "name", "email", "password" };
+    for (bad, expected_field) |body, field| {
         var res = try t.client.post("/api/users", body);
         defer res.deinit();
         try expectStatus(res, 422);
+        try expectCode(res, 2010);
+        try expectValidationField(res, field);
     }
 }
 
@@ -122,12 +134,14 @@ test "GET by id, list, DELETE lifecycle" {
         try testing.expect(std.mem.indexOf(u8, res.body, "\"bob\"") != null);
     }
     {
-        var res = try t.client.get("/api/users?offset=1&limit=10");
+        var res = try t.client.get("/api/users?page=2&page_size=1");
         defer res.deinit();
         try expectStatus(res, 200);
         var parsed = try res.json();
         defer parsed.deinit();
-        try testing.expectEqual(@as(i64, 1), parsed.value.object.get("count").?.integer);
+        try testing.expectEqual(@as(i64, 2), parsed.value.object.get("total").?.integer);
+        try testing.expectEqual(@as(i64, 2), parsed.value.object.get("page").?.integer);
+        try testing.expectEqual(@as(usize, 1), parsed.value.object.get("records").?.array.items.len);
         try testing.expect(std.mem.indexOf(u8, res.body, "hash") == null);
     }
     {
@@ -140,7 +154,7 @@ test "GET by id, list, DELETE lifecycle" {
         var res = try t.client.get("/api/users/1");
         defer res.deinit();
         try expectStatus(res, 404);
-        try expectCode(res, "not_found");
+        try expectCode(res, 2001);
     }
 }
 
@@ -172,9 +186,12 @@ test "list page size is capped" {
     try setup(&t, .{});
     defer t.deinit();
 
-    var res = try t.client.get("/api/users?limit=1000000");
+    var res = try t.client.get("/api/users?page_size=1000000");
     defer res.deinit();
     try expectStatus(res, 200);
+    var parsed = try res.json();
+    defer parsed.deinit();
+    try testing.expectEqual(@as(i64, @intCast(portico.PageQuery.max_page_size)), parsed.value.object.get("page_size").?.integer);
 }
 
 test "every response carries a trace id; error body repeats it" {
@@ -190,19 +207,4 @@ test "every response carries a trace id; error body repeats it" {
     var parsed = try res.json();
     defer parsed.deinit();
     try testing.expectEqualStrings(trace, parsed.value.object.get("trace_id").?.string);
-}
-
-test "shipped application.zon matches Config" {
-    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
-    defer arena.deinit();
-    var diag: std.zon.parse.Diagnostics = undefined;
-
-    const cfg = try std.zon.parse.fromSlice(users.Config, .{
-        .gpa = testing.allocator,
-        .arena = arena.allocator(),
-        .source = @embedFile("users_config"),
-        .diagnostics = &diag,
-    });
-    try testing.expectEqual(@as(u16, 8081), cfg.server.port);
-    try testing.expectEqual(@as(usize, 16384), cfg.limits.body_bytes);
 }

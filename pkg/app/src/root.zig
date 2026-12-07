@@ -18,6 +18,7 @@ const middleware_mod = @import("middleware");
 const response = @import("response");
 const log_mod = @import("log");
 const config_mod = @import("config");
+const core = @import("core");
 
 const Io = std.Io;
 const Options = base.Options;
@@ -30,7 +31,7 @@ const Entry = router.declaration.Entry;
 /// 请求读取状态：把 `std.http.Server.Request` 适配成提取器需要的回调。
 const RequestState = struct {
     req: *std.http.Server.Request,
-
+    body_limit: usize,
     fn header(ctx: *anyopaque, name: []const u8) ?[]const u8 {
         const self: *RequestState = @ptrCast(@alignCast(ctx));
         var it = self.req.iterateHeaders();
@@ -44,9 +45,8 @@ const RequestState = struct {
         const self: *RequestState = @ptrCast(@alignCast(ctx));
 
         var buf: [4096]u8 = undefined;
-        const limit = 2 * 1024 * 1024;
         const body_reader = self.req.readerExpectContinue(&buf) catch return error.BadRequest;
-        return body_reader.allocRemaining(allocator, .limited(limit)) catch |err| switch (err) {
+        return body_reader.allocRemaining(allocator, .limited(self.body_limit)) catch |err| switch (err) {
             error.OutOfMemory => return error.OutOfMemory,
             error.StreamTooLong => return error.PayloadTooLarge,
             else => return error.BadRequest,
@@ -80,6 +80,16 @@ pub const Spec = struct {
     middleware: []const type = &.{},
     /// 日志级别。未调用 `withLogSink` 时不输出。
     log_level: log_mod.Level = .info,
+    /// 业务错误码表（`core.ErrorCatalog(...)`），对应全局异常处理。
+    /// handler 直接返回表内错误，框架写出 `{"code","message","trace_id"}`。
+    errors: []const type = &.{},
+};
+
+/// 请求级错误详情：业务错误条目与字段校验错误。放在请求帧上，
+/// 生命周期覆盖整个请求（中间件链返回后写错误响应时仍可读）。
+const Problem = struct {
+    entry: ?core.ErrorEntry = null,
+    validation: core.ValidationErrors = .{},
 };
 
 /// 收集路由表并生成 handler 调用器。
@@ -100,6 +110,7 @@ pub fn collectRoutes(
     return router.declaration.collectWith(.{
         .beans = spec.beans,
         .container = Container,
+        .catalogs = spec.errors,
     }, Controllers);
 }
 
@@ -117,6 +128,10 @@ pub fn App(
     return struct {
         const Self = @This();
         const Container = di.Container(spec.beans, spec.config);
+
+        comptime {
+            core.assertUniqueCodes(response.builtin, spec.errors);
+        }
 
         /// 编译期路由表。
         pub const routes_table = routes;
@@ -195,11 +210,15 @@ pub fn App(
                 template: []const u8,
                 arena: std.mem.Allocator,
                 trace: *middleware_mod.TraceStorage,
+                problem: *Problem,
             ) response.Error!void {
                 var outcome: router.declaration.CallOutcome = .{};
                 entry.caller(&self.container, entry, req, params, template, parts, &outcome);
 
-                if (outcome.err) |err| return err;
+                if (outcome.err) |err| {
+                    problem.entry = outcome.entry;
+                    return err;
+                }
 
                 var writer = response.Writer.init(arena);
                 defer writer.deinit();
@@ -409,7 +428,6 @@ pub fn App(
             return arena.dupe(u8, out.written());
         }
 
-
         /// `Dispatch.invoke` 的实现：建立请求上下文并调用 handler。
         ///
         /// M4 的中间件链将在这里展开；当前先保证单请求路径完整。
@@ -426,7 +444,8 @@ pub fn App(
             var arena: std.heap.ArenaAllocator = .init(self.allocator);
             defer arena.deinit();
 
-            var req_state: RequestState = .{ .req = req };
+            var req_state: RequestState = .{ .req = req, .body_limit = self.server.opts.body_limit };
+            var problem: Problem = .{};
             const parts: extract.Parts = .{
                 .params = params,
                 .query_raw = queryOf(req.head.target),
@@ -435,6 +454,7 @@ pub fn App(
                 .body_fn = RequestState.readBody,
                 .body_ctx = &req_state,
                 .body_limit = self.server.opts.body_limit,
+                .validation = &problem.validation,
                 .allocator = arena.allocator(),
             };
 
@@ -452,6 +472,7 @@ pub fn App(
                 .template = template,
                 .arena = arena.allocator(),
                 .trace = &trace,
+                .problem = &problem,
             };
 
             var chain_ctx: middleware_mod.Context = .{
@@ -468,10 +489,14 @@ pub fn App(
             const result = runChain(&leaf, &chain_ctx);
 
             if (result) |_| {} else |err| {
-                // 中间件不写响应；错误在这里统一映射为错误响应
-                var buf: [response.max_error_body]u8 = undefined;
+                // 中间件不写响应；错误在这里统一写出。业务条目优先，否则用内置表
+                const buf = arena.allocator().alloc(u8, response.max_error_body) catch {
+                    var small: [256]u8 = undefined;
+                    return response.writeError(req, err, "", &small);
+                };
                 const trace_id = if (trace.set) trace.hex[0..32] else "";
-                response.writeError(req, err, trace_id, &buf);
+                const entry_out = problem.entry orelse response.entryOf(err);
+                response.writeProblem(req, entry_out, trace_id, problem.validation.slice(), &.{}, buf);
             }
         }
 
@@ -489,6 +514,7 @@ pub fn App(
             template: []const u8,
             arena: std.mem.Allocator,
             trace: *middleware_mod.TraceStorage,
+            problem: *Problem,
 
             /// 中间件链尾。无法从 `*Context` 反查 `leaf`，
             /// 因此由 `runChain` 通过 `Context.user_data` 传递。
@@ -503,6 +529,7 @@ pub fn App(
                     self.template,
                     self.arena,
                     self.trace,
+                    self.problem,
                 );
             }
         };
@@ -518,7 +545,6 @@ pub fn App(
             ctx.user_data = prev;
             return result;
         }
-
     };
 }
 

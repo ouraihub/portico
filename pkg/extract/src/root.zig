@@ -9,6 +9,7 @@
 //! 请求体读取器与请求头访问；提取器不直接接触 socket。
 
 const std = @import("std");
+const core = @import("core");
 const response = @import("response");
 const base = @import("base");
 
@@ -28,16 +29,18 @@ pub const Parts = struct {
     body_ctx: ?*anyopaque = null,
     /// 请求体上限，用于 `Content-Length` 预检。
     body_limit: usize = 2 * 1024 * 1024,
+    /// 本请求的字段校验收集器。由 app 层放在请求帧上；为 null 时 `Validation` 提取失败。
+    validation: ?*core.ValidationErrors = null,
     /// 该提取器分配的临时内存。
     allocator: std.mem.Allocator,
 
     pub fn header(self: *const Parts, name: []const u8) ?[]const u8 {
-        return self.header_fn(self.header_ctx orelse @constCast(@ptrCast(self)), name);
+        return self.header_fn(self.header_ctx orelse @ptrCast(@constCast(self)), name);
     }
 
     /// 读取请求体。未提供读取器时按空体处理。
     pub fn body(self: *const Parts) Error![]const u8 {
-        return self.body_fn(self.body_ctx orelse @constCast(@ptrCast(self)), self.allocator);
+        return self.body_fn(self.body_ctx orelse @ptrCast(@constCast(self)), self.allocator);
     }
 
     fn noHeader(_: *anyopaque, _: []const u8) ?[]const u8 {
@@ -193,6 +196,20 @@ pub fn Header(comptime name: []const u8) type {
         }
     };
 }
+
+/// 字段校验收集器（对应 BF.Core 的 `ValidationResult`）。
+///
+/// controller 取出 `errors` 交给 service；service 收集字段错误后返回自己的
+/// 「校验失败」业务错误，框架把这些字段写进错误响应的 `errors` 数组。
+/// 收集器属于本请求，不可保存到 Bean。
+pub const Validation = struct {
+    pub const extractor_kind = .validation;
+    errors: *core.ValidationErrors,
+
+    pub fn extract(parts: *const Parts) Error!@This() {
+        return .{ .errors = parts.validation orelse return error.Internal };
+    }
+};
 
 /// 请求级分配器。分配的内存在响应写出后统一释放，
 /// 适合构造响应 DTO 之类的临时数据；不要把它存进 Bean。
@@ -489,4 +506,15 @@ test "RequestArena exposes the parts allocator" {
     const buf = try a.allocator.alloc(u8, 4);
     defer testing.allocator.free(buf);
     try testing.expectEqual(@as(usize, 4), buf.len);
+}
+
+test "Validation hands out the request collector" {
+    var collected: core.ValidationErrors = .{};
+    const parts: Parts = .{ .validation = &collected, .allocator = testing.allocator };
+    const v = try Validation.extract(&parts);
+    v.errors.add("email", "invalid");
+    try testing.expectEqual(@as(usize, 1), collected.slice().len);
+
+    const bare: Parts = .{ .allocator = testing.allocator };
+    try testing.expectError(error.Internal, Validation.extract(&bare));
 }

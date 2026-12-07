@@ -22,6 +22,7 @@ const response = @import("response");
 const server = @import("server");
 const base = @import("base");
 const router = @import("router");
+const core = @import("core");
 
 pub const App = app.App;
 pub const Server = server.Server;
@@ -90,6 +91,22 @@ pub const mw = struct {
     pub const Recover = middleware.Recover;
 };
 
+// --- 通用契约 -------------------------------------------------------------
+/// 跨层基础契约。service/dao 不依赖 portico 时直接导入 `core` 模块。
+pub const core_contracts = core;
+/// 分页查询：页码从 1 开始，`normalized()` 夹紧非法值与上限。
+pub const PageQuery = core.PageQuery;
+/// 分页结果：dao 返回 `PageResult(Entity)`，controller 用 `map` 转成 `PageResult(Vo)`。
+pub const PageResult = core.PageResult;
+/// 错误码表条目：(code, HTTP 状态, message)。
+pub const ErrorEntry = core.ErrorEntry;
+/// 把模块错误集与错误码表绑定，在 `Spec.errors` 注册。
+pub const ErrorCatalog = core.ErrorCatalog;
+/// 字段校验错误收集器。
+pub const ValidationErrors = core.ValidationErrors;
+/// 错误响应体：`{"code","message","trace_id","errors"?}`。
+pub const ErrorResponse = core.ErrorResponse;
+
 // --- 错误 -------------------------------------------------------------------
 /// handler 可返回的错误集。
 pub const Error = response.Error;
@@ -103,6 +120,8 @@ pub const Query = extract.Query;
 pub const Json = extract.Json;
 /// 单个请求头。
 pub const Header = extract.Header;
+/// 字段校验收集器提取器。
+pub const Validation = extract.Validation;
 /// 请求级分配器提取器。
 pub const RequestArena = extract.RequestArena;
 
@@ -139,4 +158,5 @@ test {
     _ = config_mod;
     _ = testing_mod;
     _ = response;
+    _ = core;
 }

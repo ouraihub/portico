@@ -1,11 +1,13 @@
 //! 请求分发：按 method + path 查路由表，命中则调处理器，否则写 404/405。
 //!
-//! 依赖方向：server → router → base → std。
+//! 依赖方向：server → router → response → core → std。
 //! 这一层知道 HTTP 语义（状态码、Allow 头），但不知道任何业务 handler 的签名——
 //! handler 的调用由 `Dispatch.backend` 提供的回调完成（编译期由组合根绑定）。
+//! 404/405 与业务错误同一形状：`response.writeProblem`。
 
 const std = @import("std");
 const router = @import("router");
+const response = @import("response");
 
 const Io = std.Io;
 const Method = std.http.Method;
@@ -55,66 +57,20 @@ pub const Dispatch = struct {
                 self.invoke(self.context, m.entry.?, req, m.params, m.template);
             },
             .method_not_allowed => {
-                var buf: [64]u8 = undefined;
-                const allow = router.table.formatAllow(m.allowed, &buf);
-                respondText(req, .method_not_allowed, "method not allowed", &.{
+                var allow_buf: [64]u8 = undefined;
+                const allow = router.table.formatAllow(m.allowed, &allow_buf);
+                var buf: [256]u8 = undefined;
+                response.writeProblem(req, response.entryOf(error.MethodNotAllowed), "", &.{}, &.{
                     .{ .name = "allow", .value = allow },
-                });
+                }, &buf);
             },
             .not_found => {
-                respondText(req, .not_found, "not found", &.{});
+                var buf: [256]u8 = undefined;
+                response.writeError(req, error.NotFound, "", &buf);
             },
         }
     }
 };
-
-/// 写一个纯文本响应。`extra` 为附加头。
-pub fn respondText(
-    req: *std.http.Server.Request,
-    status: Status,
-    body: []const u8,
-    extra: []const std.http.Header,
-) void {
-    // 预分配够用的头区：content-type + 调用方给的
-    var header_buf: [8]std.http.Header = undefined;
-    var n: usize = 0;
-
-    header_buf[n] = .{ .name = "content-type", .value = "text/plain; charset=utf-8" };
-    n += 1;
-    for (extra) |h| {
-        if (n == header_buf.len) break;
-        header_buf[n] = h;
-        n += 1;
-    }
-
-    req.respond(body, .{
-        .status = status,
-        .keep_alive = req.head.keep_alive,
-        .extra_headers = header_buf[0..n],
-    }) catch {};
-}
-
-/// 写一个 JSON 错误体：`{"code":"...","trace_id":"..."}`。
-/// 不回显错误原文、路径或输入（工程规范 §7）。
-pub fn respondError(
-    req: *std.http.Server.Request,
-    status: Status,
-    code: []const u8,
-    trace_id: []const u8,
-    buf: []u8,
-) void {
-    const body = std.fmt.bufPrint(buf, "{{\"code\":\"{s}\",\"trace_id\":\"{s}\"}}", .{
-        code, trace_id,
-    }) catch return respondText(req, status, code, &.{});
-
-    req.respond(body, .{
-        .status = status,
-        .keep_alive = req.head.keep_alive,
-        .extra_headers = &.{
-            .{ .name = "content-type", .value = "application/json" },
-        },
-    }) catch {};
-}
 
 // ---------------------------------------------------------------------------
 
@@ -131,9 +87,9 @@ fn makeEntries() [3]router.declaration.Entry {
             .segments = comptime router.pattern.parsePattern("/health"),
             .endpoint = @ptrCast(&H.h),
             .type_name = "test.handler",
-        .caller = testCaller,
+            .caller = testCaller,
             .param_shape = @splat(.unsupported),
-        .param_len = 0,
+            .param_len = 0,
             .param_count = 0,
             .controller = "test",
         },
@@ -143,9 +99,9 @@ fn makeEntries() [3]router.declaration.Entry {
             .segments = comptime router.pattern.parsePattern("/users/{id}"),
             .endpoint = @ptrCast(&H.h),
             .type_name = "test.handler",
-        .caller = testCaller,
+            .caller = testCaller,
             .param_shape = @splat(.unsupported),
-        .param_len = 0,
+            .param_len = 0,
             .param_count = 1,
             .controller = "test",
         },
@@ -155,9 +111,9 @@ fn makeEntries() [3]router.declaration.Entry {
             .segments = comptime router.pattern.parsePattern("/users"),
             .endpoint = @ptrCast(&H.h),
             .type_name = "test.handler",
-        .caller = testCaller,
+            .caller = testCaller,
             .param_shape = @splat(.unsupported),
-        .param_len = 0,
+            .param_len = 0,
             .param_count = 0,
             .controller = "test",
         },

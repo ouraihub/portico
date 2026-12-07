@@ -8,6 +8,7 @@ const std = @import("std");
 const pattern = @import("pattern.zig");
 const extract = @import("extract");
 const response = @import("response");
+const core = @import("core");
 
 pub const Method = std.http.Method;
 
@@ -99,7 +100,11 @@ pub const max_response_slot: usize = 256;
 /// 由 app 层决定如何转成 HTTP 响应。
 pub const CallOutcome = struct {
     /// handler 返回的错误（提取失败或业务错误）。非 null 时忽略 `value`。
+    /// 业务错误在这里是同 HTTP 状态的内置错误（见 `response.carrierOf`），
+    /// 业务详情在 `entry`。
     err: ?extract.Error = null,
+    /// 业务错误码表命中的条目；内置错误为 null，由 `response.entryOf(err)` 决定。
+    entry: ?core.ErrorEntry = null,
     /// handler 的返回值，指向调用器栈帧上的临时存储。
     /// 只在 `writeTo` 调用期间有效。
     value_ptr: ?*const anyopaque = null,
@@ -283,7 +288,7 @@ pub fn collectWith(
                     .param_len = F.param_types.len,
                     .param_count = Route.param_count,
                     .controller = @typeName(Controller),
-                    .caller = callers.make(opts.beans, opts.container, Route.endpoint),
+                    .caller = callers.make(opts.beans, opts.container, opts.catalogs, Route.endpoint),
                 }};
             }
         }
@@ -296,11 +301,19 @@ pub const CollectOptions = struct {
     beans: []const type = &.{},
     /// 容器类型，必须实现 `get(T) *T`。为 `void` 时不允许 handler 有 Bean 形参。
     container: type = void,
+    /// 业务错误码表（`core.ErrorCatalog(...)`）。handler 可以直接返回表内错误，
+    /// 框架按表写出 (code, HTTP 状态, message)。
+    catalogs: []const type = &.{},
 };
 
 const callers = struct {
-    fn make(comptime Beans: []const type, comptime Container: type, comptime handler: anytype) Caller {
-        return makeCaller(Beans, Container, handler);
+    fn make(
+        comptime Beans: []const type,
+        comptime Container: type,
+        comptime catalogs: []const type,
+        comptime handler: anytype,
+    ) Caller {
+        return makeCaller(Beans, Container, catalogs, handler);
     }
 };
 
@@ -316,6 +329,7 @@ pub const max_handler_params: usize = 8;
 fn makeCaller(
     comptime Beans: []const type,
     comptime Container: type,
+    comptime catalogs: []const type,
     comptime handler: anytype,
 ) Caller {
     const RT = @typeInfo(@TypeOf(handler)).@"fn".return_type orelse
@@ -325,6 +339,9 @@ fn makeCaller(
         .error_union => |eu| eu.payload,
         else => RT,
     };
+    if (@typeInfo(RT) == .error_union) {
+        comptime assertMappedErrors(@typeInfo(RT).error_union.error_set, catalogs, @TypeOf(handler));
+    }
 
     const H = struct {
         fn call(
@@ -380,7 +397,7 @@ fn makeCaller(
             slot.* = blk: {
                 if (@typeInfo(RT) == .error_union) {
                     break :blk @call(.auto, handler, args) catch |err| {
-                        out.err = mapError(err);
+                        fail(out, err);
                         return;
                     };
                 } else {
@@ -397,29 +414,51 @@ fn makeCaller(
             try response.writeResponse(v.*, writer);
         }
 
-        /// handler 的错误统一映射为 `response.Error`。
-        /// 未知错误按 500 处理（见工程规范 §7）。
-        fn mapError(err: anyerror) extract.Error {
-            return switch (err) {
-                error.BadRequest => error.BadRequest,
-                error.Unauthorized => error.Unauthorized,
-                error.Forbidden => error.Forbidden,
-                error.NotFound => error.NotFound,
-                error.MethodNotAllowed => error.MethodNotAllowed,
-                error.Conflict => error.Conflict,
-                error.PayloadTooLarge => error.PayloadTooLarge,
-                error.UnsupportedMediaType => error.UnsupportedMediaType,
-                error.UnprocessableEntity => error.UnprocessableEntity,
-                error.TooManyRequests => error.TooManyRequests,
-                error.NotImplemented => error.NotImplemented,
-                error.ServiceUnavailable => error.ServiceUnavailable,
-                error.OutOfMemory => error.OutOfMemory,
-                else => error.Internal,
-            };
+        /// handler 错误 → outcome。内置错误原样；业务错误按表转成同状态的承载错误并带上条目。
+        /// 编译期已保证每个错误都能归到其中一类（`assertMappedErrors`）。
+        fn fail(out: *CallOutcome, err: anyerror) void {
+            inline for (comptime builtinNames()) |name| {
+                if (err == @field(anyerror, name)) {
+                    out.err = @field(response.Error, name);
+                    return;
+                }
+            }
+            inline for (catalogs) |C| {
+                if (C.lookup(err)) |entry| {
+                    out.err = response.carrierOf(entry.status);
+                    out.entry = entry;
+                    return;
+                }
+            }
+            out.err = error.Internal;
         }
     };
 
     return H.call;
+}
+
+fn builtinNames() []const [:0]const u8 {
+    return @typeInfo(response.Error).error_set.error_names.?;
+}
+
+/// handler 的每个错误都必须是内置错误或已登记错误码表中的错误。
+/// 漏登记的错误在运行期只能变成 500，而且丢掉了业务含义，因此在编译期拒绝。
+///
+/// 只检查显式声明的错误集。写 `!T`（推断错误集）时无法在编译期枚举，
+/// 运行期由 `fail` 归到 `error.Internal`——需要静态保证就显式声明返回错误集。
+fn assertMappedErrors(comptime E: type, comptime catalogs: []const type, comptime H: type) void {
+    if (@typeInfo(E) == .error_set and @typeInfo(E).error_set.error_names == null) return;
+    const names = @typeInfo(E).error_set.error_names orelse return;
+    outer: for (names) |name| {
+        for (builtinNames()) |b| {
+            if (std.mem.eql(u8, b, name)) continue :outer;
+        }
+        for (catalogs) |C| {
+            if (C.contains(name)) continue :outer;
+        }
+        @compileError("handler " ++ @typeName(H) ++ " may return error." ++ name ++
+            ", which is neither a portico.Error nor in a registered error catalog (Spec.errors)");
+    }
 }
 
 /// 比较两条已归一化模板的「结构」：字面段必须相同，参数段与尾捕获视为同形。

@@ -88,7 +88,7 @@ pub const Table = struct {
         }
 
         if (sa.len != sb.len) return sa.len < sb.len;
-        return @intFromEnum(entries[a].method) < @intFromEnum(entries[b].method);
+        return @backingInt(entries[a].method) < @backingInt(entries[b].method);
     }
 
     fn rank(seg: Segment) u2 {
@@ -399,7 +399,7 @@ test "many routes still match correctly" {
             .type_name = "bulk.handler",
             .caller = testCaller,
             .param_shape = @splat(.unsupported),
-        .param_len = 0,
+            .param_len = 0,
             .param_count = 1,
             .controller = "bulk",
         };
@@ -420,7 +420,6 @@ test "many routes still match correctly" {
     try testing.expectEqualStrings("/r2/{id}", hit.template);
     try testing.expectEqualStrings("9", hit.params[0].value);
 }
-
 
 const RouterEntry = @import("declaration.zig").Entry;
 

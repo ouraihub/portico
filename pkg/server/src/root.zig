@@ -238,8 +238,7 @@ test "keep-alive serves two requests on one connection" {
     defer server.deinit();
     try server.start();
 
-    const resp = try roundTrip(io, server.port(),
-        "GET /a HTTP/1.1\r\nhost: t\r\n\r\n" ++
+    const resp = try roundTrip(io, server.port(), "GET /a HTTP/1.1\r\nhost: t\r\n\r\n" ++
         "GET /b HTTP/1.1\r\nhost: t\r\nconnection: close\r\n\r\n");
     defer testing.allocator.free(resp);
 

@@ -8,6 +8,11 @@ pub fn build(b: *std.Build) void {
     // 依赖方向：app → server → base → std。低层不导入高层，
     // 由这里的 imports 声明强制：模块只能 import 已声明的依赖。
 
+    const core = b.addModule("core", .{
+        .root_source_file = b.path("pkg/core/src/root.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
     const base = b.addModule("base", .{
         .root_source_file = b.path("pkg/base/src/root.zig"),
         .target = target,
@@ -31,6 +36,7 @@ pub fn build(b: *std.Build) void {
         .target = target,
         .optimize = optimize,
     });
+    response.addImport("core", core);
 
     const extract = b.addModule("extract", .{
         .root_source_file = b.path("pkg/extract/src/root.zig"),
@@ -38,6 +44,7 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
     });
     extract.addImport("base", base);
+    extract.addImport("core", core);
     extract.addImport("response", response);
 
     const middleware = b.addModule("middleware", .{
@@ -61,6 +68,7 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
     });
     router.addImport("base", base);
+    router.addImport("core", core);
     router.addImport("extract", extract);
     router.addImport("response", response);
 
@@ -89,6 +97,7 @@ pub fn build(b: *std.Build) void {
     app.addImport("server", server);
     app.addImport("log", log);
     app.addImport("config", config);
+    app.addImport("core", core);
 
     const testing_mod = b.addModule("testing", .{
         .root_source_file = b.path("pkg/testing/src/root.zig"),
@@ -111,6 +120,7 @@ pub fn build(b: *std.Build) void {
     portico.addImport("response", response);
     portico.addImport("log", log);
     portico.addImport("config", config);
+    portico.addImport("core", core);
     portico.addImport("testing", testing_mod);
     portico.addImport("server", server);
     portico.addImport("app", app);
@@ -119,6 +129,7 @@ pub fn build(b: *std.Build) void {
     // 每个层单独测试，避免一个层失败掩盖其他层的问题
     const layers = .{
         .{ "base", base },
+        .{ "core", core },
         .{ "log", log },
         .{ "config", config },
         .{ "testing", testing_mod },
@@ -146,6 +157,7 @@ pub fn build(b: *std.Build) void {
         t.root_module.addImport("config", config);
         t.root_module.addImport("testing", testing_mod);
         t.root_module.addImport("router", router);
+        t.root_module.addImport("core", core);
         t.root_module.addImport("server", server);
         t.root_module.addImport("app", app);
         const run = b.addRunArtifact(t);
@@ -160,11 +172,33 @@ pub fn build(b: *std.Build) void {
     const ce_step = b.step("test-compile-errors", "Assert expected compile errors");
     ce_step.dependOn(&compile_errors.step);
 
+    // M7-3：微基准与 parser fuzz corpus，不纳入默认 test。
+    const bench = b.addExecutable(.{
+        .name = "portico-bench-router",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("bench/router.zig"),
+            .target = target,
+            .optimize = .ReleaseFast,
+        }),
+    });
+    bench.root_module.addImport("router", router);
+    const bench_run = b.addRunArtifact(bench);
+    b.step("bench", "Run routing microbenchmarks").dependOn(&bench_run.step);
+
+    const fuzz = b.createModule(.{
+        .root_source_file = b.path("tests/fuzz/input_parsers.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    fuzz.addImport("extract", extract);
+    fuzz.addImport("config", config);
+    const fuzz_test = b.addTest(.{ .root_module = fuzz });
+    const fuzz_run = b.addRunArtifact(fuzz_test);
+    const fuzz_step = b.step("test-fuzz", "Run parser fuzz corpus");
+    fuzz_step.dependOn(&fuzz_run.step);
     // --- 示例 ---------------------------------------------------------------
-    // 每个示例：`<name>_app` 模块是组合根（app.zig），入口与接口测试都经它导入，
-    // 因此同一份源码只属于一个模块。
     addHelloExample(b, target, optimize, portico, test_step);
-    addUsersExample(b, target, optimize, portico, test_step);
+    addUsersExample(b, target, optimize, portico, core, test_step);
 }
 
 fn addHelloExample(
@@ -202,7 +236,7 @@ fn addHelloExample(
     });
     api.addImport("portico", portico);
     api.addImport("hello_app", app);
-    addTestRun(b, test_step, "test-example-hello", api);
+    _ = addTestRun(b, test_step, "test-example-hello", api);
 }
 
 fn addUsersExample(
@@ -210,43 +244,82 @@ fn addUsersExample(
     target: std.Build.ResolvedTarget,
     optimize: std.builtin.OptimizeMode,
     portico: *std.Build.Module,
+    core: *std.Build.Module,
     test_step: *std.Build.Step,
 ) void {
     const root = "examples/users/";
 
-    // 领域层：无依赖
     const domain = b.createModule(.{
-        .root_source_file = b.path(root ++ "features/user/domain.zig"),
+        .root_source_file = b.path(root ++ "src/domain/domain.zig"),
         .target = target,
         .optimize = optimize,
     });
+    domain.addImport("core", core);
 
-    // 业务层：只依赖领域。这里不加 portico —— 业务层导入 web 框架会编译失败。
+    const errors = b.createModule(.{
+        .root_source_file = b.path(root ++ "src/exception/user_error.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    errors.addImport("core", core);
+    const dao_api = b.createModule(.{
+        .root_source_file = b.path(root ++ "src/dao/user_dao.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    dao_api.addImport("domain", domain);
+    dao_api.addImport("user_error", errors);
+    dao_api.addImport("core", core);
+
+    const dao_impl = b.createModule(.{
+        .root_source_file = b.path(root ++ "src/dao/memory/memory_user_dao.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    dao_impl.addImport("domain", domain);
+    dao_impl.addImport("user_dao", dao_api);
+    dao_impl.addImport("core", core);
+
     const service = b.createModule(.{
-        .root_source_file = b.path(root ++ "features/user/service.zig"),
+        .root_source_file = b.path(root ++ "src/service/user_service.zig"),
         .target = target,
         .optimize = optimize,
     });
-    service.addImport("user_domain", domain);
+    service.addImport("domain", domain);
+    service.addImport("user_error", errors);
+    service.addImport("user_dao", dao_api);
+    service.addImport("core", core);
+    service.addImport("user_rules", b.createModule(.{
+        .root_source_file = b.path(root ++ "src/service/user_rules.zig"),
+        .target = target,
+        .optimize = optimize,
+    }));
 
-    // 基础设施层：只依赖领域
-    const repo = b.createModule(.{
-        .root_source_file = b.path(root ++ "infra/MemoryUserRepo.zig"),
+    const app_config = b.createModule(.{
+        .root_source_file = b.path(root ++ "src/config/app_config.zig"),
         .target = target,
         .optimize = optimize,
     });
-    repo.addImport("user_domain", domain);
+    app_config.addImport("portico", portico);
 
-    // 组合根：唯一同时看到三层与 web 框架的模块（controller/dto 位于其目录下）
-    const app = b.createModule(.{
-        .root_source_file = b.path(root ++ "app.zig"),
+    const controller = b.createModule(.{
+        .root_source_file = b.path(root ++ "src/controller/user_controller.zig"),
         .target = target,
         .optimize = optimize,
     });
-    app.addImport("portico", portico);
-    app.addImport("user_domain", domain);
-    app.addImport("user_service", service);
-    app.addImport("user_repo", repo);
+    controller.addImport("portico", portico);
+    controller.addImport("domain", domain);
+
+    const application = b.createModule(.{
+        .root_source_file = b.path(root ++ "application.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    application.addImport("portico", portico);
+    application.addImport("app_config", app_config);
+    application.addImport("user_service", service);
+    application.addImport("user_controller", controller);
+    application.addImport("memory_user_dao", dao_impl);
 
     const exe = b.addExecutable(.{
         .name = "users",
@@ -257,34 +330,62 @@ fn addUsersExample(
         }),
     });
     exe.root_module.addImport("portico", portico);
-    exe.root_module.addImport("users_app", app);
+    exe.root_module.addImport("users_application", application);
     b.installArtifact(exe);
 
     const run = b.addRunArtifact(exe);
-    run.setCwd(b.path(root)); // 读 examples/users/config/
+    run.setCwd(b.path(root));
     run.addPassthruArgs();
     b.step("run-users", "Run the users example").dependOn(&run.step);
 
-    // 分层测试：每层单独编译，service/repo/domain 的测试二进制不含任何 web 代码
-    addTestRun(b, test_step, "test-users-domain", domain);
-    addTestRun(b, test_step, "test-users-service", service);
-    addTestRun(b, test_step, "test-users-repo", repo);
-    addTestRun(b, test_step, "test-users-app", app);
+    _ = addTestRun(b, test_step, "test-users-domain", domain);
 
-    const api = b.createModule(.{
-        .root_source_file = b.path(root ++ "tests/api_test.zig"),
+    const dao_test = b.createModule(.{
+        .root_source_file = b.path(root ++ "tests/dao/memory_user_dao_test.zig"),
         .target = target,
         .optimize = optimize,
     });
-    api.addImport("portico", portico);
-    api.addImport("users_app", app);
-    api.addAnonymousImport("users_config", .{ .root_source_file = b.path(root ++ "config/application.zon") });
-    addTestRun(b, test_step, "test-users-api", api);
+    dao_test.addImport("core", core);
+    dao_test.addImport("domain", domain);
+    dao_test.addImport("user_dao", dao_api);
+    dao_test.addImport("memory_user_dao", dao_impl);
+    _ = addTestRun(b, test_step, "test-users-dao", dao_test);
+
+    const service_test = b.createModule(.{
+        .root_source_file = b.path(root ++ "tests/service/user_service_test.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    service_test.addImport("core", core);
+    service_test.addImport("domain", domain);
+    service_test.addImport("user_dao", dao_api);
+    service_test.addImport("user_service", service);
+    _ = addTestRun(b, test_step, "test-users-service", service_test);
+
+    const controller_test = b.createModule(.{
+        .root_source_file = b.path(root ++ "tests/controller/user_controller_test.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    controller_test.addImport("portico", portico);
+    controller_test.addImport("users_application", application);
+    _ = addTestRun(b, test_step, "test-users-controller", controller_test);
+
+    const config_test = b.createModule(.{
+        .root_source_file = b.path(root ++ "tests/config/application_config_test.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    config_test.addImport("portico", portico);
+    config_test.addImport("users_application", application);
+    const config_run = addTestRun(b, test_step, "test-users-config", config_test);
+    config_run.setCwd(b.path(root));
 }
 
-fn addTestRun(b: *std.Build, test_step: *std.Build.Step, name: []const u8, module: *std.Build.Module) void {
+fn addTestRun(b: *std.Build, test_step: *std.Build.Step, name: []const u8, module: *std.Build.Module) *std.Build.Step.Run {
     const t = b.addTest(.{ .root_module = module });
     const run = b.addRunArtifact(t);
     run.step.name = name;
     test_step.dependOn(&run.step);
+    return run;
 }

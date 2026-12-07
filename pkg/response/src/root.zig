@@ -1,13 +1,15 @@
 //! 响应层：错误类型、状态码映射、响应写入。
 //!
-//! 依赖方向：response → std。不认识路由与请求提取。
+//! 依赖方向：response → core → std。不认识路由与请求提取。
 //!
 //! 设计要点：
-//! - `Error` 是精确错误集，每个成员映射固定状态码与稳定 code 字符串
-//! - 错误响应体固定为 `{"code":"...","trace_id":"..."}`，不回显原文、路径或输入
+//! - `Error` 是框架内置错误集，经 `builtin` 错误码表映射到 (code, HTTP 状态, message)
+//! - 错误响应体统一为 `core.ErrorResponse`：`{"code","message","trace_id","errors"?}`，
+//!   框架错误与业务错误同一形状；不回显原文、路径或输入
 //! - 写响应只有一条路径 `write`，保证「每个请求恰好写一次」
 
 const std = @import("std");
+const core = @import("core");
 
 pub const Status = std.http.Status;
 
@@ -31,43 +33,54 @@ pub const Error = error{
     ServiceUnavailable,
 } || std.mem.Allocator.Error;
 
-/// 错误到状态码的映射。
-pub fn statusOf(err: Error) Status {
-    return switch (err) {
-        error.BadRequest => .bad_request,
-        error.Unauthorized => .unauthorized,
-        error.Forbidden => .forbidden,
-        error.NotFound => .not_found,
-        error.MethodNotAllowed => .method_not_allowed,
-        error.Conflict => .conflict,
-        error.PayloadTooLarge => .payload_too_large,
-        error.UnsupportedMediaType => .unsupported_media_type,
-        error.UnprocessableEntity => .unprocessable_entity,
-        error.TooManyRequests => .too_many_requests,
-        error.Internal => .internal_server_error,
-        error.NotImplemented => .not_implemented,
-        error.ServiceUnavailable => .service_unavailable,
-        error.OutOfMemory => .internal_server_error,
-    };
+/// 框架内置错误码表（对应 BF.Core 的 `ServletResponseEnum`）。
+///
+/// 号段：4xxx 对应 HTTP 4xx，5xxx 对应 HTTP 5xx。业务错误码不得占用这些值，
+/// 由 `core.assertUniqueCodes(builtin, ...)` 在应用组装时检查。
+pub const builtin = core.ErrorCatalogOpts(Error, .{
+    .BadRequest = .{ .code = 4400, .status = .bad_request, .message = "bad request" },
+    .Unauthorized = .{ .code = 4401, .status = .unauthorized, .message = "unauthorized" },
+    .Forbidden = .{ .code = 4403, .status = .forbidden, .message = "forbidden" },
+    .NotFound = .{ .code = 4404, .status = .not_found, .message = "not found" },
+    .MethodNotAllowed = .{ .code = 4405, .status = .method_not_allowed, .message = "method not allowed" },
+    .Conflict = .{ .code = 4409, .status = .conflict, .message = "conflict" },
+    .PayloadTooLarge = .{ .code = 4413, .status = .payload_too_large, .message = "payload too large" },
+    .UnsupportedMediaType = .{ .code = 4415, .status = .unsupported_media_type, .message = "unsupported media type" },
+    .UnprocessableEntity = .{ .code = 4422, .status = .unprocessable_entity, .message = "unprocessable entity" },
+    .TooManyRequests = .{ .code = 4429, .status = .too_many_requests, .message = "too many requests" },
+    .Internal = .{ .code = 5000, .status = .internal_server_error, .message = "internal server error" },
+    .NotImplemented = .{ .code = 5001, .status = .not_implemented, .message = "not implemented" },
+    .ServiceUnavailable = .{ .code = 5003, .status = .service_unavailable, .message = "service unavailable" },
+    // 分配失败对外与 Internal 不可区分
+    .OutOfMemory = .{ .code = 5000, .status = .internal_server_error, .message = "internal server error" },
+}, .{ .is_framework = true });
+
+pub fn entryOf(err: Error) core.ErrorEntry {
+    // 完整性由 ErrorCatalog 在编译期保证
+    return builtin.lookup(err).?;
 }
 
-/// 错误到稳定 code 字符串的映射。这是对外的契约，不要随意改动。
-pub fn codeOf(err: Error) []const u8 {
-    return switch (err) {
-        error.BadRequest => "bad_request",
-        error.Unauthorized => "unauthorized",
-        error.Forbidden => "forbidden",
-        error.NotFound => "not_found",
-        error.MethodNotAllowed => "method_not_allowed",
-        error.Conflict => "conflict",
-        error.PayloadTooLarge => "payload_too_large",
-        error.UnsupportedMediaType => "unsupported_media_type",
-        error.UnprocessableEntity => "unprocessable_entity",
-        error.TooManyRequests => "too_many_requests",
-        error.Internal => "internal",
-        error.NotImplemented => "not_implemented",
-        error.ServiceUnavailable => "service_unavailable",
-        error.OutOfMemory => "internal",
+pub fn statusOf(err: Error) Status {
+    return entryOf(err).status;
+}
+
+/// 业务 HTTP 状态 → 承载错误。中间件链的错误集是固定的 `Error`，
+/// 业务错误在链内以同状态的内置错误传递，详情经请求帧另行携带。
+pub fn carrierOf(status: Status) Error {
+    return switch (status) {
+        .bad_request => error.BadRequest,
+        .unauthorized => error.Unauthorized,
+        .forbidden => error.Forbidden,
+        .not_found => error.NotFound,
+        .method_not_allowed => error.MethodNotAllowed,
+        .conflict => error.Conflict,
+        .payload_too_large => error.PayloadTooLarge,
+        .unsupported_media_type => error.UnsupportedMediaType,
+        .unprocessable_entity => error.UnprocessableEntity,
+        .too_many_requests => error.TooManyRequests,
+        .not_implemented => error.NotImplemented,
+        .service_unavailable => error.ServiceUnavailable,
+        else => error.Internal,
     };
 }
 
@@ -89,32 +102,63 @@ pub fn isClientError(err: Error) bool {
     };
 }
 
-/// 错误响应的 JSON 体最大长度：`{"code":"unprocessable_entity","trace_id":"<32 hex>"}`
-pub const max_error_body: usize = 96;
+/// 错误响应体缓冲建议大小：容纳 code、message、trace id 与 `ValidationErrors.capacity` 条字段错误。
+pub const max_error_body: usize = 4096;
 
-/// 写入错误响应。`buf` 至少 `max_error_body` 字节。
-/// `trace_id` 可为空串（未启用 trace 时）；非空时同时写入 `x-trace-id` 头，
-/// 与成功响应一致，便于按头串联日志。
-pub fn writeError(
+/// 写入错误响应：`core.ErrorResponse` 的 JSON。
+///
+/// - `trace_id` 非空时同时写 `x-trace-id` 头，与成功响应一致
+/// - `fields` 非空时输出 `errors` 数组；缓冲放不下时丢掉 `errors` 保住主体
+/// - `extra` 为附加头（如 405 的 `allow`），最多 2 个
+pub fn writeProblem(
     req: *std.http.Server.Request,
-    err: Error,
+    entry: core.ErrorEntry,
     trace_id: []const u8,
+    fields: []const core.FieldError,
+    extra: []const std.http.Header,
     buf: []u8,
 ) void {
-    const code = codeOf(err);
-    const body = std.fmt.bufPrint(buf, "{{\"code\":\"{s}\",\"trace_id\":\"{s}\"}}", .{
-        code, trace_id,
-    }) catch code;
-
-    const headers = [_]std.http.Header{
-        .{ .name = "content-type", .value = "application/json" },
-        .{ .name = "x-trace-id", .value = trace_id },
+    const full: core.ErrorResponse = .{
+        .code = entry.code,
+        .message = entry.message,
+        .trace_id = trace_id,
+        .errors = if (fields.len > 0) fields else null,
     };
+    const body = renderProblem(full, buf) orelse blk: {
+        var bare = full;
+        bare.errors = null;
+        break :blk renderProblem(bare, buf) orelse "{}";
+    };
+
+    var headers: [4]std.http.Header = undefined;
+    var n: usize = 0;
+    headers[n] = .{ .name = "content-type", .value = "application/json" };
+    n += 1;
+    if (trace_id.len > 0) {
+        headers[n] = .{ .name = "x-trace-id", .value = trace_id };
+        n += 1;
+    }
+    for (extra[0..@min(extra.len, headers.len - n)]) |h| {
+        headers[n] = h;
+        n += 1;
+    }
+
     req.respond(body, .{
-        .status = statusOf(err),
+        .status = entry.status,
         .keep_alive = req.head.keep_alive,
-        .extra_headers = if (trace_id.len > 0) &headers else headers[0..1],
+        .extra_headers = headers[0..n],
     }) catch {};
+}
+
+/// 内置错误的便捷入口。
+pub fn writeError(req: *std.http.Server.Request, err: Error, trace_id: []const u8, buf: []u8) void {
+    writeProblem(req, entryOf(err), trace_id, &.{}, &.{}, buf);
+}
+
+fn renderProblem(body: core.ErrorResponse, buf: []u8) ?[]const u8 {
+    var w: std.Io.Writer = .fixed(buf);
+    w.print("{f}", .{std.json.fmt(body, .{ .emit_null_optional_fields = false })}) catch return null;
+    return w.buffered();
 }
 
 /// JSON 响应体包装。`handler` 返回它即得 `200 application/json`。
@@ -253,21 +297,22 @@ test "every error maps to a status" {
         const err: Error = @field(Error, name);
         const status = statusOf(err);
         // 所有映射出的状态码都必须 >= 400
-        try testing.expect(@intFromEnum(status) >= 400);
+        try testing.expect(@backingInt(status) >= 400);
     }
 }
 
-test "every error maps to a non-empty stable code" {
-    const names = @typeInfo(Error).error_set.error_names.?;
-    inline for (names) |name| {
-        const err: Error = @field(Error, name);
-        const code = codeOf(err);
-        try testing.expect(code.len > 0);
-        // code 必须是 snake_case 且只含小写与下划线
-        for (code) |c| {
-            try testing.expect((c >= 'a' and c <= 'z') or c == '_');
-        }
+test "every builtin error has a framework code" {
+    for (builtin.entries) |e| {
+        try testing.expect(e.entry.code >= 4000 and e.entry.code < 6000);
     }
+    try testing.expectEqual(@as(u32, 4404), entryOf(error.NotFound).code);
+    try testing.expectEqual(@as(u32, 5000), entryOf(error.OutOfMemory).code);
+}
+
+test "carrier keeps the HTTP status of a business error" {
+    try testing.expectEqual(Status.conflict, statusOf(carrierOf(.conflict)));
+    try testing.expectEqual(Status.unprocessable_entity, statusOf(carrierOf(.unprocessable_entity)));
+    try testing.expectEqual(Status.internal_server_error, statusOf(carrierOf(.bad_gateway)));
 }
 
 test "specific mappings" {
@@ -278,7 +323,6 @@ test "specific mappings" {
     try testing.expectEqual(Status.unsupported_media_type, statusOf(error.UnsupportedMediaType));
     try testing.expectEqual(Status.internal_server_error, statusOf(error.Internal));
     try testing.expectEqual(Status.internal_server_error, statusOf(error.OutOfMemory));
-    try testing.expectEqualStrings("internal", codeOf(error.OutOfMemory));
 }
 
 test "client vs server error split" {
@@ -290,16 +334,41 @@ test "client vs server error split" {
     try testing.expect(!isClientError(error.ServiceUnavailable));
 }
 
-test "error body fits the buffer budget" {
-    var buf: [max_error_body]u8 = undefined;
-    // 最长的 code 是 unprocessable_entity (20)，加 32 位 trace id
-    const body = try std.fmt.bufPrint(&buf, "{{\"code\":\"{s}\",\"trace_id\":\"{s}\"}}", .{
-        codeOf(error.UnprocessableEntity),
-        "0123456789abcdef0123456789abcdef",
-    });
-    try testing.expect(body.len <= max_error_body);
+fn renderedProblem(arena: std.mem.Allocator, entry: core.ErrorEntry, trace: []const u8, fields: []const core.FieldError, buf: []u8) ![]const u8 {
+    var in: std.Io.Reader = .fixed("GET / HTTP/1.1\r\nhost: t\r\n\r\n");
+    var out: std.Io.Writer.Allocating = .init(arena);
+    var http = std.http.Server.init(&in, &out.writer);
+    var req = try http.receiveHead();
+    writeProblem(&req, entry, trace, fields, &.{}, buf);
+    return out.written();
 }
 
+test "problem body has code, message, trace id; errors only when present" {
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+    var buf: [max_error_body]u8 = undefined;
+
+    const plain = try renderedProblem(arena.allocator(), entryOf(error.NotFound), "abc", &.{}, &buf);
+    try testing.expect(std.mem.indexOf(u8, plain, "HTTP/1.1 404") != null);
+    try testing.expect(std.mem.indexOf(u8, plain, "x-trace-id: abc") != null);
+    try testing.expect(std.mem.endsWith(u8, plain, "{\"code\":4404,\"message\":\"not found\",\"trace_id\":\"abc\"}"));
+
+    const fields = [_]core.FieldError{.{ .field = "email", .message = "invalid \"email\"" }};
+    const with_fields = try renderedProblem(arena.allocator(), entryOf(error.UnprocessableEntity), "", &fields, &buf);
+    try testing.expect(std.mem.indexOf(u8, with_fields, "x-trace-id") == null);
+    // 字段文案经 JSON 转义
+    try testing.expect(std.mem.indexOf(u8, with_fields, "\"errors\":[{\"field\":\"email\",\"message\":\"invalid \\\"email\\\"\"}]") != null);
+}
+
+test "problem drops field errors when the buffer is too small" {
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+    var buf: [80]u8 = undefined;
+    const long_message: [60]u8 = @splat('m');
+    const fields = [_]core.FieldError{.{ .field = "f", .message = &long_message }};
+    const out = try renderedProblem(arena.allocator(), entryOf(error.UnprocessableEntity), "", &fields, &buf);
+    try testing.expect(std.mem.endsWith(u8, out, "{\"code\":4422,\"message\":\"unprocessable entity\",\"trace_id\":\"\"}"));
+}
 
 test "void writes no content" {
     var w = Writer.init(testing.allocator);

@@ -309,7 +309,7 @@ pub const Logger = struct {
         }
 
         const sink = self.sink orelse return;
-        if (@intFromEnum(level) < @intFromEnum(self.min_level)) return;
+        if (@backingInt(level) < @backingInt(self.min_level)) return;
 
         var buf: [1024]u8 = undefined;
         var w: std.Io.Writer = .fixed(&buf);

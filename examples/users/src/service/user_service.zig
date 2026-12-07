@@ -1,0 +1,48 @@
+//! Service 层：业务编排。只依赖 domain、dao contract、core，不依赖 portico。
+const domain = @import("domain");
+const core = @import("core");
+const user_error = @import("user_error");
+const user_dao = @import("user_dao");
+/// 校验规则，供单测与上层复用。
+pub const rules = @import("user_rules.zig");
+
+pub const Error = user_error.ServiceError;
+pub const catalog = user_error.catalog;
+
+pub fn UserService(comptime Dao: type) type {
+    comptime user_dao.assertImpl(Dao);
+    return struct {
+        const Self = @This();
+        pub const Error = user_error.ServiceError;
+        dao: *Dao,
+
+        pub fn init(dao: *Dao) Self {
+            return .{ .dao = dao };
+        }
+
+        pub fn register(self: *Self, dto: domain.UserCreateDto, validation: *core.ValidationErrors) user_error.ServiceError!domain.User {
+            const name = rules.normalizeName(dto.name, validation);
+            rules.validateEmail(dto.email, validation);
+            rules.validatePassword(dto.password, validation);
+            if (!validation.isEmpty()) return error.ValidationFailed;
+
+            return self.dao.insert(.{
+                .name = name,
+                .email = dto.email,
+                .password_hash = rules.hashPassword(dto.password),
+            });
+        }
+
+        pub fn getById(self: *Self, id: domain.UserId) user_error.ServiceError!domain.User {
+            return self.dao.findById(id) orelse error.UserNotFound;
+        }
+
+        pub fn page(self: *Self, q: core.PageQuery, out: []domain.User) core.PageResult(domain.User) {
+            return self.dao.page(q, out);
+        }
+
+        pub fn deleteById(self: *Self, id: domain.UserId) user_error.ServiceError!void {
+            if (!self.dao.deleteById(id)) return error.UserNotFound;
+        }
+    };
+}
