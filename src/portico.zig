@@ -14,6 +14,7 @@ const std = @import("std");
 const app = @import("app");
 const di = @import("di");
 const extract = @import("extract");
+const middleware = @import("middleware");
 const response = @import("response");
 const server = @import("server");
 const base = @import("base");
@@ -44,6 +45,25 @@ pub const collectRoutes = app.collectRoutes;
 
 /// 依赖注入容器（高级用法与测试）。
 pub const Container = di.Container;
+
+// --- 中间件 ---------------------------------------------------------------
+pub const mw = struct {
+    /// 编译期中间件链。
+    pub const Chain = middleware.Chain;
+    /// 中间件可见的请求上下文。
+    pub const Context = middleware.Context;
+    /// 继续调用链。
+    pub const Next = middleware.Next;
+    /// 请求级 trace id 存储。
+    pub const TraceStorage = middleware.TraceStorage;
+
+    /// 为每个请求生成 trace id，并回写 `x-trace-id` 响应头。
+    pub const TraceId = middleware.TraceId;
+    /// 记录每个请求的耗时。
+    pub const AccessLog = middleware.AccessLog;
+    /// 兜底未映射错误。
+    pub const Recover = middleware.Recover;
+};
 
 // --- 错误 -------------------------------------------------------------------
 /// handler 可返回的错误集。
@@ -87,5 +107,6 @@ test {
     _ = router;
     _ = di;
     _ = extract;
+    _ = middleware;
     _ = response;
 }

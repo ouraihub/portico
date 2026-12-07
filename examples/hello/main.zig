@@ -87,7 +87,11 @@ const HealthController = struct {
 
 const beans = [_]type{ Counter, UserService };
 const routes = portico.collectRoutes(.{ .beans = &beans }, &.{ UserController, HealthController });
-const App = portico.App(.{ .beans = &beans }, routes);
+const middleware = [_]type{ portico.mw.TraceId, portico.mw.AccessLog };
+const App = portico.App(.{
+    .beans = &beans,
+    .middleware = &middleware,
+}, routes);
 
 pub fn main(init: std.process.Init) !void {
     var app = try App.init(init, .{ .host = "127.0.0.1", .port = 8080 });

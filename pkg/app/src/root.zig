@@ -311,17 +311,86 @@ pub fn App(
                 .allocator = arena.allocator(),
             };
 
+            // trace id 的存储放在本帧上，生命周期覆盖整条链（含写错误响应）
             var trace: middleware_mod.TraceStorage = .{};
 
-            const result = self.callHandler(entry, req, &parts, params, template, arena.allocator(), &trace);
+            // 链尾数据：链只会把 `*Context` 传下去，
+            // 所以 entry/req/arena 这些必须由一个稳定地址承载。
+            var leaf: Leaf = .{
+                .state = self,
+                .entry = entry,
+                .req = req,
+                .parts = &parts,
+                .params = params,
+                .template = template,
+                .arena = arena.allocator(),
+                .trace = &trace,
+            };
+
+            var chain_ctx: middleware_mod.Context = .{
+                .parts = &parts,
+                .template = template,
+                .method = req.head.method,
+                .params = params,
+                .allocator = arena.allocator(),
+                .shutdown = &self.shutdown,
+                .io = self.io,
+                .trace_storage = &trace,
+            };
+
+            const result = runChain(&leaf, &chain_ctx);
 
             if (result) |_| {} else |err| {
+                // 中间件不写响应；错误在这里统一映射为错误响应
                 var buf: [response.max_error_body]u8 = undefined;
                 const trace_id = if (trace.set) trace.hex[0..32] else "";
                 response.writeError(req, err, trace_id, &buf);
             }
         }
 
+        /// 链尾的运行时数据。中间件链只传 `*Context` 下来，
+        /// 因此 handler 需要的 entry/req 等由这个结构承载。
+        ///
+        /// 并发：`leaf` 是 `invokeEntry` 帧上的局部变量，
+        /// `Chain.run` 在返回前不会释放它，因此跨请求不会共享。
+        const Leaf = struct {
+            state: *State,
+            entry: *const Entry,
+            req: *std.http.Server.Request,
+            parts: *const extract.Parts,
+            params: []const Param,
+            template: []const u8,
+            arena: std.mem.Allocator,
+            trace: *middleware_mod.TraceStorage,
+
+            /// 中间件链尾。无法从 `*Context` 反查 `leaf`，
+            /// 因此由 `runChain` 通过 `Context.user_data` 传递。
+            pub fn run(ctx: *middleware_mod.Context) middleware_mod.Error!void {
+                const self: *Leaf = @ptrCast(@alignCast(ctx.user_data orelse
+                    return error.Internal));
+                return self.state.callHandler(
+                    self.entry,
+                    self.req,
+                    self.parts,
+                    self.params,
+                    self.template,
+                    self.arena,
+                    self.trace,
+                );
+            }
+        };
+
+        /// 把 `leaf` 挂到 `Context.user_data` 后跑链，退出时还原。
+        /// `user_data` 也是中间件传递用户状态的通道，所以这里只做「链启动时占位」，
+        /// 之后任何中间件覆盖它都不会影响 Leaf——Leaf 通过自身地址读取。
+        fn runChain(leaf: *Leaf, ctx: *middleware_mod.Context) middleware_mod.Error!void {
+            const prev = ctx.user_data;
+            ctx.user_data = leaf;
+            const chain = middleware_mod.Chain(spec.middleware, Leaf);
+            const result = chain.run(ctx);
+            ctx.user_data = prev;
+            return result;
+        }
 
     };
 }
