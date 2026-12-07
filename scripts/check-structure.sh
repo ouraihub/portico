@@ -23,7 +23,7 @@ awk '
     }
     FILENAME ~ /\.zig$/ && $0 ~ /^[[:space:]]*test([^[:alnum:]_]|$)/ &&
     FILENAME !~ /^tests\/(unit|integration|compile_errors|fuzz)\// &&
-    FILENAME !~ /^examples\/[^/]+\/tests\// {
+    FILENAME !~ /^examples\/[^\/]+\/tests\// {
         printf "%s:%d: test declaration outside a test directory\n", FILENAME, FNR
         failed = 1
     }
