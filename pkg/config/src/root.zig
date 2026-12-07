@@ -11,6 +11,7 @@ pub const Error = types.Error;
 pub const LoadOptions = types.LoadOptions;
 pub const Diag = types.Diag;
 pub const loadFromFile = file.loadFromFile;
+pub const overlayFromFile = file.overlayFromFile;
 pub const envKey = environment.envKey;
 pub const isSensitiveField = environment.isSensitiveField;
 pub const findSecretInConfig = environment.findSecretInConfig;

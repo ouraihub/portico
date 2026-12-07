@@ -49,7 +49,19 @@ pub fn processArgs(args: std.process.Args, arena: Allocator) ![]const []const u8
     return out;
 }
 
-pub fn applyEnv(comptime T: type, config: *T, environ: std.process.Environ.Map, comptime prefix: []const u8) Error!void {
+/// 查找环境变量。前缀可在运行期指定，与 envKey 使用同样的命名规则。
+pub fn lookupEnv(environ: std.process.Environ.Map, prefix: []const u8, suffix: []const u8) Error!?[]const u8 {
+    const sep = if (std.mem.endsWith(u8, prefix, "_")) "" else "_";
+    var stack: [128]u8 = undefined;
+    const len = prefix.len + sep.len + suffix.len;
+    const buf = if (len <= stack.len) stack[0..len] else try environ.allocator.alloc(u8, len);
+    defer if (len > stack.len) environ.allocator.free(buf);
+    _ = std.fmt.bufPrint(buf, "{s}{s}{s}", .{ prefix, sep, suffix }) catch unreachable;
+    for (buf) |*c| c.* = std.ascii.toUpper(c.*);
+    return environ.get(buf);
+}
+
+pub fn applyEnv(comptime T: type, config: *T, environ: std.process.Environ.Map, prefix: []const u8) Error!void {
     const info = @typeInfo(T);
     if (info != .@"struct") @compileError("config type must be a struct");
     inline for (info.@"struct".field_names, 0..) |section_name, si| {
@@ -57,8 +69,7 @@ pub fn applyEnv(comptime T: type, config: *T, environ: std.process.Environ.Map, 
         const section_info = @typeInfo(Section);
         if (section_info != .@"struct") continue;
         inline for (section_info.@"struct".field_names, 0..) |field_name, fi| {
-            const key = envKey(prefix, section_name, field_name);
-            if (environ.get(key)) |raw| {
+            if (try lookupEnv(environ, prefix, section_name ++ "_" ++ field_name)) |raw| {
                 const FT = section_info.@"struct".field_types[fi];
                 @field(@field(config.*, section_name), field_name) = try parseValue(FT, raw);
             }

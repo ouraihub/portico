@@ -140,11 +140,10 @@ pub const App = portico.App(
 );
 ```
 
-A configuration type is an ordinary Zig struct. Portico loads defaults,
-`application.zon`, an optional profile file, environment variables, and command
-line overrides in that order. The users example defines `server.host`,
-`server.port`, and `limits.body_bytes` in `src/config/app_config.zig`, with the
-file at `resources/application.zon` supplying example values.
+A configuration type is an ordinary Zig struct. Portico applies defaults, the
+base `application.zon`, explicit fields from an optional profile file,
+environment variables, and command-line overrides in that order. The users
+example supplies its base values in `resources/application.zon`.
 
 ## Example layout
 

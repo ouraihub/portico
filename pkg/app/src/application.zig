@@ -123,8 +123,8 @@ pub fn App(
         /// 加载外部化配置。
         ///
         /// 优先级（低 → 高）：字段默认值 → `<dir>/application.zon`
-        /// → `<dir>/application-<profile>.zon` → 环境变量 `APP_*` → 命令行。
-        /// profile 取自 `load.profile`，为空时读环境变量 `<prefix>PROFILE`。
+        /// → profile 逐字段覆盖 → 环境变量 → 命令行。
+        /// profile 取自 `load.profile`，为空时按 `load.env_prefix` 查找 `PROFILE`。
         /// `load.args` 通常来自 `config.processArgs(proc.minimal.args, arena)`。
         ///
         /// 失败时 `diag` 给出文件与行列（或违规字段名），调用方打印后退出。
@@ -150,15 +150,17 @@ pub fn App(
         /// 起服务器并阻塞，直到收到 Ctrl+C / SIGTERM。
         pub fn run(self: *Self) !void {
             try self.state.shutdown.installSignalHandlers();
+            defer self.state.shutdown.uninstallSignalHandlers();
             try self.state.server.start();
 
             self.state.logger.info("server.listen.start", .{
-                .port = self.state.server.opts.port,
+                .port = self.port(),
                 .routes = routes.len,
                 .beans = spec.beans.len,
             });
 
             self.state.shutdown.waitForRequest(self.state.server.opts.shutdown_poll_ms);
+            self.state.shutdown.request();
 
             self.state.logger.info("server.listen.stop", .{});
             self.state.server.stopAccepting();
@@ -170,11 +172,12 @@ pub fn App(
                 self.state.logger.warn("shutdown.drain.timeout", .{
                     .in_flight = self.state.shutdown.inflightCount(),
                 });
+                self.state.server.cancelConnections();
             }
         }
 
         pub fn port(self: *const Self) u16 {
-            return self.state.server.opts.port;
+            return self.state.server.port();
         }
 
         /// 主动请求关闭（测试与内嵌场景）。

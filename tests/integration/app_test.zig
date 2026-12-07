@@ -98,7 +98,7 @@ test "end-to-end: request reaches handler with injected bean" {
     defer app.deinit();
 
     try app.server().start();
-    const port = app.server().port();
+    const port = app.port();
     try testing.expect(port != 0);
 
     // 打三个请求到 /count，每次 handler 都会 bump 注入的 Counter
@@ -158,7 +158,12 @@ test "app stops on a shutdown request and logs its lifecycle" {
     try testing.expect(app.state.shutdown.requested());
 
     const text = cap.text();
-    try testing.expect(std.mem.indexOf(u8, text, "server.listen.start") != null);
+    var lines = std.mem.splitScalar(u8, text, '\n');
+    var start = try std.json.parseFromSlice(std.json.Value, testing.allocator, lines.next().?, .{});
+    defer start.deinit();
+    try testing.expectEqualStrings("server.listen.start", start.value.object.get("event").?.string);
+    try testing.expectEqual(@as(i64, app.port()), start.value.object.get("port").?.integer);
+    try testing.expect(app.port() != 0);
     try testing.expect(std.mem.indexOf(u8, text, "server.listen.stop") != null);
 }
 
@@ -189,7 +194,7 @@ test "config precedence: file < profile < env < args" {
     var tmp = testing.tmpDir(.{});
     defer tmp.cleanup();
     try writeCfg(io, tmp.dir, "application.zon", ".{ .server = .{ .port = 1000, .name = \"base\" } }");
-    try writeCfg(io, tmp.dir, "application-dev.zon", ".{ .server = .{ .port = 2000, .name = \"dev\" } }");
+    try writeCfg(io, tmp.dir, "application-dev.zon", ".{ .server = .{ .port = 8080 } }");
 
     var environ_map = std.process.Environ.Map.init(testing.allocator);
     defer environ_map.deinit();
@@ -209,15 +214,15 @@ test "config precedence: file < profile < env < args" {
     try environ_map.put("APP_PROFILE", "dev");
     {
         const cfg = try CfgApp.loadConfig(testProc(io, &environ_map, &arena), .{ .dir = dir }, &diag);
-        try testing.expectEqual(@as(u16, 2000), cfg.server.port);
-        try testing.expectEqualStrings("dev", cfg.server.name);
+        try testing.expectEqual(@as(u16, 8080), cfg.server.port);
+        try testing.expectEqualStrings("base", cfg.server.name);
     }
     // 环境变量覆盖 profile
     try environ_map.put("APP_SERVER_PORT", "3000");
     {
         const cfg = try CfgApp.loadConfig(testProc(io, &environ_map, &arena), .{ .dir = dir }, &diag);
         try testing.expectEqual(@as(u16, 3000), cfg.server.port);
-        try testing.expectEqualStrings("dev", cfg.server.name);
+        try testing.expectEqualStrings("base", cfg.server.name);
     }
     // 命令行覆盖环境变量
     {
@@ -227,6 +232,30 @@ test "config precedence: file < profile < env < args" {
         }, &diag);
         try testing.expectEqual(@as(u16, 4000), cfg.server.port);
     }
+}
+
+test "config uses the configured environment prefix" {
+    var threaded: Io.Threaded = .init(testing.allocator, .{});
+    defer threaded.deinit();
+    const io = threaded.io();
+    var tmp = testing.tmpDir(.{});
+    defer tmp.cleanup();
+    try writeCfg(io, tmp.dir, "application-dev.zon", ".{ .server = .{ .name = \"dev\" } }");
+    var environ_map = std.process.Environ.Map.init(testing.allocator);
+    defer environ_map.deinit();
+    try environ_map.put("TEST_SERVER_PORT", "4321");
+    try environ_map.put("TEST_PROFILE", "dev");
+    try environ_map.put("APP_SERVER_PORT", "1111");
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+
+    var diag: config_mod.Diag = .{};
+    const cfg = try CfgApp.loadConfig(testProc(io, &environ_map, &arena), .{
+        .dir = try cfgDirPath(io, &tmp, arena.allocator()),
+        .env_prefix = "test",
+    }, &diag);
+    try testing.expectEqual(@as(u16, 4321), cfg.server.port);
+    try testing.expectEqualStrings("dev", cfg.server.name);
 }
 
 test "missing profile file falls back to base" {
@@ -249,14 +278,14 @@ test "missing profile file falls back to base" {
     try testing.expectEqual(@as(u16, 1000), cfg.server.port);
 }
 
-test "secret in config file is rejected without leaking value" {
+test "secret in profile file is rejected without leaking value" {
     var threaded: Io.Threaded = .init(testing.allocator, .{});
     defer threaded.deinit();
     const io = threaded.io();
 
     var tmp = testing.tmpDir(.{});
     defer tmp.cleanup();
-    try writeCfg(io, tmp.dir, "application.zon", ".{ .db = .{ .db_password = \"hunter2\" } }");
+    try writeCfg(io, tmp.dir, "application-dev.zon", ".{ .db = .{ .db_password = \"hunter2\" } }");
 
     var environ_map = std.process.Environ.Map.init(testing.allocator);
     defer environ_map.deinit();
@@ -267,7 +296,7 @@ test "secret in config file is rejected without leaking value" {
     var diag: config_mod.Diag = .{};
     try testing.expectError(
         error.SecretInFile,
-        CfgApp.loadConfig(testProc(io, &environ_map, &arena), .{ .dir = dir }, &diag),
+        CfgApp.loadConfig(testProc(io, &environ_map, &arena), .{ .dir = dir, .profile = "dev" }, &diag),
     );
     try testing.expectEqualStrings("db.db_password", diag.message);
     try testing.expect(std.mem.indexOf(u8, diag.message, "hunter2") == null);

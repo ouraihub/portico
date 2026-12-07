@@ -14,12 +14,13 @@ pub const Server = struct {
     shutdown: *Shutdown,
     handler: RequestHandler,
 
-    listener: Io.net.Server,
+    listener: ?Io.net.Server,
     bound: Io.net.IpAddress,
-    group: Io.Group = .init,
+    accept_group: Io.Group = .init,
+    connections: Io.Group = .init,
     buffers: BufferPool = .{},
 
-    /// accept 循环是否已经因关闭而退出。
+    /// accept 循环当前是否允许接收连接。
     accepting: std.atomic.Value(bool) = .init(false),
 
     pub fn init(
@@ -42,31 +43,36 @@ pub const Server = struct {
         };
     }
 
-    /// 关闭监听并等待所有任务结束。
-    /// 顺序很重要：先等连接任务自然收敛（由 `Shutdown.drain` 控制超时），
-    /// 再取消仍阻塞在 `accept` 上的任务，最后关 socket。
-    /// **不能**用关 socket 的方式打断 accept：0.17.1 的 `netAcceptWindows`
-    /// 把被取消的等待标成 `unreachable`，关闭句柄会让它直接 panic（实测）。
+    /// 停止监听，取消仍存活的连接，释放连接缓冲。
     pub fn deinit(self: *Server) void {
         self.stopAccepting();
-        self.group.await(self.io) catch {};
-        self.listener.deinit(self.io);
+        self.cancelConnections();
         self.buffers.deinit(self.allocator);
         self.* = undefined;
     }
 
-    /// 停止接受新连接。可重复调用。
-    /// accept 任务正阻塞在 `accept` 上，用取消把它唤醒并退出。
+    /// 停止接收并关闭 listener，不取消已接收的连接。可重复调用。
     pub fn stopAccepting(self: *Server) void {
-        if (!self.accepting.swap(false, .acq_rel)) return;
-        self.group.cancel(self.io);
+        if (self.listener == null) return;
+        self.accepting.store(false, .release);
+        // 先取消并等待 accept；不能直接关闭仍在等待的 Windows socket。
+        self.accept_group.cancel(self.io);
+        self.listener.?.deinit(self.io);
+        self.listener = null;
     }
 
-    /// 起 accept 循环（后台任务），立即返回。重复调用无副作用。
+    /// 停止接收后取消并等待剩余连接。
+    pub fn cancelConnections(self: *Server) void {
+        self.connections.cancel(self.io);
+    }
+
+    /// 启动后台 accept；停止监听后不可重新启动。
     pub fn start(self: *Server) !void {
         if (self.accepting.load(.acquire)) return;
+        if (self.listener == null) return error.SocketNotListening;
         self.accepting.store(true, .release);
-        try self.group.concurrent(self.io, acceptLoop, .{self});
+        errdefer self.accepting.store(false, .release);
+        try self.accept_group.concurrent(self.io, acceptLoop, .{self});
     }
 
     /// 实际端口（端口传 0 时为系统分配值）。
@@ -76,7 +82,7 @@ pub const Server = struct {
 
     fn acceptLoop(self: *Server) void {
         while (self.accepting.load(.acquire)) {
-            const stream = self.listener.accept(self.io) catch |err| switch (err) {
+            const stream = self.listener.?.accept(self.io) catch |err| switch (err) {
                 error.Canceled => return, // stopAccepting 取消了本任务
                 error.SocketNotListening => return,
                 else => {
@@ -85,8 +91,12 @@ pub const Server = struct {
                 },
             };
 
+            if (!self.accepting.load(.acquire)) {
+                stream.close(self.io);
+                return;
+            }
             self.shutdown.begin();
-            self.group.concurrent(self.io, serveConnection, .{ self, stream }) catch {
+            self.connections.concurrent(self.io, serveConnection, .{ self, stream }) catch {
                 stream.close(self.io);
                 self.shutdown.finish();
                 continue;
@@ -112,10 +122,11 @@ pub const Server = struct {
         var served: u16 = 0;
         while (served < self.opts.max_requests_per_connection) : (served += 1) {
             var req = http.receiveHead() catch return;
+            if (self.shutdown.requested()) return;
             self.handler.call(&req, arena.allocator());
 
             const last = served + 1 >= self.opts.max_requests_per_connection;
-            if (last or !req.head.keep_alive) return;
+            if (last or !req.head.keep_alive or self.shutdown.requested()) return;
             _ = arena.reset(.{ .retain_with_limit = 64 * 1024 });
         }
     }
