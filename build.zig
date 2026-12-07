@@ -87,6 +87,15 @@ pub fn build(b: *std.Build) void {
     app.addImport("extract", extract);
     app.addImport("response", response);
     app.addImport("server", server);
+    app.addImport("log", log);
+    app.addImport("config", config);
+
+    const testing_mod = b.addModule("testing", .{
+        .root_source_file = b.path("pkg/testing/src/root.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    testing_mod.addImport("app", app);
 
     // 面向应用的唯一公开入口
     const portico = b.addModule("portico", .{
@@ -102,6 +111,7 @@ pub fn build(b: *std.Build) void {
     portico.addImport("response", response);
     portico.addImport("log", log);
     portico.addImport("config", config);
+    portico.addImport("testing", testing_mod);
     portico.addImport("server", server);
     portico.addImport("app", app);
 
@@ -111,6 +121,7 @@ pub fn build(b: *std.Build) void {
         .{ "base", base },
         .{ "log", log },
         .{ "config", config },
+        .{ "testing", testing_mod },
         .{ "response", response },
         .{ "extract", extract },
         .{ "di", di },
@@ -133,6 +144,7 @@ pub fn build(b: *std.Build) void {
         t.root_module.addImport("response", response);
         t.root_module.addImport("log", log);
         t.root_module.addImport("config", config);
+        t.root_module.addImport("testing", testing_mod);
         t.root_module.addImport("router", router);
         t.root_module.addImport("server", server);
         t.root_module.addImport("app", app);
@@ -163,4 +175,10 @@ pub fn build(b: *std.Build) void {
     const run_hello = b.addRunArtifact(hello);
     const run_step = b.step("run-hello", "Run the hello example");
     run_step.dependOn(&run_hello.step);
+
+    // 示例的端到端测试也纳入 `zig build test`
+    const hello_test = b.addTest(.{ .root_module = hello.root_module });
+    const run_hello_test = b.addRunArtifact(hello_test);
+    run_hello_test.step.name = "test-example-hello";
+    test_step.dependOn(&run_hello_test.step);
 }

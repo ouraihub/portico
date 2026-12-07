@@ -17,6 +17,7 @@ const extract = @import("extract");
 const middleware = @import("middleware");
 const logger = @import("log");
 const config_mod = @import("config");
+const testing_mod = @import("testing");
 const response = @import("response");
 const server = @import("server");
 const base = @import("base");
@@ -65,6 +66,10 @@ pub const log = struct {
 
 // --- 配置 -----------------------------------------------------------------
 pub const config = config_mod;
+
+// --- 测试工具 -------------------------------------------------------------
+/// 内存请求客户端：不开端口驱动完整链路。见 `testing.Client`。
+pub const testing = testing_mod;
 
 // --- 中间件 ---------------------------------------------------------------
 pub const mw = struct {
@@ -130,5 +135,6 @@ test {
     _ = middleware;
     _ = logger;
     _ = config_mod;
+    _ = testing_mod;
     _ = response;
 }

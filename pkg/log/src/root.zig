@@ -172,6 +172,83 @@ pub const CapturingSink = struct {
     }
 };
 
+/// 按大小轮转的文件 sink。
+///
+/// 写满 `max_bytes` 后：`app.log` → `app.log.1`（覆盖旧的 `.1`），再新建 `app.log`。
+/// 只保留一个历史文件；需要更多保留份数时交给 logrotate 等外部工具。
+/// 写失败不影响请求处理：日志丢失优于服务中断。
+pub const RotatingFileSink = struct {
+    io: std.Io,
+    dir: std.Io.Dir,
+    /// 当前文件名（相对 `dir`）。
+    name: []const u8,
+    /// 轮转后的历史文件名，`<name>.1`。
+    backup_name: []const u8,
+    max_bytes: u64,
+    file: std.Io.File,
+    written: u64,
+    mutex: std.Io.Mutex = .init,
+
+    pub const default_max_bytes: u64 = 5 * 1024 * 1024;
+
+    /// 以追加方式打开。`backup_name_buf` 由调用方提供，生命周期需覆盖 sink。
+    pub fn init(
+        io: std.Io,
+        dir: std.Io.Dir,
+        name: []const u8,
+        backup_name_buf: []u8,
+        max_bytes: u64,
+    ) !RotatingFileSink {
+        const backup = try std.fmt.bufPrint(backup_name_buf, "{s}.1", .{name});
+        const file = try dir.createFile(io, name, .{ .truncate = false });
+        errdefer file.close(io);
+        const len = try file.length(io);
+        return .{
+            .io = io,
+            .dir = dir,
+            .name = name,
+            .backup_name = backup,
+            .max_bytes = max_bytes,
+            .file = file,
+            .written = len,
+        };
+    }
+
+    pub fn deinit(self: *RotatingFileSink) void {
+        self.file.close(self.io);
+        self.* = undefined;
+    }
+
+    pub fn sink(self: *RotatingFileSink) Sink {
+        return .{ .ptr = self, .vtable = &vtable };
+    }
+
+    const vtable = Sink.VTable{ .write = writeErased };
+
+    fn writeErased(ptr: *anyopaque, line: []const u8) void {
+        const self: *RotatingFileSink = @ptrCast(@alignCast(ptr));
+        self.mutex.lock(self.io) catch return;
+        defer self.mutex.unlock(self.io);
+
+        const need = line.len + 1;
+        if (self.written > 0 and self.written + need > self.max_bytes) {
+            self.rotate() catch return;
+        }
+        self.file.writePositionalAll(self.io, line, self.written) catch return;
+        self.file.writePositionalAll(self.io, "\n", self.written + line.len) catch return;
+        self.written += need;
+    }
+
+    fn rotate(self: *RotatingFileSink) !void {
+        self.file.close(self.io);
+        // Windows 上目标存在时 rename 会失败，先删旧备份
+        self.dir.deleteFile(self.io, self.backup_name) catch {};
+        try self.dir.rename(self.name, self.dir, self.backup_name, self.io);
+        self.file = try self.dir.createFile(self.io, self.name, .{ .truncate = true });
+        self.written = 0;
+    }
+};
+
 /// 日志器。默认关闭：不配置 sink 时不输出任何内容。
 pub const Logger = struct {
     io: std.Io,
@@ -267,11 +344,13 @@ fn writeValue(w: *std.Io.Writer, value: anytype) !void {
         .optional => |o| {
             if (value) |v| try writeValue(w, @as(o.child, v)) else try w.writeAll("null");
         },
-        .@"struct" => |st| {
-            if (st.field_names.len == 0 and @TypeOf(value) == Safe) {
+        .@"struct" => {
+            const T = @TypeOf(value);
+            if (T == Safe) {
+                // 常量文本由调用方保证不含 `"` 与控制字符
                 try w.print("\"{s}\"", .{value.text});
-            } else if (@hasField(@TypeOf(value), "bytes")) {
-                try w.print("\"{x}\"", .{value.bytes});
+            } else if (T == TraceId) {
+                if (value.set) try w.print("\"{x}\"", .{value.bytes}) else try w.writeAll("null");
             } else {
                 try w.writeAll("null");
             }
@@ -438,4 +517,64 @@ test "trace id appears in log line" {
     log.info("http.request.done", .{ .status = 200 });
 
     try testing.expect(std.mem.indexOf(u8, cap.text(), "\"trace\":") != null);
+}
+
+test "Safe value is written as string" {
+    var cap = CapturingSink.init(testing.allocator);
+    defer cap.deinit();
+    var threaded: std.Io.Threaded = .init(testing.allocator, .{});
+    defer threaded.deinit();
+
+    var log = Logger.init(threaded.io(), .info).withSink(cap.sink());
+    log.info("app.config.loaded", .{ .profile = Safe.init("dev") });
+    try testing.expect(std.mem.indexOf(u8, cap.text(), "\"profile\":\"dev\"") != null);
+}
+
+test "rotating file sink rotates at size limit" {
+    var threaded: std.Io.Threaded = .init(testing.allocator, .{});
+    defer threaded.deinit();
+    const io = threaded.io();
+
+    var tmp = testing.tmpDir(.{});
+    defer tmp.cleanup();
+
+    var backup_buf: [64]u8 = undefined;
+    // 上限 64 字节：每行约 40 字节，第二行触发轮转
+    var rs = try RotatingFileSink.init(io, tmp.dir, "app.log", &backup_buf, 64);
+    defer rs.deinit();
+
+    var log = Logger.init(io, .info).withSink(rs.sink());
+    log.info("app.test.first", .{ .n = 1 });
+    log.info("app.test.second", .{ .n = 2 });
+
+    var buf: [256]u8 = undefined;
+    const current = try tmp.dir.readFile(io, "app.log", &buf);
+    try testing.expect(std.mem.indexOf(u8, current, "app.test.second") != null);
+    try testing.expect(std.mem.indexOf(u8, current, "app.test.first") == null);
+
+    var buf2: [256]u8 = undefined;
+    const backup = try tmp.dir.readFile(io, "app.log.1", &buf2);
+    try testing.expect(std.mem.indexOf(u8, backup, "app.test.first") != null);
+}
+
+test "rotating file sink appends to existing file" {
+    var threaded: std.Io.Threaded = .init(testing.allocator, .{});
+    defer threaded.deinit();
+    const io = threaded.io();
+
+    var tmp = testing.tmpDir(.{});
+    defer tmp.cleanup();
+    try tmp.dir.writeFile(io, .{ .sub_path = "app.log", .data = "old\n" });
+
+    var backup_buf: [64]u8 = undefined;
+    var rs = try RotatingFileSink.init(io, tmp.dir, "app.log", &backup_buf, RotatingFileSink.default_max_bytes);
+    defer rs.deinit();
+
+    var log = Logger.init(io, .info).withSink(rs.sink());
+    log.info("app.test.next", .{ .n = 1 });
+
+    var buf: [256]u8 = undefined;
+    const text = try tmp.dir.readFile(io, "app.log", &buf);
+    try testing.expect(std.mem.startsWith(u8, text, "old\n"));
+    try testing.expect(std.mem.indexOf(u8, text, "app.test.next") != null);
 }
