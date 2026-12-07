@@ -68,7 +68,7 @@ pub const log = struct {
 pub const config = config_mod;
 
 // --- 测试工具 -------------------------------------------------------------
-/// 内存请求客户端：不开端口驱动完整链路。见 `testing.Client`。
+/// 内存请求客户端与测试夹具：不开端口驱动完整链路。见 `testing.TestApp`。
 pub const testing = testing_mod;
 
 // --- 中间件 ---------------------------------------------------------------
@@ -103,6 +103,8 @@ pub const Query = extract.Query;
 pub const Json = extract.Json;
 /// 单个请求头。
 pub const Header = extract.Header;
+/// 请求级分配器提取器。
+pub const RequestArena = extract.RequestArena;
 
 // --- 响应 -----------------------------------------------------------------
 /// JSON 响应体。

@@ -16,7 +16,7 @@
 //! 链路与生产一致：`receiveHead` → 路由匹配 → 中间件 → handler → 响应。
 
 const std = @import("std");
-const app_mod = @import("app");
+const base = @import("base");
 
 pub const Method = std.http.Method;
 
@@ -61,6 +61,62 @@ pub const Request = struct {
     /// 是否带 Content-Length（有 body 时自动加）。
     auto_content_length: bool = true,
 };
+
+/// 一站式测试夹具：Io、环境变量表、进程 arena、App 实例与客户端。
+///
+/// 自引用（`client` 指向 `app`），因此必须原地初始化：
+/// ```zig
+/// var t: portico.testing.TestApp(App) = undefined;
+/// try t.init(testing.allocator, .{}, .{});
+/// defer t.deinit();
+/// var res = try t.client.get("/");
+/// ```
+/// 端口强制为 0；请求经 `handleRaw` 在内存中处理，不占用端口、不起线程。
+pub fn TestApp(comptime App: type) type {
+    return struct {
+        const Self = @This();
+
+        threaded: std.Io.Threaded,
+        environ_map: std.process.Environ.Map,
+        arena: std.heap.ArenaAllocator,
+        app: App,
+        client: Client(App),
+
+        pub fn init(self: *Self, gpa: std.mem.Allocator, opts: base.Options, cfg: App.Config) !void {
+            self.threaded = .init(gpa, .{});
+            errdefer self.threaded.deinit();
+            self.environ_map = .init(gpa);
+            errdefer self.environ_map.deinit();
+            self.arena = .init(gpa);
+            errdefer self.arena.deinit();
+
+            var server_opts = opts;
+            server_opts.port = 0;
+            self.app = try App.initWith(self.proc(gpa), server_opts, cfg);
+            self.client = Client(App).init(gpa, &self.app);
+        }
+
+        pub fn deinit(self: *Self) void {
+            self.app.deinit();
+            self.arena.deinit();
+            self.environ_map.deinit();
+            self.threaded.deinit();
+            self.* = undefined;
+        }
+
+        fn proc(self: *Self, gpa: std.mem.Allocator) std.process.Init {
+            return .{
+                .gpa = gpa,
+                .arena = &self.arena,
+                .io = self.threaded.io(),
+                .environ_map = &self.environ_map,
+                .preopens = .empty,
+                // App 只读 gpa/arena/io/environ_map；命令行经 LoadOptions.args 显式传入
+                .minimal = undefined,
+            };
+        }
+    };
+}
 
 /// 把一个具体 App 类型包成易用的测试客户端。
 pub fn Client(comptime App: type) type {

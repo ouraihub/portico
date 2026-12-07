@@ -194,6 +194,17 @@ pub fn Header(comptime name: []const u8) type {
     };
 }
 
+/// 请求级分配器。分配的内存在响应写出后统一释放，
+/// 适合构造响应 DTO 之类的临时数据；不要把它存进 Bean。
+pub const RequestArena = struct {
+    pub const extractor_kind = .arena;
+    allocator: std.mem.Allocator,
+
+    pub fn extract(parts: *const Parts) Error!@This() {
+        return .{ .allocator = parts.allocator };
+    }
+};
+
 fn isJsonContentType(ct: []const u8) bool {
     // 允许 `application/json; charset=utf-8`
     const semi = std.mem.indexOfScalar(u8, ct, ';') orelse ct.len;
@@ -470,4 +481,12 @@ test "Header is case insensitive and optional" {
     try testing.expectEqualStrings("abc", got.value.?);
     const missing = try Header("x-missing").extract(&parts);
     try testing.expect(missing.value == null);
+}
+
+test "RequestArena exposes the parts allocator" {
+    const parts: Parts = .{ .allocator = testing.allocator };
+    const a = try RequestArena.extract(&parts);
+    const buf = try a.allocator.alloc(u8, 4);
+    defer testing.allocator.free(buf);
+    try testing.expectEqual(@as(usize, 4), buf.len);
 }

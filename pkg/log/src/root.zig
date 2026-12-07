@@ -139,6 +139,8 @@ pub const WriterSink = struct {
         defer self.mutex.unlock(self.io);
         self.writer.writeAll(line) catch return;
         self.writer.writeAll("\n") catch return;
+        // 逐行落盘：进程被强杀时不丢缓冲里的日志
+        self.writer.flush() catch return;
     }
 };
 

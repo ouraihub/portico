@@ -95,7 +95,7 @@ pub fn build(b: *std.Build) void {
         .target = target,
         .optimize = optimize,
     });
-    testing_mod.addImport("app", app);
+    testing_mod.addImport("base", base);
 
     // 面向应用的唯一公开入口
     const portico = b.addModule("portico", .{
@@ -161,7 +161,27 @@ pub fn build(b: *std.Build) void {
     ce_step.dependOn(&compile_errors.step);
 
     // --- 示例 ---------------------------------------------------------------
-    const hello = b.addExecutable(.{
+    // 每个示例：`<name>_app` 模块是组合根（app.zig），入口与接口测试都经它导入，
+    // 因此同一份源码只属于一个模块。
+    addHelloExample(b, target, optimize, portico, test_step);
+    addUsersExample(b, target, optimize, portico, test_step);
+}
+
+fn addHelloExample(
+    b: *std.Build,
+    target: std.Build.ResolvedTarget,
+    optimize: std.builtin.OptimizeMode,
+    portico: *std.Build.Module,
+    test_step: *std.Build.Step,
+) void {
+    const app = b.createModule(.{
+        .root_source_file = b.path("examples/hello/app.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    app.addImport("portico", portico);
+
+    const exe = b.addExecutable(.{
         .name = "hello",
         .root_module = b.createModule(.{
             .root_source_file = b.path("examples/hello/main.zig"),
@@ -169,16 +189,102 @@ pub fn build(b: *std.Build) void {
             .optimize = optimize,
         }),
     });
-    hello.root_module.addImport("portico", portico);
-    b.installArtifact(hello);
+    exe.root_module.addImport("hello_app", app);
+    b.installArtifact(exe);
 
-    const run_hello = b.addRunArtifact(hello);
-    const run_step = b.step("run-hello", "Run the hello example");
-    run_step.dependOn(&run_hello.step);
+    const run = b.addRunArtifact(exe);
+    b.step("run-hello", "Run the hello example").dependOn(&run.step);
 
-    // 示例的端到端测试也纳入 `zig build test`
-    const hello_test = b.addTest(.{ .root_module = hello.root_module });
-    const run_hello_test = b.addRunArtifact(hello_test);
-    run_hello_test.step.name = "test-example-hello";
-    test_step.dependOn(&run_hello_test.step);
+    const api = b.createModule(.{
+        .root_source_file = b.path("examples/hello/tests/api_test.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    api.addImport("portico", portico);
+    api.addImport("hello_app", app);
+    addTestRun(b, test_step, "test-example-hello", api);
+}
+
+fn addUsersExample(
+    b: *std.Build,
+    target: std.Build.ResolvedTarget,
+    optimize: std.builtin.OptimizeMode,
+    portico: *std.Build.Module,
+    test_step: *std.Build.Step,
+) void {
+    const root = "examples/users/";
+
+    // 领域层：无依赖
+    const domain = b.createModule(.{
+        .root_source_file = b.path(root ++ "features/user/domain.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+
+    // 业务层：只依赖领域。这里不加 portico —— 业务层导入 web 框架会编译失败。
+    const service = b.createModule(.{
+        .root_source_file = b.path(root ++ "features/user/service.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    service.addImport("user_domain", domain);
+
+    // 基础设施层：只依赖领域
+    const repo = b.createModule(.{
+        .root_source_file = b.path(root ++ "infra/MemoryUserRepo.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    repo.addImport("user_domain", domain);
+
+    // 组合根：唯一同时看到三层与 web 框架的模块（controller/dto 位于其目录下）
+    const app = b.createModule(.{
+        .root_source_file = b.path(root ++ "app.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    app.addImport("portico", portico);
+    app.addImport("user_domain", domain);
+    app.addImport("user_service", service);
+    app.addImport("user_repo", repo);
+
+    const exe = b.addExecutable(.{
+        .name = "users",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path(root ++ "main.zig"),
+            .target = target,
+            .optimize = optimize,
+        }),
+    });
+    exe.root_module.addImport("portico", portico);
+    exe.root_module.addImport("users_app", app);
+    b.installArtifact(exe);
+
+    const run = b.addRunArtifact(exe);
+    run.setCwd(b.path(root)); // 读 examples/users/config/
+    run.addPassthruArgs();
+    b.step("run-users", "Run the users example").dependOn(&run.step);
+
+    // 分层测试：每层单独编译，service/repo/domain 的测试二进制不含任何 web 代码
+    addTestRun(b, test_step, "test-users-domain", domain);
+    addTestRun(b, test_step, "test-users-service", service);
+    addTestRun(b, test_step, "test-users-repo", repo);
+    addTestRun(b, test_step, "test-users-app", app);
+
+    const api = b.createModule(.{
+        .root_source_file = b.path(root ++ "tests/api_test.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    api.addImport("portico", portico);
+    api.addImport("users_app", app);
+    api.addAnonymousImport("users_config", .{ .root_source_file = b.path(root ++ "config/application.zon") });
+    addTestRun(b, test_step, "test-users-api", api);
+}
+
+fn addTestRun(b: *std.Build, test_step: *std.Build.Step, name: []const u8, module: *std.Build.Module) void {
+    const t = b.addTest(.{ .root_module = module });
+    const run = b.addRunArtifact(t);
+    run.step.name = name;
+    test_step.dependOn(&run.step);
 }

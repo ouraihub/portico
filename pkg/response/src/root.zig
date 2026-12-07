@@ -93,7 +93,8 @@ pub fn isClientError(err: Error) bool {
 pub const max_error_body: usize = 96;
 
 /// 写入错误响应。`buf` 至少 `max_error_body` 字节。
-/// `trace_id` 可为空串（未启用 trace 时）。
+/// `trace_id` 可为空串（未启用 trace 时）；非空时同时写入 `x-trace-id` 头，
+/// 与成功响应一致，便于按头串联日志。
 pub fn writeError(
     req: *std.http.Server.Request,
     err: Error,
@@ -105,12 +106,14 @@ pub fn writeError(
         code, trace_id,
     }) catch code;
 
+    const headers = [_]std.http.Header{
+        .{ .name = "content-type", .value = "application/json" },
+        .{ .name = "x-trace-id", .value = trace_id },
+    };
     req.respond(body, .{
         .status = statusOf(err),
         .keep_alive = req.head.keep_alive,
-        .extra_headers = &.{
-            .{ .name = "content-type", .value = "application/json" },
-        },
+        .extra_headers = if (trace_id.len > 0) &headers else headers[0..1],
     }) catch {};
 }
 

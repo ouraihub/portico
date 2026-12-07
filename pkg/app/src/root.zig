@@ -122,6 +122,8 @@ pub fn App(
         pub const routes_table = routes;
         /// Bean 类型列表。
         pub const beans = spec.beans;
+        /// 配置结构体类型。
+        pub const Config = spec.config;
 
         allocator: std.mem.Allocator,
         io: Io,
@@ -232,23 +234,11 @@ pub fn App(
             };
         }
 
-        /// 构造应用并加载外部化配置。
+        /// 用给定的配置值构造应用。
         ///
-        /// 优先级（低 → 高）：字段默认值 → `<dir>/application.zon`
-        /// → `<dir>/application-<profile>.zon` → 环境变量 → 命令行。
-        /// profile 取自 `load.profile`，为空时读环境变量 `<prefix>PROFILE`。
-        ///
-        /// 失败时 `diag` 给出文件与行列，调用方打印后退出。
-        /// 字符串字段分配在 `proc.arena`，生命周期与进程相同。
-        ///
-        /// `load.args` 通常来自 `try proc.minimal.args.toSlice(proc.arena.allocator())`。
-        pub fn initWithConfig(
-            proc: std.process.Init,
-            opts: Options,
-            load: config_mod.LoadOptions,
-            diag: *config_mod.Diag,
-        ) !Self {
-            const cfg = try loadConfig(proc, load, diag);
+        /// 典型流程：`loadConfig` 取得配置 → 由配置派生 `Options`（端口、体积上限）
+        /// → `initWith`。两步分开，是因为服务器选项本身常常来自配置。
+        pub fn initWith(proc: std.process.Init, opts: Options, cfg: spec.config) !Self {
             return .{
                 .allocator = proc.gpa,
                 .io = proc.io,
@@ -256,7 +246,15 @@ pub fn App(
             };
         }
 
-        /// 只加载配置不构造应用。供 `initWithConfig` 与测试使用。
+        /// 加载外部化配置。
+        ///
+        /// 优先级（低 → 高）：字段默认值 → `<dir>/application.zon`
+        /// → `<dir>/application-<profile>.zon` → 环境变量 `APP_*` → 命令行。
+        /// profile 取自 `load.profile`，为空时读环境变量 `<prefix>PROFILE`。
+        /// `load.args` 通常来自 `config.processArgs(proc.minimal.args, arena)`。
+        ///
+        /// 失败时 `diag` 给出文件与行列（或违规字段名），调用方打印后退出。
+        /// 字符串字段分配在 `proc.arena`，生命周期与进程相同。
         pub fn loadConfig(
             proc: std.process.Init,
             load: config_mod.LoadOptions,
