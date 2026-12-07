@@ -1,8 +1,0 @@
-.{
-    .name = .zig_web_proto,
-    .version = "0.1.0",
-    .minimum_zig_version = "0.17.1",
-    .fingerprint = 0xbdd7714691a0c3b,
-    .dependencies = .{},
-    .paths = .{ "build.zig", "build.zig.zon", "src", "examples" },
-}

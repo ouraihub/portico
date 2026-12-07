@@ -14,6 +14,7 @@ const di = @import("di");
 const server_mod = @import("server");
 const router = @import("router");
 const extract = @import("extract");
+const middleware_mod = @import("middleware");
 const response = @import("response");
 
 const Io = std.Io;
@@ -175,6 +176,45 @@ pub fn App(
                 self.container.deinit();
                 self.allocator.destroy(self);
             }
+
+            /// 链尾：调用 handler 并把返回值写入响应。
+            fn callHandler(
+                self: *State,
+                entry: *const Entry,
+                req: *std.http.Server.Request,
+                parts: *const extract.Parts,
+                params: []const Param,
+                template: []const u8,
+                arena: std.mem.Allocator,
+                trace: *middleware_mod.TraceStorage,
+            ) response.Error!void {
+                var outcome: router.declaration.CallOutcome = .{};
+                entry.caller(&self.container, entry, req, params, template, parts, &outcome);
+
+                if (outcome.err) |err| return err;
+
+                var writer = response.Writer.init(arena);
+                defer writer.deinit();
+
+                outcome.writeTo(&writer) catch return error.Internal;
+
+                var headers: [2]std.http.Header = undefined;
+                var n: usize = 0;
+                if (writer.content_type) |ct| {
+                    headers[n] = .{ .name = "content-type", .value = ct };
+                    n += 1;
+                }
+                if (trace.set) {
+                    headers[n] = .{ .name = "x-trace-id", .value = trace.hex[0..32] };
+                    n += 1;
+                }
+
+                req.respond(writer.body.items, .{
+                    .status = writer.status orelse .ok,
+                    .keep_alive = req.head.keep_alive,
+                    .extra_headers = headers[0..n],
+                }) catch {};
+            }
         };
 
         /// 构造应用。分配器与 Io 实现来自 `main` 的 `process.Init`。
@@ -242,7 +282,10 @@ pub fn App(
             return &self.state.table;
         }
 
-        /// `Dispatch.invoke` 的实现：建立请求上下文，跑中间件链，链尾调用 handler。
+
+        /// `Dispatch.invoke` 的实现：建立请求上下文并调用 handler。
+        ///
+        /// M4 的中间件链将在这里展开；当前先保证单请求路径完整。
         fn invokeEntry(
             context: *anyopaque,
             entry: *const Entry,
@@ -268,42 +311,10 @@ pub fn App(
                 .allocator = arena.allocator(),
             };
 
-            // trace id 存在调用栈上，生命周期覆盖整个请求（含写错误响应）
             var trace: middleware_mod.TraceStorage = .{};
 
-            var chain_ctx: middleware_mod.Context = .{
-                .parts = &parts,
-                .template = template,
-                .method = req.head.method,
-                .params = params,
-                .allocator = arena.allocator(),
-                .shutdown = &self.shutdown,
-                .io = self.io,
-                .trace_storage = &trace,
-            };
+            const result = self.callHandler(entry, req, &parts, params, template, arena.allocator(), &trace);
 
-            var leaf: Leaf = .{
-                .state = self,
-                .entry = entry,
-                .req = req,
-                .parts = &parts,
-            };
-
-            var chain_ctx: middleware_mod.Context = .{
-                .parts = &parts,
-                .template = template,
-                .method = req.head.method,
-                .params = params,
-                .allocator = arena.allocator(),
-                .shutdown = &self.shutdown,
-                .io = self.io,
-                .trace_storage = &trace,
-            };
-
-            const chain = middleware_mod.Chain(spec.middleware, Leaf);
-            const result = chain.run(&chain_ctx);
-
-            // 中间件返回错误：映射为错误响应（中间件不写响应）
             if (result) |_| {} else |err| {
                 var buf: [response.max_error_body]u8 = undefined;
                 const trace_id = if (trace.set) trace.hex[0..32] else "";
@@ -311,69 +322,6 @@ pub fn App(
             }
         }
 
-        /// 链尾的运行时数据。中间件链只会把 `*Context` 传下来，
-        /// 所以 entry/req 这些必须由闭包外的结构承载。
-        const Leaf = struct {
-            state: *State,
-            entry: *const Entry,
-            req: *std.http.Server.Request,
-            parts: *const extract.Parts,
-
-            /// 当前请求的 Leaf 实例。同一请求内单线程，因此单例安全；
-            /// 连接间并发由 `Io` 任务的栈隔离保证——注意这是每个任务一份的
-            /// 线程局部变量由 `runChain` 显式传入，见下。
-            fn runWith(self: *Leaf) middleware_mod.Error!void {
-                const params = self.parts.params;
-                return self.state.callHandler(
-                    self.entry,
-                    self.req,
-                    self.parts,
-                    params,
-                    "",
-                    self.parts.allocator,
-                    undefined,
-                );
-            }
-        };
-
-        /// 链尾：调用 handler 并把返回值写入响应。
-        fn callHandler(
-            self: *State,
-            entry: *const Entry,
-            req: *std.http.Server.Request,
-            parts: *const extract.Parts,
-            params: []const Param,
-            template: []const u8,
-            arena: std.mem.Allocator,
-            trace: *middleware_mod.TraceStorage,
-        ) response.Error!void {
-            var outcome: router.declaration.CallOutcome = .{};
-            entry.caller(&self.container, entry, req, params, template, parts, &outcome);
-
-            if (outcome.err) |err| return err;
-
-            var writer = response.Writer.init(arena);
-            defer writer.deinit();
-
-            outcome.writeTo(&writer) catch return error.Internal;
-
-            var headers: [2]std.http.Header = undefined;
-            var n: usize = 0;
-            if (writer.content_type) |ct| {
-                headers[n] = .{ .name = "content-type", .value = ct };
-                n += 1;
-            }
-            if (trace.set) {
-                headers[n] = .{ .name = "x-trace-id", .value = trace.hex[0..32] };
-                n += 1;
-            }
-
-            req.respond(writer.body.items, .{
-                .status = writer.status orelse .ok,
-                .keep_alive = req.head.keep_alive,
-                .extra_headers = headers[0..n],
-            }) catch {};
-        }
 
     };
 }
