@@ -45,12 +45,19 @@ pub fn loadFromFile(
     arena: Allocator,
     path: []const u8,
 ) Error!T {
-    // 0.17.1：文件访问经 `std.Io.Dir`，`std.fs.cwd()` 已移除
-    const source = std.Io.Dir.cwd().readFileAlloc(io, path, gpa, .limited(1024 * 1024)) catch |err|
-        switch (err) {
-            error.FileNotFound => return .{},
-            else => return error.InvalidConfig,
-        };
+    // 0.17.1：文件访问经 `std.Io.Dir`，`std.fs.cwd()` 已移除。
+    // `zon.parse` 要求源码是 `[:0]const u8`，因此用带哨兵的读取。
+    const source = std.Io.Dir.cwd().readFileAllocOptions(
+        io,
+        path,
+        gpa,
+        .limited(1024 * 1024),
+        .of(u8),
+        0,
+    ) catch |err| switch (err) {
+        error.FileNotFound => return .{},
+        else => return error.InvalidConfig,
+    };
     defer gpa.free(source);
 
     // 0.17.1：Diagnostics 没有默认值，必须显式声明为 undefined
@@ -65,34 +72,27 @@ pub fn loadFromFile(
 
 /// 把 struct 的字段名转成环境变量名：`server.port` → `APP_SERVER_PORT`。
 ///
-/// 返回编译期常量字符串。存储放在一个 per-instantiation 的 struct 里，
-/// 避免 comptime 函数的局部 `var` 被重复声明。
+/// 每个 (prefix, section, field) 组合生成一个独立的存储类型，
+/// 因此不存在「多个调用共用一块缓冲、互相覆盖」的问题。
 pub fn envKey(
     comptime prefix: []const u8,
     comptime section: []const u8,
     comptime field: []const u8,
 ) []const u8 {
-    const Holder = struct {
-        var buf: [128]u8 = undefined;
+    // 前缀通常已带 `_`（如 "APP_"），避免出现 `APP__SERVER_PORT`
+    const sep = if (prefix.len > 0 and prefix[prefix.len - 1] == '_') "" else "_";
+    const Key = struct {
+        const joined = prefix ++ sep ++ section ++ "_" ++ field;
+        const upper = blk: {
+            var out: [joined.len]u8 = undefined;
+            for (joined, 0..) |c, i| out[i] = std.ascii.toUpper(c);
+            break :blk out;
+        };
+        const Storage = struct {
+            var bytes: [upper.len]u8 = upper;
+        };
     };
-    comptime {
-        var n: usize = 0;
-        for (prefix) |c| {
-            Holder.buf[n] = std.ascii.toUpper(c);
-            n += 1;
-        }
-        for (section) |c| {
-            Holder.buf[n] = if (c == '.') '_' else std.ascii.toUpper(c);
-            n += 1;
-        }
-        Holder.buf[n] = '_';
-        n += 1;
-        for (field) |c| {
-            Holder.buf[n] = if (c == '.') '_' else std.ascii.toUpper(c);
-            n += 1;
-        }
-        return Holder.buf[0..n];
-    }
+    return &Key.Storage.bytes;
 }
 
 /// 敏感字段名判定：以 secret / password / token / key 结尾。

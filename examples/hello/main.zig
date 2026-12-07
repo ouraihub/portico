@@ -96,5 +96,12 @@ const App = portico.App(.{
 pub fn main(init: std.process.Init) !void {
     var app = try App.init(init, .{ .host = "127.0.0.1", .port = 8080 });
     defer app.deinit();
+
+    // 结构化日志写 stderr；平台侧收集
+    var stderr_buf: [4096]u8 = undefined;
+    var stderr_writer = std.Io.File.stderr().writer(init.io, &stderr_buf);
+    var sink = portico.log.WriterSink.init(init.io, &stderr_writer.interface);
+    app.withLogSink(sink.sink());
+
     try app.run();
 }

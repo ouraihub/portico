@@ -128,6 +128,7 @@ pub const AccessLog = struct {
     }
 
     fn defaultSink(entry: Entry) void {
+        // 未接入 Logger 时的兜底输出。生产请用 `AccessLog.sink` 换成结构化日志。
         std.debug.print("access {s} {s} {d}ms {s}\n", .{
             @tagName(entry.method), entry.template, entry.elapsed_ms, entry.error_name,
         });

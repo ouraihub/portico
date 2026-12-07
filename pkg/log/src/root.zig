@@ -99,19 +99,76 @@ pub fn validateEventName(comptime event: []const u8) void {
     }
 }
 
-/// JSONL 输出 sink。`writer` 必须线程安全（框架在多处加锁后写入）。
+/// 输出 sink：函数表形态，便于生产用 stderr/file、测试用内存捕获。
+///
+/// 实现方需自行保证线程安全（框架可能在多个连接任务里并发写）。
 pub const Sink = struct {
-    io: std.Io,
-    writer: *std.Io.Writer,
-    /// 0.17.1 的 `Io.Mutex.lock` 需要 io 参数。
-    mutex: *std.Io.Mutex,
+    ptr: *anyopaque,
+    vtable: *const VTable,
+
+    pub const VTable = struct {
+        /// 写一行（不含换行符，实现方自行添加）。
+        write: *const fn (ptr: *anyopaque, line: []const u8) void,
+    };
 
     pub fn write(self: Sink, line: []const u8) void {
-        // 0.17.1 的 Io.Mutex：lock/unlock 都需要 io 参数
+        self.vtable.write(self.ptr, line);
+    }
+};
+
+/// 写入一个 `std.Io.Writer`，用互斥量串行化。
+pub const WriterSink = struct {
+    io: std.Io,
+    writer: *std.Io.Writer,
+    /// 0.17.1 的 `Io.Mutex`：lock/unlock 都需要 io 参数。
+    mutex: std.Io.Mutex = .init,
+
+    pub fn init(io: std.Io, writer: *std.Io.Writer) WriterSink {
+        return .{ .io = io, .writer = writer };
+    }
+
+    pub fn sink(self: *WriterSink) Sink {
+        return .{ .ptr = self, .vtable = &vtable };
+    }
+
+    const vtable = Sink.VTable{ .write = writeErased };
+
+    fn writeErased(ptr: *anyopaque, line: []const u8) void {
+        const self: *WriterSink = @ptrCast(@alignCast(ptr));
         self.mutex.lock(self.io) catch return;
         defer self.mutex.unlock(self.io);
-        self.writer.writeAll(line) catch {};
-        self.writer.writeAll("\n") catch {};
+        self.writer.writeAll(line) catch return;
+        self.writer.writeAll("\n") catch return;
+    }
+};
+
+/// 捕获到内存的 sink，供测试断言日志内容。
+pub const CapturingSink = struct {
+    allocator: std.mem.Allocator,
+    buffer: std.ArrayList(u8) = .empty,
+
+    pub fn init(allocator: std.mem.Allocator) CapturingSink {
+        return .{ .allocator = allocator };
+    }
+
+    pub fn deinit(self: *CapturingSink) void {
+        self.buffer.deinit(self.allocator);
+    }
+
+    pub fn sink(self: *CapturingSink) Sink {
+        return .{ .ptr = self, .vtable = &vtable };
+    }
+
+    pub fn text(self: *const CapturingSink) []const u8 {
+        return self.buffer.items;
+    }
+
+    const vtable = Sink.VTable{ .write = writeErased };
+
+    fn writeErased(ptr: *anyopaque, line: []const u8) void {
+        const self: *CapturingSink = @ptrCast(@alignCast(ptr));
+        self.buffer.appendSlice(self.allocator, line) catch return;
+        self.buffer.append(self.allocator, '\n') catch return;
     }
 };
 
@@ -223,6 +280,46 @@ fn writeValue(w: *std.Io.Writer, value: anytype) !void {
     }
 }
 
+// --- 脱敏 -------------------------------------------------------------------
+
+/// 脱敏模式。
+pub const RedactMode = enum {
+    /// 不脱敏。
+    off,
+    /// 字段名以敏感后缀结尾时替换为 `[REDACTED]`。
+    safe,
+    /// 同上，并且同时替换值里看起来像密钥的长串。
+    strict,
+};
+
+pub const redacted_value = "[REDACTED]";
+
+/// 字段名是否敏感：以 secret / password / token / key 结尾（不区分大小写）。
+pub fn isSensitiveKey(key: []const u8) bool {
+    const suffixes = [_][]const u8{ "secret", "password", "token", "key" };
+    for (suffixes) |suffix| {
+        if (key.len < suffix.len) continue;
+        const tail = key[key.len - suffix.len ..];
+        var equal = true;
+        for (tail, suffix) |a, b| {
+            if (std.ascii.toLower(a) != b) {
+                equal = false;
+                break;
+            }
+        }
+        if (equal) return true;
+    }
+    return false;
+}
+
+/// 需要脱敏时返回替换值，否则返回原值。
+pub fn redactValue(mode: RedactMode, key: []const u8) ?[]const u8 {
+    return switch (mode) {
+        .off => null,
+        .safe, .strict => if (isSensitiveKey(key)) redacted_value else null,
+    };
+}
+
 // ---------------------------------------------------------------------------
 
 const testing = std.testing;
@@ -270,4 +367,75 @@ test "logger without sink emits nothing" {
     var log = Logger.init(threaded.io(), .debug);
     // 不 panic、不输出即为通过
     log.info("test.object.action", .{ .value = 1 });
+}
+
+test "sensitive key detection" {
+    try testing.expect(isSensitiveKey("db_password"));
+    try testing.expect(isSensitiveKey("api_token"));
+    try testing.expect(isSensitiveKey("signing_key"));
+    try testing.expect(isSensitiveKey("client_secret"));
+    // 大小写不敏感
+    try testing.expect(isSensitiveKey("DB_PASSWORD"));
+    try testing.expect(!isSensitiveKey("port"));
+    try testing.expect(!isSensitiveKey("host"));
+    try testing.expect(!isSensitiveKey("pool_size"));
+    // 只匹配后缀，中间出现不算
+    try testing.expect(!isSensitiveKey("key_count"));
+}
+
+test "redact mode off returns nothing" {
+    try testing.expect(redactValue(.off, "db_password") == null);
+}
+
+test "redact mode safe replaces sensitive values" {
+    try testing.expectEqualStrings("[REDACTED]", redactValue(.safe, "db_password").?);
+    try testing.expect(redactValue(.safe, "port") == null);
+}
+
+test "capturing sink records lines" {
+    var cap = CapturingSink.init(testing.allocator);
+    defer cap.deinit();
+
+    var threaded: std.Io.Threaded = .init(testing.allocator, .{});
+    defer threaded.deinit();
+
+    var log = Logger.init(threaded.io(), .debug).withSink(cap.sink());
+    log.info("http.request.done", .{ .status = 200, .elapsed_ms = 3 });
+    log.err("http.request.failed", .{ .status = 500 });
+
+    const text = cap.text();
+    try testing.expect(std.mem.indexOf(u8, text, "\"event\":\"http.request.done\"") != null);
+    try testing.expect(std.mem.indexOf(u8, text, "\"status\":200") != null);
+    try testing.expect(std.mem.indexOf(u8, text, "\"level\":\"err\"") != null);
+}
+
+test "min level filters entries" {
+    var cap = CapturingSink.init(testing.allocator);
+    defer cap.deinit();
+
+    var threaded: std.Io.Threaded = .init(testing.allocator, .{});
+    defer threaded.deinit();
+
+    var log = Logger.init(threaded.io(), .warn).withSink(cap.sink());
+    log.debug("http.request.done", .{ .status = 200 });
+    log.info("http.request.done", .{ .status = 200 });
+    try testing.expectEqual(@as(usize, 0), cap.text().len);
+
+    log.warn("http.request.done", .{ .status = 404 });
+    try testing.expect(cap.text().len > 0);
+}
+
+test "trace id appears in log line" {
+    var cap = CapturingSink.init(testing.allocator);
+    defer cap.deinit();
+
+    var threaded: std.Io.Threaded = .init(testing.allocator, .{});
+    defer threaded.deinit();
+    const io = threaded.io();
+
+    const trace = TraceId.random(io);
+    var log = Logger.init(io, .info).withSink(cap.sink()).withTrace(trace);
+    log.info("http.request.done", .{ .status = 200 });
+
+    try testing.expect(std.mem.indexOf(u8, cap.text(), "\"trace\":") != null);
 }

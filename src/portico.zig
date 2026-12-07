@@ -15,6 +15,8 @@ const app = @import("app");
 const di = @import("di");
 const extract = @import("extract");
 const middleware = @import("middleware");
+const logger = @import("log");
+const config_mod = @import("config");
 const response = @import("response");
 const server = @import("server");
 const base = @import("base");
@@ -45,6 +47,24 @@ pub const collectRoutes = app.collectRoutes;
 
 /// 依赖注入容器（高级用法与测试）。
 pub const Container = di.Container;
+
+// --- 日志 -----------------------------------------------------------------
+pub const log = struct {
+    pub const Logger = logger.Logger;
+    pub const Level = logger.Level;
+    pub const Sink = logger.Sink;
+    pub const WriterSink = logger.WriterSink;
+    pub const CapturingSink = logger.CapturingSink;
+    pub const TraceId = logger.TraceId;
+    pub const Safe = logger.Safe;
+    pub const RedactMode = logger.RedactMode;
+
+    /// 显式标记可安全记录的事件名。
+    pub const safe = logger.Safe.init;
+};
+
+// --- 配置 -----------------------------------------------------------------
+pub const config = config_mod;
 
 // --- 中间件 ---------------------------------------------------------------
 pub const mw = struct {
@@ -108,5 +128,7 @@ test {
     _ = di;
     _ = extract;
     _ = middleware;
+    _ = logger;
+    _ = config_mod;
     _ = response;
 }

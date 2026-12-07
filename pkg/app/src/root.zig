@@ -16,6 +16,7 @@ const router = @import("router");
 const extract = @import("extract");
 const middleware_mod = @import("middleware");
 const response = @import("response");
+const log_mod = @import("log");
 
 const Io = std.Io;
 const Options = base.Options;
@@ -76,6 +77,8 @@ pub const Spec = struct {
     /// 全局中间件链，按声明顺序包裹全部路由。
     /// 每个元素必须提供 `pub fn around(ctx: *Context, next: Next) Error!void`。
     middleware: []const type = &.{},
+    /// 日志级别。未调用 `withLogSink` 时不输出。
+    log_level: log_mod.Level = .info,
 };
 
 /// 收集路由表并生成 handler 调用器。
@@ -132,6 +135,7 @@ pub fn App(
             dispatch_obj: Dispatch,
             server: Server,
             config: spec.config,
+            logger: log_mod.Logger,
 
             fn create(
                 allocator: std.mem.Allocator,
@@ -146,6 +150,7 @@ pub fn App(
                 self.io = io;
                 self.shutdown = Shutdown.init(io);
                 self.config = config_value;
+                self.logger = log_mod.Logger.init(io, spec.log_level);
 
                 self.container = undefined;
                 try self.container.init(allocator, &self.config);
@@ -236,24 +241,23 @@ pub fn App(
             try self.state.shutdown.installSignalHandlers();
             try self.state.server.start();
 
-            std.debug.print("portico listening on http://{s}:{d} ({d} routes, {d} beans)\n", .{
-                self.state.server.opts.host,
-                self.state.server.opts.port,
-                routes.len,
-                spec.beans.len,
+            self.state.logger.info("server.listen.start", .{
+                .port = self.state.server.opts.port,
+                .routes = routes.len,
+                .beans = spec.beans.len,
             });
 
             self.state.shutdown.waitForRequest(self.state.server.opts.shutdown_poll_ms);
 
-            std.debug.print("portico shutting down\n", .{});
+            self.state.logger.info("server.listen.stop", .{});
             self.state.server.stopAccepting();
 
             if (!self.state.shutdown.drain(
                 self.state.server.opts.drain_timeout_ms,
                 self.state.server.opts.shutdown_poll_ms,
             )) {
-                std.debug.print("portico drain timeout, {d} request(s) in flight\n", .{
-                    self.state.shutdown.inflightCount(),
+                self.state.logger.warn("shutdown.drain.timeout", .{
+                    .in_flight = self.state.shutdown.inflightCount(),
                 });
             }
         }
@@ -265,6 +269,16 @@ pub fn App(
         /// 主动请求关闭（测试与内嵌场景）。
         pub fn requestShutdown(self: *Self) void {
             self.state.shutdown.request();
+        }
+
+        /// 挂上日志 sink。默认不输出；生产通常写 stderr。
+        pub fn withLogSink(self: *Self, sink: log_mod.Sink) void {
+            self.state.logger = self.state.logger.withSink(sink);
+        }
+
+        /// 设置日志级别。
+        pub fn withLogLevel(self: *Self, level: log_mod.Level) void {
+            self.state.logger.min_level = level;
         }
 
         /// DI 容器，供测试读取 Bean 状态。
@@ -588,4 +602,40 @@ fn roundTrip(io: Io, port: u16, request: []const u8) ![]u8 {
     var rbuf: [4096]u8 = undefined;
     var cr = cs.reader(io, &rbuf);
     return cr.interface.allocRemaining(testing.allocator, .limited(64 * 1024));
+}
+
+test "log sink receives server lifecycle events" {
+    var threaded: Io.Threaded = .init(testing.allocator, .{});
+    defer threaded.deinit();
+
+    var environ_map = std.process.Environ.Map.init(testing.allocator);
+    defer environ_map.deinit();
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+
+    var app = try TestApp.init(testProc(threaded.io(), &environ_map, &arena), .{
+        .port = 0,
+        .drain_timeout_ms = 2000,
+        .shutdown_poll_ms = 10,
+    });
+    defer app.deinit();
+
+    var cap = log_mod.CapturingSink.init(testing.allocator);
+    defer cap.deinit();
+    app.withLogSink(cap.sink());
+
+    const Stopper = struct {
+        fn stop(a: *TestApp, io: Io) void {
+            io.sleep(Io.Duration.fromMilliseconds(80), .awake) catch return;
+            a.requestShutdown();
+        }
+    };
+    var th = try std.Thread.spawn(.{}, Stopper.stop, .{ &app, threaded.io() });
+    defer th.join();
+
+    try app.run();
+
+    const text = cap.text();
+    try testing.expect(std.mem.indexOf(u8, text, "server.listen.start") != null);
+    try testing.expect(std.mem.indexOf(u8, text, "server.listen.stop") != null);
 }
