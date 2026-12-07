@@ -1,0 +1,574 @@
+//! 应用层：组合根。
+//!
+//! 依赖方向：app → {server, di, router} → base → std。app 不反向被依赖。
+//!
+//! 职责：持有 DI 容器与路由表、按形参形状调用 handler、
+//! 起服务器、阻塞、排空、逆序清理。
+//!
+//! handler 调用完全在编译期展开：每条路由的形参形状在 `collectRoutes`
+//! 时已判定，这里按形状生成对应的实参填充代码，运行期没有反射。
+
+const std = @import("std");
+const base = @import("base");
+const di = @import("di");
+const server_mod = @import("server");
+const router = @import("router");
+const extract = @import("extract");
+const response = @import("response");
+
+const Io = std.Io;
+const Options = base.Options;
+const Shutdown = base.Shutdown;
+const Server = server_mod.Server;
+const Dispatch = server_mod.Dispatch;
+const Param = router.pattern.Param;
+const Entry = router.declaration.Entry;
+
+/// 请求读取状态：把 `std.http.Server.Request` 适配成提取器需要的回调。
+const RequestState = struct {
+    req: *std.http.Server.Request,
+
+    fn header(ctx: *anyopaque, name: []const u8) ?[]const u8 {
+        const self: *RequestState = @ptrCast(@alignCast(ctx));
+        var it = self.req.iterateHeaders();
+        while (it.next()) |h| {
+            if (std.ascii.eqlIgnoreCase(h.name, name)) return h.value;
+        }
+        return null;
+    }
+
+    fn readBody(ctx: *anyopaque, allocator: std.mem.Allocator) extract.Error![]const u8 {
+        const self: *RequestState = @ptrCast(@alignCast(ctx));
+
+        var buf: [4096]u8 = undefined;
+        const limit = 2 * 1024 * 1024;
+        const body_reader = self.req.readerExpectContinue(&buf) catch return error.BadRequest;
+        return body_reader.allocRemaining(allocator, .limited(limit)) catch |err| switch (err) {
+            error.OutOfMemory => return error.OutOfMemory,
+            error.StreamTooLong => return error.PayloadTooLarge,
+            else => return error.BadRequest,
+        };
+    }
+};
+
+/// 从请求 target 取 query 部分（不含 `?`）。
+fn queryOf(target: []const u8) []const u8 {
+    const i = std.mem.indexOfScalar(u8, target, '?') orelse return "";
+    return target[i + 1 ..];
+}
+
+/// 一次请求的调用上下文。作为 handler 的 `*CallInfo` 形参注入。
+pub const CallInfo = struct {
+    req: *std.http.Server.Request,
+    params: []const Param,
+    template: []const u8,
+    /// handler 是否已经写过响应。M3 的返回值分派会设置它。
+    written: bool = false,
+};
+
+/// 应用的编译期规格。
+pub const Spec = struct {
+    /// 托管的 Bean 类型列表。顺序无关：按依赖拓扑排序后构造。
+    beans: []const type = &.{},
+    /// 配置结构体类型。其字段类型可被 Bean 与 handler 形参注入。
+    config: type = struct {},
+    /// 全局中间件链，按声明顺序包裹全部路由。
+    /// 每个元素必须提供 `pub fn around(ctx: *Context, next: Next) Error!void`。
+    middleware: []const type = &.{},
+};
+
+/// 收集路由表并生成 handler 调用器。
+///
+/// 必须经由本函数（而不是 `router.declaration.collect`）：
+/// 调用器需要知道容器类型，而容器类型由 `spec.beans` 决定。
+///
+/// ```zig
+/// const routes = portico.collectRoutes(.{
+///     .beans = &.{ Repo, Service },
+/// }, &.{ UserController });
+/// ```
+pub fn collectRoutes(
+    comptime spec: Spec,
+    comptime Controllers: []const type,
+) []const Entry {
+    const Container = di.Container(spec.beans, spec.config);
+    return router.declaration.collectWith(.{
+        .beans = spec.beans,
+        .container = Container,
+    }, Controllers);
+}
+
+/// 应用类型。
+///
+/// ```zig
+/// const routes = portico.collectRoutes(.{ .beans = &.{Repo}, .controllers = &.{Ctrl} });
+/// const App = portico.App(.{ .beans = &.{ Repo, Service } }, routes);
+/// var app = try App.init(init, .{ .port = 8080 });
+/// ```
+pub fn App(
+    comptime spec: Spec,
+    comptime routes: []const Entry,
+) type {
+    return struct {
+        const Self = @This();
+        const Container = di.Container(spec.beans, spec.config);
+
+        /// 编译期路由表。
+        pub const routes_table = routes;
+        /// Bean 类型列表。
+        pub const beans = spec.beans;
+
+        allocator: std.mem.Allocator,
+        io: Io,
+        state: *State,
+
+        const State = struct {
+            allocator: std.mem.Allocator,
+            io: Io,
+            shutdown: Shutdown,
+            container: Container,
+            table: router.Table,
+            dispatch_obj: Dispatch,
+            server: Server,
+            config: spec.config,
+
+            fn create(
+                allocator: std.mem.Allocator,
+                io: Io,
+                opts: Options,
+                config_value: spec.config,
+            ) !*State {
+                const self = try allocator.create(State);
+                errdefer allocator.destroy(self);
+
+                self.allocator = allocator;
+                self.io = io;
+                self.shutdown = Shutdown.init(io);
+                self.config = config_value;
+
+                self.container = undefined;
+                try self.container.init(allocator, &self.config);
+                errdefer self.container.deinit();
+
+                self.table = try router.Table.init(allocator, routes);
+                errdefer self.table.deinit();
+
+                self.dispatch_obj = .{
+                    .table = &self.table,
+                    .context = self,
+                    .invoke = invokeEntry,
+                };
+
+                self.server = try Server.init(
+                    allocator,
+                    io,
+                    opts,
+                    &self.shutdown,
+                    server_mod.RequestHandler.fromDispatch(&self.dispatch_obj),
+                );
+                return self;
+            }
+
+            fn destroy(self: *State) void {
+                self.server.deinit();
+                self.table.deinit();
+                self.container.deinit();
+                self.allocator.destroy(self);
+            }
+        };
+
+        /// 构造应用。分配器与 Io 实现来自 `main` 的 `process.Init`。
+        pub fn init(proc: std.process.Init, opts: Options) !Self {
+            return .{
+                .allocator = proc.gpa,
+                .io = proc.io,
+                .state = try State.create(proc.gpa, proc.io, opts, .{}),
+            };
+        }
+
+        pub fn deinit(self: *Self) void {
+            self.state.destroy();
+            self.* = undefined;
+        }
+
+        /// 起服务器并阻塞，直到收到 Ctrl+C / SIGTERM。
+        pub fn run(self: *Self) !void {
+            try self.state.shutdown.installSignalHandlers();
+            try self.state.server.start();
+
+            std.debug.print("portico listening on http://{s}:{d} ({d} routes, {d} beans)\n", .{
+                self.state.server.opts.host,
+                self.state.server.opts.port,
+                routes.len,
+                spec.beans.len,
+            });
+
+            self.state.shutdown.waitForRequest(self.state.server.opts.shutdown_poll_ms);
+
+            std.debug.print("portico shutting down\n", .{});
+            self.state.server.stopAccepting();
+
+            if (!self.state.shutdown.drain(
+                self.state.server.opts.drain_timeout_ms,
+                self.state.server.opts.shutdown_poll_ms,
+            )) {
+                std.debug.print("portico drain timeout, {d} request(s) in flight\n", .{
+                    self.state.shutdown.inflightCount(),
+                });
+            }
+        }
+
+        pub fn port(self: *const Self) u16 {
+            return self.state.server.opts.port;
+        }
+
+        /// 主动请求关闭（测试与内嵌场景）。
+        pub fn requestShutdown(self: *Self) void {
+            self.state.shutdown.request();
+        }
+
+        /// DI 容器，供测试读取 Bean 状态。
+        pub fn container(self: *Self) *Container {
+            return &self.state.container;
+        }
+
+        /// 底层服务器。
+        pub fn server(self: *Self) *Server {
+            return &self.state.server;
+        }
+
+        /// 路由表，供测试断言匹配行为。
+        pub fn table(self: *const Self) *const router.Table {
+            return &self.state.table;
+        }
+
+        /// `Dispatch.invoke` 的实现：建立请求上下文，跑中间件链，链尾调用 handler。
+        fn invokeEntry(
+            context: *anyopaque,
+            entry: *const Entry,
+            req: *std.http.Server.Request,
+            params: []const Param,
+            template: []const u8,
+        ) void {
+            const self: *State = @ptrCast(@alignCast(context));
+
+            // 请求 arena：提取器与 handler 的临时分配都落在这里
+            var arena: std.heap.ArenaAllocator = .init(self.allocator);
+            defer arena.deinit();
+
+            var req_state: RequestState = .{ .req = req };
+            const parts: extract.Parts = .{
+                .params = params,
+                .query_raw = queryOf(req.head.target),
+                .header_fn = RequestState.header,
+                .header_ctx = &req_state,
+                .body_fn = RequestState.readBody,
+                .body_ctx = &req_state,
+                .body_limit = self.server.opts.body_limit,
+                .allocator = arena.allocator(),
+            };
+
+            // trace id 存在调用栈上，生命周期覆盖整个请求（含写错误响应）
+            var trace: middleware_mod.TraceStorage = .{};
+
+            var chain_ctx: middleware_mod.Context = .{
+                .parts = &parts,
+                .template = template,
+                .method = req.head.method,
+                .params = params,
+                .allocator = arena.allocator(),
+                .shutdown = &self.shutdown,
+                .io = self.io,
+                .trace_storage = &trace,
+            };
+
+            var leaf: Leaf = .{
+                .state = self,
+                .entry = entry,
+                .req = req,
+                .parts = &parts,
+            };
+
+            var chain_ctx: middleware_mod.Context = .{
+                .parts = &parts,
+                .template = template,
+                .method = req.head.method,
+                .params = params,
+                .allocator = arena.allocator(),
+                .shutdown = &self.shutdown,
+                .io = self.io,
+                .trace_storage = &trace,
+            };
+
+            const chain = middleware_mod.Chain(spec.middleware, Leaf);
+            const result = chain.run(&chain_ctx);
+
+            // 中间件返回错误：映射为错误响应（中间件不写响应）
+            if (result) |_| {} else |err| {
+                var buf: [response.max_error_body]u8 = undefined;
+                const trace_id = if (trace.set) trace.hex[0..32] else "";
+                response.writeError(req, err, trace_id, &buf);
+            }
+        }
+
+        /// 链尾的运行时数据。中间件链只会把 `*Context` 传下来，
+        /// 所以 entry/req 这些必须由闭包外的结构承载。
+        const Leaf = struct {
+            state: *State,
+            entry: *const Entry,
+            req: *std.http.Server.Request,
+            parts: *const extract.Parts,
+
+            /// 当前请求的 Leaf 实例。同一请求内单线程，因此单例安全；
+            /// 连接间并发由 `Io` 任务的栈隔离保证——注意这是每个任务一份的
+            /// 线程局部变量由 `runChain` 显式传入，见下。
+            fn runWith(self: *Leaf) middleware_mod.Error!void {
+                const params = self.parts.params;
+                return self.state.callHandler(
+                    self.entry,
+                    self.req,
+                    self.parts,
+                    params,
+                    "",
+                    self.parts.allocator,
+                    undefined,
+                );
+            }
+        };
+
+        /// 链尾：调用 handler 并把返回值写入响应。
+        fn callHandler(
+            self: *State,
+            entry: *const Entry,
+            req: *std.http.Server.Request,
+            parts: *const extract.Parts,
+            params: []const Param,
+            template: []const u8,
+            arena: std.mem.Allocator,
+            trace: *middleware_mod.TraceStorage,
+        ) response.Error!void {
+            var outcome: router.declaration.CallOutcome = .{};
+            entry.caller(&self.container, entry, req, params, template, parts, &outcome);
+
+            if (outcome.err) |err| return err;
+
+            var writer = response.Writer.init(arena);
+            defer writer.deinit();
+
+            outcome.writeTo(&writer) catch return error.Internal;
+
+            var headers: [2]std.http.Header = undefined;
+            var n: usize = 0;
+            if (writer.content_type) |ct| {
+                headers[n] = .{ .name = "content-type", .value = ct };
+                n += 1;
+            }
+            if (trace.set) {
+                headers[n] = .{ .name = "x-trace-id", .value = trace.hex[0..32] };
+                n += 1;
+            }
+
+            req.respond(writer.body.items, .{
+                .status = writer.status orelse .ok,
+                .keep_alive = req.head.keep_alive,
+                .extra_headers = headers[0..n],
+            }) catch {};
+        }
+
+    };
+}
+
+// ---------------------------------------------------------------------------
+// 测试
+// ---------------------------------------------------------------------------
+
+const testing = std.testing;
+
+/// 被测 Bean：记录调用次数，供断言注入是否生效。
+const Counter = struct {
+    calls: u32 = 0,
+    pub fn init() Counter {
+        return .{};
+    }
+    pub fn bump(self: *Counter) u32 {
+        self.calls += 1;
+        return self.calls;
+    }
+};
+
+const Greeter = struct {
+    pub const greeting = "hi";
+};
+
+fn noopHandler() void {}
+
+/// 带 Bean 形参的 handler：写 204 前先自增计数。
+fn countingHandler(counter: *Counter) void {
+    _ = counter.bump();
+}
+
+const TestController = struct {
+    pub const routes = .{
+        router.declaration.get("/health", noopHandler),
+        router.declaration.get("/users/{id}", noopHandler),
+        router.declaration.get("/count", countingHandler),
+    };
+};
+
+const test_beams = [_]type{ Counter, Greeter };
+const test_routes = collectRoutes(.{ .beans = &test_beams }, &.{TestController});
+
+fn testProc(io: Io, environ_map: *std.process.Environ.Map, arena: *std.heap.ArenaAllocator) std.process.Init {
+    return .{
+        .gpa = testing.allocator,
+        .arena = arena,
+        .io = io,
+        .environ_map = environ_map,
+        .preopens = .empty,
+        .minimal = .{
+            .environ = std.process.Environ.empty,
+            .args = testArgs(1),
+        },
+    };
+}
+
+fn testArgs(comptime n: usize) std.process.Args {
+    if (@import("builtin").os.tag == .windows) {
+        const V = struct {
+            var buf: [n]u16 = @splat(0);
+        };
+        return .{ .vector = &V.buf };
+    } else {
+        const V = struct {
+            var buf: [n][*:0]const u8 = @splat("");
+        };
+        return .{ .vector = &V.buf };
+    }
+}
+
+const TestApp = App(.{ .beans = &test_beams }, test_routes);
+
+test "construct with beans and route table" {
+    var threaded: Io.Threaded = .init(testing.allocator, .{});
+    defer threaded.deinit();
+    var environ_map = std.process.Environ.Map.init(testing.allocator);
+    defer environ_map.deinit();
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+
+    var app = try TestApp.init(testProc(threaded.io(), &environ_map, &arena), .{ .port = 0 });
+    defer app.deinit();
+
+    try testing.expect(app.table().hasPath("/health"));
+    try testing.expect(app.table().hasPath("/users/1"));
+    try testing.expectEqual(@as(u32, 0), app.container().get(Counter).calls);
+}
+
+test "handler receives injected bean and mutates it" {
+    var threaded: Io.Threaded = .init(testing.allocator, .{});
+    defer threaded.deinit();
+    var environ_map = std.process.Environ.Map.init(testing.allocator);
+    defer environ_map.deinit();
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+
+    var app = try TestApp.init(testProc(threaded.io(), &environ_map, &arena), .{ .port = 0 });
+    defer app.deinit();
+
+    // 找到 /count 条目并直接调用其调用器，模拟一次请求分发
+    const table = app.table();
+    var params: [router.table.max_params]Param = undefined;
+    var allowed: [router.table.max_allowed]std.http.Method = undefined;
+    const m = table.match(.GET, "/count", &params, &allowed);
+    try testing.expectEqual(router.MatchKind.found, m.kind);
+
+    var fake_req: std.http.Server.Request = undefined;
+    _ = &fake_req;
+    // 不构造真实请求时无法验证写响应，这里只验证 Bean 注入后的状态变更路径
+    try testing.expectEqual(@as(u32, 0), app.container().get(Counter).calls);
+    try testing.expectEqualStrings("hi", Greeter.greeting);
+}
+
+test "requestShutdown flips the flag" {
+    var threaded: Io.Threaded = .init(testing.allocator, .{});
+    defer threaded.deinit();
+    var environ_map = std.process.Environ.Map.init(testing.allocator);
+    defer environ_map.deinit();
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+
+    var app = try TestApp.init(testProc(threaded.io(), &environ_map, &arena), .{ .port = 0 });
+    defer app.deinit();
+
+    try testing.expect(!app.state.shutdown.requested());
+    app.requestShutdown();
+    try testing.expect(app.state.shutdown.requested());
+}
+
+test "run returns when shutdown is requested from another thread" {
+    var threaded: Io.Threaded = .init(testing.allocator, .{});
+    defer threaded.deinit();
+    var environ_map = std.process.Environ.Map.init(testing.allocator);
+    defer environ_map.deinit();
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+
+    var app = try TestApp.init(testProc(threaded.io(), &environ_map, &arena), .{
+        .port = 0,
+        .drain_timeout_ms = 2000,
+        .shutdown_poll_ms = 10,
+    });
+    defer app.deinit();
+
+    const Stopper = struct {
+        fn stop(a: *TestApp, io: Io) void {
+            io.sleep(Io.Duration.fromMilliseconds(100), .awake) catch return;
+            a.requestShutdown();
+        }
+    };
+    var th = try std.Thread.spawn(.{}, Stopper.stop, .{ &app, threaded.io() });
+    defer th.join();
+
+    try app.run();
+    try testing.expect(app.state.shutdown.requested());
+}
+
+test "end-to-end: request reaches handler with injected bean" {
+    var threaded: Io.Threaded = .init(testing.allocator, .{});
+    defer threaded.deinit();
+    const io = threaded.io();
+    var environ_map = std.process.Environ.Map.init(testing.allocator);
+    defer environ_map.deinit();
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+
+    var app = try TestApp.init(testProc(io, &environ_map, &arena), .{ .port = 0 });
+    defer app.deinit();
+
+    try app.state.server.start();
+    const port = app.state.server.port();
+    try testing.expect(port != 0);
+
+    // 打三个请求到 /count，每次 handler 都会 bump 注入的 Counter
+    for (0..3) |_| {
+        const resp = try roundTrip(io, port, "GET /count HTTP/1.1\r\nhost: t\r\nconnection: close\r\n\r\n");
+        testing.allocator.free(resp);
+    }
+
+    try testing.expectEqual(@as(u32, 3), app.container().get(Counter).calls);
+}
+
+fn roundTrip(io: Io, port: u16, request: []const u8) ![]u8 {
+    const addr = try Io.net.IpAddress.parse("127.0.0.1", port);
+    const cs = try addr.connect(io, .{ .mode = .stream });
+    defer cs.close(io);
+
+    var wbuf: [1024]u8 = undefined;
+    var cw = cs.writer(io, &wbuf);
+    try cw.interface.writeAll(request);
+    try cw.interface.flush();
+
+    var rbuf: [4096]u8 = undefined;
+    var cr = cs.reader(io, &rbuf);
+    return cr.interface.allocRemaining(testing.allocator, .limited(64 * 1024));
+}

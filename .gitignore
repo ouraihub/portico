@@ -1,0 +1,10 @@
+# Zig 构建产物
+zig-out/
+.zig-cache/
+# 临时探测
+.tmp/
+*.pdb
+*.exe
+# 编辑器
+.vscode/
+.idea/

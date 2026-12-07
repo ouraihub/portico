@@ -1,0 +1,91 @@
+//! portico —— 一个 Zig 的 HTTP API 框架。
+//!
+//! 用法概要：控制器里声明路由，handler 从请求提取参数并返回可自动转成响应的值，
+//! 中间件按声明顺序包裹处理链，配置从外部文件与环境变量加载。
+//!
+//! 这是面向应用的**唯一公开入口**，只做转发与别名。
+//! 分层见 docs/03-概要设计.md §1：
+//!
+//!   app (组合根)  →  server (监听/连接)  →  base (选项/关闭)  →  std
+//!
+//! 依赖方向由 build.zig 的模块 imports 强制，应用不导入包内文件。
+const std = @import("std");
+
+const app = @import("app");
+const di = @import("di");
+const extract = @import("extract");
+const response = @import("response");
+const server = @import("server");
+const base = @import("base");
+const router = @import("router");
+
+pub const App = app.App;
+pub const Server = server.Server;
+pub const Options = base.Options;
+
+// --- 路由声明 ---------------------------------------------------------------
+// 控制器里写 `pub const routes = .{ portico.get("/users/{id}", show) };`
+pub const route = router.declaration.route;
+pub const get = router.declaration.get;
+pub const post = router.declaration.post;
+pub const put = router.declaration.put;
+pub const patch = router.declaration.patch;
+pub const delete = router.declaration.delete;
+
+/// 路由表条目。
+pub const RouteEntry = router.declaration.Entry;
+/// 应用规格：Bean 列表与配置类型。
+pub const Spec = app.Spec;
+/// 配置类型（默认空结构体，可被 `Spec.config` 替换）。
+pub const EmptyConfig = struct {};
+/// 收集控制器路由表：编译期完成冲突检测与 handler 形参校验，
+/// 并为每条路由生成调用器。
+pub const collectRoutes = app.collectRoutes;
+
+/// 依赖注入容器（高级用法与测试）。
+pub const Container = di.Container;
+
+// --- 错误 -------------------------------------------------------------------
+/// handler 可返回的错误集。
+pub const Error = response.Error;
+
+// --- 提取器 ---------------------------------------------------------------
+/// 路径参数 `{name}`。
+pub const Path = extract.Path;
+/// 查询参数。
+pub const Query = extract.Query;
+/// JSON 请求体。
+pub const Json = extract.Json;
+/// 单个请求头。
+pub const Header = extract.Header;
+
+// --- 响应 -----------------------------------------------------------------
+/// JSON 响应体。
+pub const json = response.Json;
+/// 指定状态码的响应包装。
+pub const withStatus = response.Status2;
+/// 201 Created。
+pub const Created = response.Created;
+/// 202 Accepted。
+pub const Accepted = response.Accepted;
+/// 纯文本响应。
+pub const Text = response.Text;
+/// 204 无正文。
+pub const NoContent = response.NoContent;
+
+/// 路径模板切分与匹配（测试与高级用法）。
+pub const pattern = router.pattern;
+
+/// HTTP 方法与状态码别名，省得应用到处 `@import("std")`。
+pub const Method = std.http.Method;
+pub const Status = std.http.Status;
+
+test {
+    _ = app;
+    _ = server;
+    _ = base;
+    _ = router;
+    _ = di;
+    _ = extract;
+    _ = response;
+}
