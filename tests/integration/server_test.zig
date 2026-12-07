@@ -10,7 +10,7 @@ fn testIo() Io.Threaded {
     return .init(testing.allocator, .{});
 }
 
-test "init binds on an ephemeral port" {
+test "stopAccepting is idempotent" {
     var threaded = testIo();
     defer threaded.deinit();
     const io = threaded.io();
@@ -19,23 +19,10 @@ test "init binds on an ephemeral port" {
 
     var server = try Server.init(testing.allocator, io, .{ .port = 0 }, &sh, fixed.handler());
     defer server.deinit();
-
-    try testing.expect(server.port() != 0);
-}
-
-test "deinit twice via stopAccepting is safe" {
-    var threaded = testIo();
-    defer threaded.deinit();
-    const io = threaded.io();
-    var sh = Shutdown.init(io);
-    var fixed = FixedHandler{ .body = "ok" };
-
-    var server = try Server.init(testing.allocator, io, .{ .port = 0 }, &sh, fixed.handler());
-    server.start() catch {};
+    try server.start();
     // 显式停两次：第二次应当无副作用
     server.stopAccepting();
     server.stopAccepting();
-    server.deinit();
 }
 
 test "serves one request end to end" {
@@ -49,7 +36,9 @@ test "serves one request end to end" {
     defer server.deinit();
     try server.start();
 
-    const resp = try roundTrip(io, server.port(), "GET / HTTP/1.1\r\nhost: t\r\nconnection: close\r\n\r\n");
+    const port = server.port();
+    try testing.expect(port != 0);
+    const resp = try roundTrip(io, port, "GET / HTTP/1.1\r\nhost: t\r\nconnection: close\r\n\r\n");
     defer testing.allocator.free(resp);
 
     try testing.expect(std.mem.startsWith(u8, resp, "HTTP/1.1 200 OK"));

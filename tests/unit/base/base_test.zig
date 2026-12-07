@@ -11,11 +11,6 @@ test "options defaults are sane" {
     try testing.expectEqual(@as(usize, 2 * 1024 * 1024), o.body_limit);
 }
 
-test "options support ephemeral port" {
-    const o: base.Options = .{ .port = 0 };
-    try testing.expectEqual(@as(u16, 0), o.port);
-}
-
 test "shutdown starts idle and not requested" {
     var threaded: std.Io.Threaded = .init(testing.allocator, .{});
     defer threaded.deinit();

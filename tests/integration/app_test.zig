@@ -6,7 +6,6 @@ const api = @import("app");
 const App = api.App;
 const collectRoutes = api.collectRoutes;
 const Io = std.Io;
-const Param = router.pattern.Param;
 
 const testing = std.testing;
 
@@ -20,10 +19,6 @@ const Counter = struct {
         self.calls += 1;
         return self.calls;
     }
-};
-
-const Greeter = struct {
-    pub const greeting = "hi";
 };
 
 fn noopHandler() void {}
@@ -41,8 +36,8 @@ const TestController = struct {
     };
 };
 
-const test_beams = [_]type{ Counter, Greeter };
-const test_routes = collectRoutes(.{ .beans = &test_beams }, &.{TestController});
+const test_beans = [_]type{Counter};
+const test_routes = collectRoutes(.{ .beans = &test_beans }, &.{TestController});
 
 fn testProc(io: Io, environ_map: *std.process.Environ.Map, arena: *std.heap.ArenaAllocator) std.process.Init {
     return .{
@@ -72,7 +67,7 @@ fn testArgs(comptime n: usize) std.process.Args {
     }
 }
 
-const TestApp = App(.{ .beans = &test_beams }, test_routes);
+const TestApp = App(.{ .beans = &test_beans }, test_routes);
 
 test "construct with beans and route table" {
     var threaded: Io.Threaded = .init(testing.allocator, .{});
@@ -88,75 +83,6 @@ test "construct with beans and route table" {
     try testing.expect(app.table().hasPath("/health"));
     try testing.expect(app.table().hasPath("/users/1"));
     try testing.expectEqual(@as(u32, 0), app.container().get(Counter).calls);
-}
-
-test "handler receives injected bean and mutates it" {
-    var threaded: Io.Threaded = .init(testing.allocator, .{});
-    defer threaded.deinit();
-    var environ_map = std.process.Environ.Map.init(testing.allocator);
-    defer environ_map.deinit();
-    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
-    defer arena.deinit();
-
-    var app = try TestApp.init(testProc(threaded.io(), &environ_map, &arena), .{ .port = 0 });
-    defer app.deinit();
-
-    // 找到 /count 条目并直接调用其调用器，模拟一次请求分发
-    const table = app.table();
-    var params: [router.table.max_params]Param = undefined;
-    var allowed: [router.table.max_allowed]std.http.Method = undefined;
-    const m = table.match(.GET, "/count", &params, &allowed);
-    try testing.expectEqual(router.MatchKind.found, m.kind);
-
-    var fake_req: std.http.Server.Request = undefined;
-    _ = &fake_req;
-    // 不构造真实请求时无法验证写响应，这里只验证 Bean 注入后的状态变更路径
-    try testing.expectEqual(@as(u32, 0), app.container().get(Counter).calls);
-    try testing.expectEqualStrings("hi", Greeter.greeting);
-}
-
-test "requestShutdown flips the flag" {
-    var threaded: Io.Threaded = .init(testing.allocator, .{});
-    defer threaded.deinit();
-    var environ_map = std.process.Environ.Map.init(testing.allocator);
-    defer environ_map.deinit();
-    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
-    defer arena.deinit();
-
-    var app = try TestApp.init(testProc(threaded.io(), &environ_map, &arena), .{ .port = 0 });
-    defer app.deinit();
-
-    try testing.expect(!app.state.shutdown.requested());
-    app.requestShutdown();
-    try testing.expect(app.state.shutdown.requested());
-}
-
-test "run returns when shutdown is requested from another thread" {
-    var threaded: Io.Threaded = .init(testing.allocator, .{});
-    defer threaded.deinit();
-    var environ_map = std.process.Environ.Map.init(testing.allocator);
-    defer environ_map.deinit();
-    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
-    defer arena.deinit();
-
-    var app = try TestApp.init(testProc(threaded.io(), &environ_map, &arena), .{
-        .port = 0,
-        .drain_timeout_ms = 2000,
-        .shutdown_poll_ms = 10,
-    });
-    defer app.deinit();
-
-    const Stopper = struct {
-        fn stop(a: *TestApp, io: Io) void {
-            io.sleep(Io.Duration.fromMilliseconds(100), .awake) catch return;
-            a.requestShutdown();
-        }
-    };
-    var th = try std.Thread.spawn(.{}, Stopper.stop, .{ &app, threaded.io() });
-    defer th.join();
-
-    try app.run();
-    try testing.expect(app.state.shutdown.requested());
 }
 
 test "end-to-end: request reaches handler with injected bean" {
@@ -199,7 +125,7 @@ fn roundTrip(io: Io, port: u16, request: []const u8) ![]u8 {
     return cr.interface.allocRemaining(testing.allocator, .limited(64 * 1024));
 }
 
-test "log sink receives server lifecycle events" {
+test "app stops on a shutdown request and logs its lifecycle" {
     var threaded: Io.Threaded = .init(testing.allocator, .{});
     defer threaded.deinit();
 
@@ -229,6 +155,7 @@ test "log sink receives server lifecycle events" {
     defer th.join();
 
     try app.run();
+    try testing.expect(app.state.shutdown.requested());
 
     const text = cap.text();
     try testing.expect(std.mem.indexOf(u8, text, "server.listen.start") != null);

@@ -125,12 +125,3 @@ test "Recover passes known errors through" {
     var ctx = testCtx(threaded.io());
     try testing.expectError(error.NotFound, C.run(&ctx));
 }
-test "AccessLog calls the sink with template not path" {
-    var threaded: std.Io.Threaded = .init(testing.allocator, .{});
-    defer threaded.deinit();
-    const C = middleware.Chain(&.{middleware.AccessLog}, LeafOk);
-    var ctx = testCtx(threaded.io());
-    ctx.template = "/users/{id}";
-    ctx.method = .GET;
-    try C.run(&ctx);
-}

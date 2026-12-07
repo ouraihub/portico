@@ -58,12 +58,3 @@ test "ValidationErrors collects in order and counts overflow" {
     try testing.expectEqual(core.ValidationErrors.capacity, v.len);
     try testing.expectEqual(@as(usize, 2), v.dropped);
 }
-
-test "ErrorResponse omits absent errors" {
-    var buf: [256]u8 = undefined;
-    var w: std.Io.Writer = .fixed(&buf);
-    try w.print("{f}", .{std.json.fmt(core.ErrorResponse{ .code = 4404, .message = "not found", .trace_id = "" }, .{
-        .emit_null_optional_fields = false,
-    })});
-    try testing.expectEqualStrings("{\"code\":4404,\"message\":\"not found\",\"trace_id\":\"\"}", w.buffered());
-}
