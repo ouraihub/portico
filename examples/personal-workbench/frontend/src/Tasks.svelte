@@ -39,7 +39,6 @@
   let filterControl = $state<HTMLSelectElement>();
   let view = $state<typeof views[number]['id']>('matrix');
   const dueDateFormat = new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric' });
-  const previewCount = 3;
   let expandedFrom = $state<typeof quadrants[number]['id']>();
   let matrixDialog = $state<HTMLDialogElement>();
   let selectedTask = $state<Task>();
@@ -101,7 +100,6 @@
     if (!selectedTask || !matrixDialog) return;
     const trigger = document.getElementById('pw-item-' + selectedTask.id)?.querySelector('button');
     if (!trigger) return;
-    if (!expandedFrom && tasks.filter(task => inQuadrant(task, to)).length >= previewCount) expandedFrom = to.id;
     matrixDialog.close();
     void changeTask(trigger, selectedTask, { priority: to.priority, urgent: to.urgent }, to.label);
   }
@@ -221,13 +219,6 @@
                 <footer><button type="button" class="pw-quadrant-add" aria-label={'添加任务到' + quadrant.title}
                   onclick={({ currentTarget }) => createTask(quadrant, currentTarget)}><Plus size={16} aria-hidden="true" />添加任务</button></footer>
               {:else}
-                <ul class="pw-quadrant-preview" aria-label={quadrant.title + '近期任务'}>
-                  {#each group.slice(-previewCount) as task (task.id)}
-                    <li id={'pw-item-' + task.id}>
-                      <button type="button" aria-haspopup="dialog" onclick={({ currentTarget }) => openTask(task, quadrant, currentTarget)}>{task.title}</button>
-                    </li>
-                  {/each}
-                </ul>
                 <footer>
                   <span class="pw-quadrant-total">{group.length} 项任务</span>
                   <button type="button" class="pw-view-all" id={'pw-view-all-' + quadrant.id} aria-label={'查看全部' + quadrant.title + '的任务'}

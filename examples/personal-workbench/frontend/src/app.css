@@ -201,10 +201,6 @@ body { background: var(--canvas); color: var(--ink); }
   .pw-quadrant-art { display: none; }
   .pw-quadrant-count { display: inline-block; margin-block-start: var(--space-2); padding: var(--space-1) var(--space-2); border-radius: var(--matrix-pill); background: color-mix(in srgb, var(--surface), var(--quadrant-tone) 13%); color: var(--quadrant-tone); font-size: var(--text-small); font-weight: 750; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .pw-quadrant-tasks { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); margin-block: var(--space-3); }
-  .pw-quadrant-preview { display: flex; flex-wrap: wrap; align-items: start; gap: var(--space-2); margin-block: var(--space-3); }
-  .pw-quadrant-preview li { min-width: 0; max-width: 100%; }
-  .pw-quadrant-preview button { display: block; max-width: 100%; min-height: var(--form-control-height); padding-inline: var(--space-2); border: 1px solid var(--matrix-line); border-radius: var(--control-radius); background: var(--surface); font-size: var(--text-small); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .pw-quadrant-preview button:hover { border-color: var(--quadrant-tone); }
   .pw-quadrant-tasks li { display: flex; align-items: center; min-width: 0; border-radius: var(--control-radius); background: var(--surface); }
   .pw-quadrant-tasks .pw-quadrant-empty { flex-direction: column; justify-content: center; gap: var(--space-2); min-height: var(--quadrant-empty-height); padding-inline: var(--space-2); background: transparent; color: var(--quadrant-muted); font-size: var(--text-small); text-align: center; }
   .pw-quadrant-empty svg { color: var(--quadrant-tone); }
