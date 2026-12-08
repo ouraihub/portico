@@ -8,6 +8,7 @@ export type Task = {
   priority: '高' | '普通';
   urgent?: boolean;
   dueDate?: string | null;
+  dueTime?: string;
   description?: string;
   tags?: string[];
   subtasks?: { title: string; completed: boolean }[];
@@ -58,8 +59,8 @@ export function initialData(): WorkspaceData {
     { id: 't1', title: '整理品牌访谈要点', project: 'p1', status: '进行中', priority: '高' },
     { id: 't2', title: '复核首页信息层级', project: 'p1', status: '待验收', priority: '普通' },
     { id: 't3', title: '完成品牌素材盘点', project: 'p1', status: '已完成', priority: '普通' },
-    { id: 't4', title: '准备周五评审材料', project: 'p2', status: '待办', priority: '高', urgent: true },
-    { id: 't5', title: '汇总试用反馈', project: 'p2', status: '进行中', priority: '普通', urgent: true },
+    { id: 't4', title: '准备周五评审材料', project: 'p2', status: '待办', priority: '高', urgent: true, dueDate: date, dueTime: '18:00' },
+    { id: 't5', title: '汇总试用反馈', project: 'p2', status: '进行中', priority: '普通', urgent: true, dueDate: date, dueTime: '17:00' },
     { id: 't6', title: '确认发布窗口', project: 'p2', status: '已完成', priority: '普通' },
     { id: 't7', title: '归档上周会议纪要', project: 'p3', status: '已完成', priority: '普通' },
     { id: 't8', title: '补齐资料标签', project: 'p3', status: '待办', priority: '普通' },

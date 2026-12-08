@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import CirclePlus from '@lucide/svelte/icons/circle-plus';
   import X from '@lucide/svelte/icons/x';
   import Star from '@lucide/svelte/icons/star';
@@ -9,9 +10,10 @@
   import Tag from '@lucide/svelte/icons/tag';
   import type { Project, Task } from './model.js';
 
-  let { projects, defaults, close, save }: {
+  let { projects, defaults, existing, close, save }: {
     projects: Project[];
     defaults?: Pick<Task, 'priority' | 'urgent'>;
+    existing?: Task;
     close: () => void;
     save: (task: Omit<Task, 'id' | 'status'>) => void;
   } = $props();
@@ -19,11 +21,11 @@
   const suggestedTags = ['技术', '项目', '学习', '工作', '其他'];
   const titleLimit = 200;
   const descriptionLimit = 500;
-  let title = $state('');
-  let description = $state('');
-  let tags = $state<string[]>([]);
+  let title = $state(untrack(() => existing?.title ?? ''));
+  let description = $state(untrack(() => existing?.description ?? ''));
+  let tags = $state(untrack(() => existing?.tags?.slice() ?? []));
   let tag = $state('');
-  let subtasks = $state<string[]>([]);
+  let subtasks = $state(untrack(() => existing?.subtasks?.map(item => ({ ...item })) ?? []));
   let subtask = $state('');
 
   function addTag(value: string) {
@@ -34,7 +36,7 @@
 
   function addSubtask() {
     const text = subtask.trim();
-    if (text) subtasks.push(text);
+    if (text) subtasks.push({ title: text, completed: false });
     subtask = '';
   }
 
@@ -47,17 +49,18 @@
     save({
       title: title.trim(), project: String(values.get('project') ?? ''),
       priority: values.get('priority') === '高' ? '高' : '普通', urgent: values.get('urgent') === 'yes',
-      dueDate: String(values.get('dueDate') ?? '') || undefined,
+      dueDate: String(values.get('dueDate') ?? '') || null,
+      dueTime: values.get('dueDate') ? String(values.get('dueTime') ?? '') || undefined : undefined,
       description: description.trim() || undefined,
       tags: tags.length ? [...tags] : undefined,
-      subtasks: subtasks.length ? subtasks.map(title => ({ title, completed: false })) : undefined,
+      subtasks: subtasks.length ? subtasks.map(item => ({ ...item })) : undefined,
     });
   }
 </script>
 
 <form class="pw-task-form" onsubmit={submit}>
   <header>
-    <h2 id="pw-task-drawer-title"><CirclePlus size={32} aria-hidden="true" />添加任务</h2>
+    <h2 id="pw-task-drawer-title"><CirclePlus size={32} aria-hidden="true" />{existing ? '编辑任务' : '添加任务'}</h2>
     <button type="button" class="pw-task-drawer-close" aria-label="关闭" onclick={close}><X size={22} aria-hidden="true" /></button>
   </header>
   <div class="pw-task-form-body">
@@ -74,19 +77,19 @@
       <div class="pw-task-segment" role="group" aria-labelledby="pw-task-importance">
         <span id="pw-task-importance"><Star size={18} aria-hidden="true" />重要性</span>
         <div>
-          <label><input type="radio" name="priority" value="高" checked={defaults?.priority === '高'} /><span>高</span></label>
-          <label><input type="radio" name="priority" value="普通" checked={defaults?.priority !== '高'} /><span>低</span></label>
+          <label><input type="radio" name="priority" value="高" checked={(existing ?? defaults)?.priority === '高'} /><span>高</span></label>
+          <label><input type="radio" name="priority" value="普通" checked={(existing ?? defaults)?.priority !== '高'} /><span>低</span></label>
         </div>
       </div>
       <div class="pw-task-segment" role="group" aria-labelledby="pw-task-urgency">
         <span id="pw-task-urgency"><Zap size={18} aria-hidden="true" />紧急程度</span>
         <div>
-          <label><input type="radio" name="urgent" value="yes" checked={defaults?.urgent === true} /><span>紧急</span></label>
-          <label><input type="radio" name="urgent" value="no" checked={defaults?.urgent !== true} /><span>不紧急</span></label>
+          <label><input type="radio" name="urgent" value="yes" checked={(existing ?? defaults)?.urgent === true} /><span>紧急</span></label>
+          <label><input type="radio" name="urgent" value="no" checked={(existing ?? defaults)?.urgent !== true} /><span>不紧急</span></label>
         </div>
       </div>
     </fieldset>
-    <label class="pw-task-field"><span>截止日期</span><span class="pw-task-field-icon"><CalendarDays size={18} aria-hidden="true" /><input name="dueDate" type="date" /></span></label>
+    <label class="pw-task-field"><span>截止日期</span><span class="pw-task-field-icon"><CalendarDays size={18} aria-hidden="true" /><input name="dueDate" type="date" value={existing?.dueDate ?? ''} /></span></label>
     <div class="pw-task-field">
       <label for="pw-task-tag">任务标签</label>
       <div class="pw-task-field-icon"><Tag size={18} aria-hidden="true" />
@@ -111,7 +114,7 @@
       {#if subtasks.length}
         <ul class="pw-task-subtasks">
           {#each subtasks as value, index}
-            <li><span>{value}</span><button type="button" aria-label={'移除子任务 ' + value} onclick={() => subtasks.splice(index, 1)}><X size={16} aria-hidden="true" /></button></li>
+            <li><span>{value.title}</span><button type="button" aria-label={'移除子任务 ' + value.title} onclick={() => subtasks.splice(index, 1)}><X size={16} aria-hidden="true" /></button></li>
           {/each}
         </ul>
       {/if}
@@ -121,7 +124,8 @@
     </div>
     <details class="pw-task-options">
       <summary>更多选项 <ChevronDown size={16} aria-hidden="true" /></summary>
-      <label class="pw-task-field"><span>关联项目</span><select name="project"><option value="">无关联项目</option>{#each projects as project (project.id)}<option value={project.id}>{project.name}</option>{/each}</select></label>
+      <label class="pw-task-field"><span>截止时间（可选）</span><input name="dueTime" type="time" value={existing?.dueTime ?? ''} /></label>
+      <label class="pw-task-field"><span>关联项目</span><select name="project" value={existing?.project ?? ''}><option value="">无关联项目</option>{#each projects as project (project.id)}<option value={project.id}>{project.name}</option>{/each}</select></label>
     </details>
   </div>
   <footer>

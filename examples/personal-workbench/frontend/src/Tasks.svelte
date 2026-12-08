@@ -15,7 +15,7 @@
   import QuadrantArt from './QuadrantArt.svelte';
   import { statuses, type Status, type Task, type Project } from './model.js';
 
-  type TaskChange = Partial<Pick<Task, 'status' | 'priority' | 'urgent' | 'statusBeforeCompletion' | 'dueDate' | 'subtasks'>>;
+  type TaskChange = Partial<Pick<Task, 'status' | 'priority' | 'urgent' | 'statusBeforeCompletion' | 'dueDate' | 'dueTime' | 'subtasks'>>;
   const views = [
     { id: 'status', label: '任务看板', icon: ClipboardCheck },
     { id: 'matrix', label: '重要·紧急矩阵', icon: LayoutGrid },
@@ -27,25 +27,23 @@
     { id: 'urgent', title: '③ 授权做', label: '不重要 · 紧急', detail: '考虑委派，减少亲自处理', icon: Users, priority: '普通', urgent: true },
   ] as const;
 
-  let { tasks, projects, board, filter = $bindable(), update, createTask, toolbar, searchResults }: {
-    tasks: Task[]; projects: Project[]; board: boolean;
-    filter: Status | 'pending' | '';
+  let { tasks, projects, update, createTask, toolbar, searchResults, initialView }: {
+    tasks: Task[]; projects: Project[];
+    initialView: 'status' | 'matrix';
     update: (id: string, change: TaskChange) => void;
     createTask: (defaults: Pick<Task, 'priority' | 'urgent'>, trigger: HTMLButtonElement) => void;
     toolbar?: Snippet;
     searchResults?: Snippet;
   } = $props();
 
-  let filterControl = $state<HTMLSelectElement>();
-  let view = $state<typeof views[number]['id']>('matrix');
+  let view = $state<'status' | 'matrix'>('matrix');
+  $effect.pre(() => { view = initialView; });
   const dueDateFormat = new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric' });
   let expandedFrom = $state<typeof quadrants[number]['id']>();
   let matrixDialog = $state<HTMLDialogElement>();
   let selectedTask = $state<Task>();
   let selectedQuadrant = $state<typeof quadrants[number]>();
   let announcement = $state('');
-  let visible = $derived(board || !filter ? tasks : tasks.filter(task =>
-    filter === 'pending' ? task.status !== '已完成' : task.status === filter));
 
   function switchView(event: KeyboardEvent) {
     const target = views.find(item => item.id !== view)!;
@@ -67,7 +65,7 @@
     await tick();
     if (restoreFocus && !control.isConnected && document.activeElement === document.body) {
       const moved = document.getElementById('pw-item-' + task.id)?.querySelector<HTMLElement>('select, button');
-      (moved ?? filterControl)?.focus();
+      moved?.focus();
     }
   }
 
@@ -131,7 +129,6 @@
   </li>
 {/snippet}
 
-{#if board}
   <div class="pw-board-panel">
   <div class="pw-board-toolbar">
   <div class="pw-board-tabs" role="tablist" aria-label="任务看板视图">
@@ -141,7 +138,7 @@
         onclick={() => view = tab.id} onkeydown={switchView}><tab.icon size={19} aria-hidden="true" />{tab.label}</button>
     {/each}
   </div>
-    <a href="#tasks"><ClipboardCheck size={18} aria-hidden="true" />我的任务</a>
+    <a href="#tasks"><ClipboardCheck size={18} aria-hidden="true" />任务清单</a>
     <a href="#schedule"><CalendarDays size={18} aria-hidden="true" />日历视图</a>
     <div class="pw-board-actions">{@render toolbar?.()}</div>
   </div>
@@ -150,7 +147,7 @@
     {#if view === 'status' && !searchResults}
       <div class="pw-board">
         {#each statuses as status (status)}
-          {@const column = visible.filter(task => task.status === status)}
+          {@const column = tasks.filter(task => task.status === status)}
           <section class="pw-card"><div class="pw-card-head"><h2>{status}</h2><span class="pw-muted">{column.length} 项</span></div>
             <ul>{#each column as task (task.id)}{@render item(task)}{:else}<li class="pw-muted">暂无任务</li>{/each}</ul>
           </section>
@@ -204,7 +201,7 @@
                           <CalendarDays size={16} aria-hidden="true" />
                           {#if task.dueDate}
                             <span class="sr-only">截止日期：</span>
-                            <time datetime={task.dueDate} title={task.dueDate}>{dueDateFormat.format(new Date(task.dueDate + 'T12:00'))}</time>
+                            <time datetime={task.dueTime ? `${task.dueDate}T${task.dueTime}` : task.dueDate} title={task.dueDate}>{dueDateFormat.format(new Date(task.dueDate + 'T12:00'))}{task.dueTime ? ` ${task.dueTime}` : ''}</time>
                           {:else}
                             <span>未设日期</span>
                           {/if}
@@ -266,7 +263,7 @@
             <label>截止日期（可选）
               <input type="date" value={selectedTask.dueDate ?? ''} onchange={({ currentTarget }) => {
                 if (!selectedTask) return;
-                update(selectedTask.id, { dueDate: currentTarget.value || null });
+                update(selectedTask.id, { dueDate: currentTarget.value || null, ...(!currentTarget.value && { dueTime: undefined }) });
                 announcement = `${selectedTask.title}的截止日期已更新`;
               }} />
             </label>
@@ -285,18 +282,3 @@
     {/if}
   </div>
   </div>
-{:else}
-  <section class="pw-card">
-    <div class="pw-card-head">
-      <h2>{filter === 'pending' ? '待处理任务' : '全部任务'}</h2>
-      <label class="pw-filter">按状态筛选
-        <select bind:this={filterControl} bind:value={filter}>
-          <option value="">全部</option>
-          <option value="pending">待处理</option>
-          {#each statuses as status (status)}<option value={status}>{status}</option>{/each}
-        </select>
-      </label>
-    </div>
-    <ul>{#each visible as task (task.id)}{@render item(task)}{:else}<li class="pw-empty">没有匹配的任务。</li>{/each}</ul>
-  </section>
-{/if}
