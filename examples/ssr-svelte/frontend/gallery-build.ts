@@ -24,7 +24,8 @@ export function galleryBuild(): Plugin {
             }
             ids.add(item.id);
             const commands = item.commands.length ? `<pre class="gallery-source"><code>${escape(item.commands.join('\n'))}</code></pre>` : '<p>使用案例中的 Tailwind CSS 工具类。</p>';
-            return `<li><details><summary>${escape(item.name)}</summary><p>${escape(item.description)}</p>${commands}<a class="gallery-link" href="${escape(item.docs)}">官方用法与依赖</a></details></li>`;
+            const config = item.viteConfig ? `<p>使用 Vite 库模式时，将以下选项合并到 <code>vite.config.ts</code>。</p><pre class="gallery-source wrapped"><code>${escape(item.viteConfig)}</code></pre>` : '';
+            return `<li><details><summary>${escape(item.name)}</summary><p>${escape(item.description)}</p>${commands}${config}<a class="gallery-link" href="${escape(item.docs)}">官方用法与依赖</a></details></li>`;
           });
           return `<details><summary>${escape(group.name)}（${entries.length}）</summary><ul>${entries.join('\n')}</ul></details>`;
         });

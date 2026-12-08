@@ -6,6 +6,6 @@
 </script>
 
 <div class="w-fit max-w-full overflow-hidden rounded-lg border p-2">
-  <Calendar type="single" bind:value class="w-[280px] max-w-full" aria-label="Choose a date" />
-  <p class="text-muted-foreground px-2 pb-1 text-sm">Selected: {value?.toString() ?? 'none'}</p>
+  <Calendar type="single" bind:value class="w-[280px] max-w-full" locale="zh-CN" aria-label="选择日期" />
+  <p class="text-muted-foreground px-2 pb-1 text-sm">已选日期： {value?.toString() ?? '未选择'}</p>
 </div>

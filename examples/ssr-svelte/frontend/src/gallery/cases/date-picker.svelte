@@ -11,10 +11,10 @@
 <Popover.Root bind:open>
   <Popover.Trigger>
     {#snippet child({ props })}
-      <Button {...props} variant="outline">{value?.toString() ?? 'Pick a date'}</Button>
+      <Button {...props} variant="outline">{value?.toString() ?? '选择日期'}</Button>
     {/snippet}
   </Popover.Trigger>
   <Popover.Content class="w-auto p-0">
-    <Calendar type="single" bind:value class="w-[280px] max-w-full" />
+    <Calendar type="single" bind:value locale="zh-CN" aria-label="选择日期" class="w-[280px] max-w-full" />
   </Popover.Content>
 </Popover.Root>

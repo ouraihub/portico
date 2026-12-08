@@ -7,7 +7,7 @@ console.log(greeting);`;
 <CodeBlock.Root>
   <CodeBlock.Header>
     <CodeBlock.Title>greeting.ts</CodeBlock.Title>
-    <CodeBlock.Actions><CodeBlock.CopyButton value={code} /></CodeBlock.Actions>
+    <CodeBlock.Actions><CodeBlock.CopyButton value={code} aria-label="复制示例代码" /></CodeBlock.Actions>
   </CodeBlock.Header>
   <CodeBlock.Content code={code} lineNumbers />
 </CodeBlock.Root>

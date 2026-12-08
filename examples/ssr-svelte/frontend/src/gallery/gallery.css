@@ -6,10 +6,13 @@
     border-radius: var(--control-radius);
     background: var(--surface);
   }
-  .gallery-directory > summary { min-height: var(--form-control-height); padding: .625rem .875rem; cursor: pointer; font-weight: 650; }
-  .gallery-directory > summary span { float: inline-end; color: var(--subtle); font-weight: 400; }
+  .gallery-picker-trigger { display: flex; align-items: center; justify-content: space-between; gap: .5rem; width: 100%; min-height: var(--form-control-height); padding: .625rem .875rem; border: 1px solid var(--line); border-radius: var(--control-radius); background: var(--surface); font-weight: 650; text-align: start; }
+  .gallery-picker-trigger span:last-child { color: var(--subtle); font-weight: 400; }
+  .gallery-picker { width: min(32rem, calc(100% - 1.5rem)); max-height: calc(100dvh - 1.5rem); margin: auto; overflow: auto; color: var(--ink); }
+  .gallery-picker::backdrop { background: color-mix(in srgb, var(--canvas) 55%, transparent); }
+  .gallery-picker-header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .5rem .75rem 0; }
   .gallery-directory-body { display: grid; gap: .5rem; padding: .75rem; }
-  .gallery-directory-body > label { font-size: .875rem; font-weight: 650; }
+  .gallery-search-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .25rem; font-size: .875rem; font-weight: 650; }
   .gallery-count { color: var(--subtle); font-size: .8125rem; }
   #gallery-search {
     width: 100%;
@@ -26,8 +29,9 @@
   .gallery-directory nav a[aria-current] { background: var(--soft); color: var(--primary); font-weight: 650; }
   .gallery-detail > h2 { font-size: clamp(1.375rem, 4vw, 1.875rem); overflow-wrap: anywhere; }
   .gallery-detail > .lede { margin-block-start: .25rem; }
-  .gallery-chinese-name { margin-inline-end: .5rem; color: var(--ink); font-weight: 600; }
+  .gallery-chinese-name { display: inline-block; margin-inline-start: .25rem; color: var(--subtle); font-size: .875rem; font-weight: 500; }
   .gallery-mode { display: flex; gap: .25rem; margin-block: 1rem .5rem; }
+  .gallery-preview-tools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .25rem .75rem; margin-block-end: .5rem; font-size: .875rem; }
   .gallery-demo {
     min-width: 0;
     min-height: 8rem;
@@ -37,8 +41,9 @@
     background: var(--surface);
   }
   .gallery-demo.unframed { min-height: 0; padding: 0; border: 0; background: transparent; }
-  .gallery-install { margin-block-start: 1.5rem; }
+  .gallery-install { border-top: 1px solid var(--line); padding-block-start: .75rem; }
   .gallery-install h3 { font-weight: 650; }
+  .gallery-install > h3 { margin-block-start: 1rem; }
   .gallery-link { color: var(--primary); text-decoration: underline; text-underline-offset: .2em; }
   .gallery-intro { margin-block: 1rem; }
   .gallery-source { overflow: auto; max-height: 30rem; margin-block: .5rem; padding: .75rem; background: var(--soft); border-radius: var(--control-radius); font-size: .85rem; }
@@ -51,16 +56,15 @@
   .gallery-fallback details { padding-block: .5rem; border-bottom: 1px solid var(--line); }
   .gallery-fallback li { margin-inline-start: 1rem; }
   .gallery-fallback summary { cursor: pointer; }
-  .gallery-layout :is(a, summary, pre, input):focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+  .gallery-layout :is(a, button, summary, pre, input):focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
   @media (max-width: 48rem) {
     .gallery-page-heading { margin-block-end: .5rem; }
     .gallery-layout { gap: .625rem; }
     .gallery-mode { margin-block-start: .625rem; }
-    .gallery-mode button, .gallery-code-tools button, .gallery-install-heading button, .gallery-wrap, .gallery-demo .chart-data summary { min-height: var(--form-control-height); }
+    .gallery-mode button, .gallery-picker button, .gallery-preview-tools button, .gallery-code-tools button, .gallery-install-heading button, .gallery-wrap, .gallery-demo .chart-data summary { min-height: var(--form-control-height); }
   }
   @media (min-width: 66.0625rem) {
     .gallery-layout { grid-template-columns: 13rem minmax(0, 1fr); align-items: start; gap: 1.5rem; }
-    .gallery-directory > summary { display: none; }
     .gallery-directory nav a { min-height: 2.25rem; }
     .gallery-directory nav { max-height: 65vh; }
   }

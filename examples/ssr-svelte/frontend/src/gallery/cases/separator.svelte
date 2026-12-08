@@ -3,7 +3,7 @@
 </script>
 
 <div class="flex w-full max-w-md flex-col gap-4 text-sm">
-  <div class="flex items-center justify-between"><span>Workspace</span><span class="text-muted-foreground">Local</span></div>
+  <div class="flex items-center justify-between"><span>工作区</span><span class="text-muted-foreground">本地</span></div>
   <Separator />
-  <div class="flex items-center justify-between"><span>Runtime</span><span class="text-muted-foreground">Zig + Svelte</span></div>
+  <div class="flex items-center justify-between"><span>运行环境</span><span class="text-muted-foreground">Zig + Svelte</span></div>
 </div>

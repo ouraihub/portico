@@ -7,6 +7,6 @@
 
 <div class="flex items-center gap-3">
   <Switch id="gallery-switch" bind:checked={enabled} />
-  <Label for="gallery-switch">Auto-save changes</Label>
-  <span class="text-muted-foreground text-sm">{enabled ? 'On' : 'Off'}</span>
+  <Label for="gallery-switch">自动保存更改</Label>
+  <span class="text-muted-foreground text-sm">{enabled ? '已开启' : '已关闭'}</span>
 </div>

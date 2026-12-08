@@ -5,20 +5,20 @@
 
   let open = $state(false);
   let selected = $state('');
-  const options = ['Design', 'Engineering', 'Marketing', 'Support'];
+  const options = ['设计', '工程', '市场', '支持'];
 </script>
 
 <Popover.Root bind:open>
   <Popover.Trigger>
     {#snippet child({ props })}
-      <Button {...props} variant="outline" class="w-48 justify-between">{selected || 'Choose team'} <span>⌄</span></Button>
+      <Button {...props} variant="outline" class="w-48 justify-between">{selected || '选择团队'} <span>⌄</span></Button>
     {/snippet}
   </Popover.Trigger>
   <Popover.Content class="w-48 p-0">
     <Command.Root>
-      <Command.Input placeholder="Search teams..." />
+      <Command.Input placeholder="搜索团队…" />
       <Command.List>
-        <Command.Empty>No team found.</Command.Empty>
+        <Command.Empty>没有匹配的团队。</Command.Empty>
         <Command.Group>
           {#each options as option (option)}
             <Command.Item value={option} onSelect={() => { selected = option; open = false; }}>{option}</Command.Item>

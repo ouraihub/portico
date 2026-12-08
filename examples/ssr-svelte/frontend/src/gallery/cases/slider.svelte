@@ -5,6 +5,6 @@
 </script>
 
 <div class="flex max-w-sm flex-col gap-3">
-  <Slider type="single" bind:value min={0} max={100} step={1} aria-label="Volume" />
-  <output class="text-muted-foreground text-sm">Volume: {value}%</output>
+  <Slider type="single" bind:value min={0} max={100} step={1} aria-label="音量" />
+  <output class="text-muted-foreground text-sm">音量： {value}%</output>
 </div>

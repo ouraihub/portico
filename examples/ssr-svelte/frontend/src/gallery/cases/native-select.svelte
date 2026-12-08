@@ -5,11 +5,11 @@
 </script>
 
 <div class="flex flex-col gap-2">
-  <label for="gallery-native-select">Theme</label>
+  <label for="gallery-native-select">阅读模式</label>
   <NativeSelect id="gallery-native-select" bind:value>
-    <NativeSelectOption value="balanced">Balanced</NativeSelectOption>
-    <NativeSelectOption value="focused">Focused</NativeSelectOption>
-    <NativeSelectOption value="quiet">Quiet</NativeSelectOption>
+    <NativeSelectOption value="balanced">均衡</NativeSelectOption>
+    <NativeSelectOption value="focused">专注</NativeSelectOption>
+    <NativeSelectOption value="quiet">静音</NativeSelectOption>
   </NativeSelect>
-  <p class="text-muted-foreground text-sm">Selected: {value}</p>
+  <p class="text-muted-foreground text-sm">绑定值： {value}</p>
 </div>

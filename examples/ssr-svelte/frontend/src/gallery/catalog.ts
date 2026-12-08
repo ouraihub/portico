@@ -7,6 +7,7 @@ export interface GalleryCase {
   description: string;
   commands: string[];
   docs: string;
+  viteConfig?: string;
 }
 
 function entry(id: string, chineseName: string, description: string, commands = [`${cli} ${id}`]): GalleryCase {
@@ -22,14 +23,14 @@ export const groups = [
     entry('checkbox', '复选框', '勾选选项并查看多选框状态'),
     entry('combobox', '组合框', '搜索并通过自动完成选择选项', [`${cli} button command popover`]),
     entry('date-picker', '日期选择器', '通过弹出面板选择日期', [`${cli} button calendar popover`]),
-    entry('field', '表单字段', '将表单标签、输入、说明和错误放在同一字段', [`${cli} field input`]),
+    entry('field', '表单字段', '检查邮箱格式，查看说明和错误如何关联到输入框', [`${cli} field input button`]),
     entry('input', '输入框', '输入文本并查看实时预览', [`${cli} input field`]),
     entry('input-group', '输入框组', '为输入框添加图标或辅助按钮'),
     entry('input-otp', '验证码输入', '逐位输入或粘贴一次性验证码'),
     entry('label', '标签', '将表单标签关联到对应控件', [`${cli} label input`]),
     entry('native-select', '原生下拉框', '使用浏览器原生下拉选择器'),
     entry('radio-group', '单选组', '在一组选项里单选', [`${cli} radio-group label`]),
-    entry('select', '下拉选择', '从下拉框中选择一项'),
+    entry('select', '下拉选择', '选择发布状态，查看绑定值', [`${cli} select`]),
     entry('slider', '滑块', '拖动滑块调节数值'),
     entry('switch', '开关', '打开或关闭一个设置项', [`${cli} switch label`]),
     entry('textarea', '文本域', '输入多行文本'),
@@ -74,7 +75,10 @@ export const groups = [
     entry('card', '卡片', '组合卡片标题、内容和页脚'),
     entry('carousel', '轮播', '通过按钮或滑动浏览轮播内容', [`${cli} carousel card`]),
     entry('chart', '图表', '用 LayerChart 绘制图表并查看数据提示'),
-    entry('data-table', '数据表格', '用 TanStack Table 筛选并排序表格', [`${cli} table button input`, 'pnpm add @tanstack/svelte-table@9.0.0']),
+    {
+      ...entry('data-table', '数据表格', '用 TanStack Table 筛选并排序表格', [`${cli} table button input`, 'pnpm add @tanstack/svelte-table@9.0.0']),
+      viteConfig: `define: { 'process.env.NODE_ENV': JSON.stringify('production') },`,
+    },
     entry('item', '列表项', '组合列表项的图标、说明和操作', [`${cli} item button`]),
     entry('kbd', '键盘按键', '显示键盘按键与快捷键'),
     entry('marker', '事件标记', '标记对话中的系统事件'),

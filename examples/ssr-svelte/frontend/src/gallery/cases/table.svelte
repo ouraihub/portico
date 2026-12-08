@@ -3,56 +3,56 @@
  const invoices = [
   {
    invoice: "INV001",
-   paymentStatus: "Paid",
+   paymentStatus: "已支付",
    totalAmount: "$250.00",
-   paymentMethod: "Credit Card",
+   paymentMethod: "信用卡",
   },
   {
    invoice: "INV002",
-   paymentStatus: "Pending",
+   paymentStatus: "待处理",
    totalAmount: "$150.00",
    paymentMethod: "PayPal",
   },
   {
    invoice: "INV003",
-   paymentStatus: "Unpaid",
+   paymentStatus: "未支付",
    totalAmount: "$350.00",
-   paymentMethod: "Bank Transfer",
+   paymentMethod: "银行转账",
   },
   {
    invoice: "INV004",
-   paymentStatus: "Paid",
+   paymentStatus: "已支付",
    totalAmount: "$450.00",
-   paymentMethod: "Credit Card",
+   paymentMethod: "信用卡",
   },
   {
    invoice: "INV005",
-   paymentStatus: "Paid",
+   paymentStatus: "已支付",
    totalAmount: "$550.00",
    paymentMethod: "PayPal",
   },
   {
    invoice: "INV006",
-   paymentStatus: "Pending",
+   paymentStatus: "待处理",
    totalAmount: "$200.00",
-   paymentMethod: "Bank Transfer",
+   paymentMethod: "银行转账",
   },
   {
    invoice: "INV007",
-   paymentStatus: "Unpaid",
+   paymentStatus: "未支付",
    totalAmount: "$300.00",
-   paymentMethod: "Credit Card",
+   paymentMethod: "信用卡",
   },
 ];
 </script>
 <Table.Root>
- <Table.Caption>A list of your recent invoices.</Table.Caption>
+ <Table.Caption>近期账单</Table.Caption>
  <Table.Header>
   <Table.Row>
-   <Table.Head class="w-[100px]">Invoice</Table.Head>
-   <Table.Head>Status</Table.Head>
-   <Table.Head>Method</Table.Head>
-   <Table.Head class="text-end">Amount</Table.Head>
+   <Table.Head class="w-[100px]">账单</Table.Head>
+   <Table.Head>状态</Table.Head>
+   <Table.Head>方式</Table.Head>
+   <Table.Head class="text-end">金额</Table.Head>
   </Table.Row>
  </Table.Header>
  <Table.Body>
@@ -67,7 +67,7 @@
  </Table.Body>
  <Table.Footer>
   <Table.Row>
-   <Table.Cell colspan={3}>Total</Table.Cell>
+   <Table.Cell colspan={3}>合计</Table.Cell>
    <Table.Cell class="text-end">$2,500.00</Table.Cell>
   </Table.Row>
  </Table.Footer>

@@ -5,13 +5,13 @@
  import * as ToggleGroup from "$lib/components/ui/toggle-group/index.js";
 </script>
 <ToggleGroup.Root variant="outline" type="multiple">
- <ToggleGroup.Item value="bold" aria-label="Toggle bold">
+ <ToggleGroup.Item value="bold" aria-label="切换粗体">
   <BoldIcon />
  </ToggleGroup.Item>
- <ToggleGroup.Item value="italic" aria-label="Toggle italic">
+ <ToggleGroup.Item value="italic" aria-label="切换斜体">
   <ItalicIcon />
  </ToggleGroup.Item>
- <ToggleGroup.Item value="strikethrough" aria-label="Toggle strikethrough">
+ <ToggleGroup.Item value="underline" aria-label="切换下划线">
   <UnderlineIcon />
  </ToggleGroup.Item>
 </ToggleGroup.Root>

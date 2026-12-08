@@ -4,11 +4,11 @@
 
 <Accordion.Root type="single" class="max-w-lg">
   <Accordion.Item value="rendering">
-    <Accordion.Trigger>How does SSR help?</Accordion.Trigger>
-    <Accordion.Content>Initial HTML arrives from Zig, then Svelte adds local interaction.</Accordion.Content>
+    <Accordion.Trigger>Zig 如何渲染首屏？</Accordion.Trigger>
+    <Accordion.Content>Zig 返回首屏 HTML，Svelte 接管局部交互。</Accordion.Content>
   </Accordion.Item>
   <Accordion.Item value="theme">
-    <Accordion.Trigger>Can I change the theme?</Accordion.Trigger>
-    <Accordion.Content>Use the shared appearance controls; every demo follows the same tokens.</Accordion.Content>
+    <Accordion.Trigger>如何切换主题？</Accordion.Trigger>
+    <Accordion.Content>用右上角的外观控件切换配色，案例会同步更新。</Accordion.Content>
   </Accordion.Item>
 </Accordion.Root>

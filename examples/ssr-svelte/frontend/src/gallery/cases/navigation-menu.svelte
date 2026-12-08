@@ -5,14 +5,14 @@
 <NavigationMenu.Root>
   <NavigationMenu.List>
     <NavigationMenu.Item>
-      <NavigationMenu.Trigger>Learn</NavigationMenu.Trigger>
+      <NavigationMenu.Trigger>指南</NavigationMenu.Trigger>
       <NavigationMenu.Content class="p-3">
-        <p class="text-sm font-medium">Read the local guide</p>
-        <p class="text-muted-foreground text-sm">A small menu with no external navigation.</p>
+        <p class="text-sm font-medium">本地开发</p>
+        <p class="text-muted-foreground text-sm">查看示例的启动与构建说明。</p>
       </NavigationMenu.Content>
     </NavigationMenu.Item>
     <NavigationMenu.Item>
-      <NavigationMenu.Link href="#case-navigation-menu">Overview</NavigationMenu.Link>
+      <NavigationMenu.Link href="#case-navigation-menu">概览</NavigationMenu.Link>
     </NavigationMenu.Item>
   </NavigationMenu.List>
 </NavigationMenu.Root>

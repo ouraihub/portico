@@ -2,7 +2,7 @@
   import * as MessageScroller from '$lib/components/ui/message-scroller/index.js';
   import * as Message from '$lib/components/ui/message/index.js';
   import { Button } from '$lib/components/ui/button/index.js';
-  let messages = $state(['Build started', 'Tests passed', 'Preview deployed', 'Assets bundled', 'Server listening', 'Ready for review']);
+  let messages = $state(['开始构建', '测试通过', '预览已部署', '资源已打包', '服务已启动', '可以开始验收']);
 </script>
 
 <div style="height:12rem">
@@ -17,8 +17,8 @@
           {/each}
         </MessageScroller.Content>
       </MessageScroller.Viewport>
-      <MessageScroller.Button />
+      <MessageScroller.Button size="sm">跳到最新</MessageScroller.Button>
     </MessageScroller.Root>
   </MessageScroller.Provider>
 </div>
-<Button class="mt-2" variant="outline" onclick={() => messages = [...messages, `Update ${messages.length + 1}`]}>Add update</Button>
+<Button class="mt-2" variant="outline" onclick={() => messages = [...messages, `更新 ${messages.length + 1}`]}>追加更新</Button>

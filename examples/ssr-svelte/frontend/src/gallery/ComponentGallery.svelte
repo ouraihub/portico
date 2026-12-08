@@ -7,13 +7,16 @@
   let active = $state(false);
   let selected = $state(cases[0]);
   let query = $state('');
-  let sourceMode = $state(false);
+  const views = [{ id: 'preview', name: '预览' }, { id: 'source', name: '源码' }, { id: 'install', name: '安装' }] as const;
+  let view = $state<(typeof views)[number]['id']>('preview');
+  let resetCount = $state(0);
   let selectedFile = $state('');
   let wrapSource = $state(true);
   let files = $derived(listSourceFiles(selected.id));
   let sourceFile = $derived(selectedFile || files[0]);
   let commands = $derived(selected.commands.join('\n'));
-  let directory: HTMLDetailsElement;
+  let picker = $state<HTMLDialogElement>();
+  let searchInput: HTMLInputElement;
   let directoryList: HTMLElement;
   let heading: HTMLHeadingElement;
   let copyStatus = $state<{ kind: 'source' | 'commands'; message: string }>();
@@ -28,11 +31,12 @@
   });
   let results = $derived(filtering ? [{ name: '搜索结果', cases: matches }] : groups);
   const wideLayout = matchMedia('(min-width: 66.0625rem)');
+  let wide = $state(wideLayout.matches);
 
   onMount(() => {
     function syncDirectory() {
-      directory.open = wideLayout.matches;
-      if (directory.open) void revealCurrent();
+      wide = wideLayout.matches;
+      if (wide) void revealCurrent();
     }
     syncDirectory();
     wideLayout.addEventListener('change', syncDirectory);
@@ -41,7 +45,7 @@
 
   async function revealCurrent() {
     await tick();
-    if (!active || !directory.open) return;
+    if (!active || (!wide && !picker?.open)) return;
     const current = directoryList.querySelector('[aria-current]');
     if (!current) return;
 
@@ -57,7 +61,7 @@
     const item = cases.find(item => location.hash === `#case-${item.id}`) ?? cases[0];
     if (selected.id !== item.id) {
       selected = item;
-      sourceMode = false;
+      view = 'preview';
       selectedFile = '';
       copyStatus = undefined;
     }
@@ -68,6 +72,7 @@
   export function show(visible: boolean) {
     active = visible;
     if (visible) readLocation();
+    else if (picker?.open) picker.close();
   }
 
   function choose(event: MouseEvent, id: string) {
@@ -82,11 +87,24 @@
     void openCase(matches[0].id);
   }
 
+  function openDirectory() {
+    if (!picker) return;
+    picker.showModal();
+    searchInput.focus({ preventScroll: true });
+    void revealCurrent();
+  }
+
+  function clearSearch() {
+    query = '';
+    searchInput.focus({ preventScroll: true });
+    void revealCurrent();
+  }
+
   async function openCase(id: string) {
     const hash = `#case-${id}`;
     if (location.hash !== hash) history.pushState(null, '', hash);
     readLocation();
-    if (!wideLayout.matches) directory.open = false;
+    if (picker?.open) picker.close();
     await tick();
     heading.focus();
   }
@@ -100,7 +118,7 @@
     } catch {
       message = '复制失败，请手动选中后复制。';
     }
-    if (id === selected.id && (kind === 'commands' || (sourceMode && file === sourceFile))) {
+    if (id === selected.id && view === (kind === 'commands' ? 'install' : 'source') && (kind === 'commands' || file === sourceFile)) {
       copyStatus = { kind, message };
     }
   }
@@ -108,12 +126,13 @@
 
 <svelte:window onhashchange={readLocation} onpopstate={readLocation} />
 
-<div class="gallery-layout">
-  <details class="gallery-directory" bind:this={directory} ontoggle={() => { if (directory.open) void revealCurrent(); }}>
-    <summary>选组件 <span>{selected.name}</span></summary>
+{#snippet directory()}
     <div class="gallery-directory-body">
-      <label for="gallery-search">搜索组件</label>
-      <input id="gallery-search" type="search" bind:value={query} onkeydown={searchKey} placeholder="例如 Select 或复选框" />
+      <div class="gallery-search-heading">
+        <label for="gallery-search">搜索组件</label>
+        {#if query}<Button variant="ghost" size="sm" onclick={clearSearch}>清除搜索</Button>{/if}
+      </div>
+      <input id="gallery-search" type="search" bind:this={searchInput} bind:value={query} onkeydown={searchKey} placeholder="例如 Select 或复选框" />
       <p class="gallery-count" role="status">{filtering ? matches.length : cases.length} 个组件</p>
       <nav aria-label="组件目录" bind:this={directoryList}>
         {#each results as group (group.name)}
@@ -131,28 +150,55 @@
         {#if filtering && !matches.length}<p>没有匹配的组件。</p>{/if}
       </nav>
     </div>
-  </details>
+{/snippet}
+
+<div class="gallery-layout">
+  {#if wide}
+    <aside class="gallery-directory">{@render directory()}</aside>
+  {:else}
+    <button type="button" class="gallery-picker-trigger" aria-haspopup="dialog" onclick={openDirectory}>
+      <span>选组件</span><span>{selected.name}</span>
+    </button>
+    <dialog class="gallery-picker gallery-directory" aria-labelledby="gallery-picker-name" bind:this={picker}>
+      <div class="gallery-picker-header">
+        <h2 id="gallery-picker-name">组件目录</h2>
+        <Button variant="ghost" onclick={() => picker?.close()}>关闭</Button>
+      </div>
+      {@render directory()}
+    </dialog>
+  {/if}
 
   <section class="gallery-detail" aria-labelledby="gallery-case-name">
-    <h2 id="gallery-case-name" tabindex="-1" bind:this={heading}>{selected.name}</h2>
-    <p class="lede"><span class="gallery-chinese-name">{selected.chineseName}</span>{selected.description}</p>
+    <h2 id="gallery-case-name" tabindex="-1" bind:this={heading}>{selected.name} <span class="gallery-chinese-name">{selected.chineseName}</span></h2>
+    <p class="lede">{selected.description}</p>
     <div class="gallery-mode" role="group" aria-label="案例视图">
-      <Button variant={sourceMode ? 'ghost' : 'secondary'} aria-pressed={!sourceMode} onclick={() => sourceMode = false}>预览</Button>
-      <Button variant={sourceMode ? 'secondary' : 'ghost'} aria-pressed={sourceMode} onclick={() => { sourceMode = true; copyStatus = undefined; }}>源码</Button>
+      {#each views as item (item.id)}
+        <Button variant={view === item.id ? 'secondary' : 'ghost'} aria-pressed={view === item.id} aria-controls="gallery-view" onclick={() => {
+          view = item.id;
+          copyStatus = undefined;
+        }}>{item.name}</Button>
+      {/each}
     </div>
 
+    <div id="gallery-view">
     {#if active}
       {#key selected.id}
-        <div class="gallery-demo" class:unframed={selected.id === 'card'} id={'case-' + selected.id} hidden={sourceMode}>
+        {#if view === 'preview'}
+          <div class="gallery-preview-tools">
+            <p id="gallery-reset-help" class="lede">切换组件会重置演示。</p>
+            <Button variant="ghost" aria-describedby="gallery-reset-help" onclick={() => resetCount += 1}>重置演示</Button>
+          </div>
+        {/if}
+        <div class="gallery-demo" class:unframed={selected.id === 'card'} id={'case-' + selected.id} hidden={view !== 'preview'}>
           {#await loadExample(selected.id)}
             <p role="status">加载案例…</p>
           {:then Example}
-            <Example />
+            {#key resetCount}<Example />{/key}
           {:catch}
             <p role="alert">案例加载失败，请刷新页面后重试。</p>
           {/await}
         </div>
-        {#if sourceMode}
+        {#if view === 'source'}
           <div class="gallery-code">
             {#await loadSource(sourceFile)}
               <p role="status">加载源码…</p>
@@ -180,6 +226,7 @@
       {/key}
     {/if}
 
+    {#if view === 'install'}
     <section class="gallery-install" aria-label="安装方式">
       <div class="gallery-install-heading">
         <h3>安装方式</h3>
@@ -187,12 +234,19 @@
       </div>
       {#if commands}
         <p class="lede">在项目的 <code>frontend/</code> 目录执行。</p>
-        <pre class="gallery-source"><code>{commands}</code></pre>
+        <pre class="gallery-source wrapped"><code>{commands}</code></pre>
         <span role="status">{copyStatus?.kind === 'commands' ? copyStatus.message : ''}</span>
       {:else}
         <p>在案例源码中复制 Tailwind CSS 工具类即可。</p>
       {/if}
+      {#if selected.viteConfig}
+        <h3>Vite 库模式</h3>
+        <p class="lede">如果以 Vite 库模式构建浏览器资源，在 <code>vite.config.ts</code> 的现有配置中合并以下选项。TanStack Table 9.0.0 会读取这个值。</p>
+        <pre class="gallery-source wrapped"><code>{selected.viteConfig}</code></pre>
+      {/if}
       <a class="gallery-link" href={selected.docs}>官方用法与依赖</a>
     </section>
+    {/if}
+    </div>
   </section>
 </div>

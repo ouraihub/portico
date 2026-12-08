@@ -1,7 +1,7 @@
 <script lang="ts">
   import { ScrollArea } from '$lib/components/ui/scroll-area/index.js';
 
-  const updates = ['Connected to local server', 'Loaded theme tokens', 'Rendered gallery shell', 'Hydrated interactive controls', 'Ready for preview'];
+  const updates = ['已连接本地服务', '已加载主题配色', '已渲染案例页', '已启用交互控件', '可以开始预览'];
 </script>
 
 <ScrollArea class="h-32 w-64 rounded-lg border p-3">
