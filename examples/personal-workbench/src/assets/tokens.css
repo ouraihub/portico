@@ -26,8 +26,30 @@
   --progress-track: var(--soft);
   --progress-fill: var(--primary);
   --quadrant-min-height: 9rem;
-  --quadrant-desktop-height: 13rem;
-  --quadrant-icon-size: 4rem;
+  --quadrant-desktop-height: 16rem;
+  --quadrant-list-height: 17rem;
+  --quadrant-title-size: 2rem;
+  --quadrant-art-size: clamp(4.5rem, 9vw, 9rem);
+  --quadrant-tint: 13%;
+  --matrix-pill: 999px;
+  --matrix-accent: #533ae3;
+  --matrix-axis: #77788f;
+  --matrix-tabs: color-mix(in srgb, var(--surface), var(--matrix-accent) 6%);
+  --matrix-on-accent: #fff;
+  --matrix-line: color-mix(in srgb, var(--line), var(--matrix-accent) 15%);
+  --matrix-rail-width: 8.5rem;
+  --matrix-drawer-width: clamp(21rem, 27vw, 25.75rem);
+  --matrix-search-width: 13rem;
+  --matrix-nav-height: 5rem;
+  --quadrant-empty-height: 8rem;
+  --matrix-toolbar-height: 4.75rem;
+  --quadrant-list-header: 6.75rem;
+  --quadrant-list-title-size: 1.5rem;
+  --quadrant-list-art-size: clamp(5rem, 9vw, 8rem);
+  --task-description-height: 7.5rem;
+  --quadrant-plan-art: #6496ee;
+  --quadrant-first-art: #f66587;
+  --quadrant-urgent-art: #eeab4e;
   --quadrant-plan: #184e9e;
   --quadrant-first: #a51e3a;
   --quadrant-later: #50566f;
@@ -65,6 +87,10 @@
   --quadrant-first: #ffabb9;
   --quadrant-later: #c5c9df;
   --quadrant-urgent: #ffc185;
+  --quadrant-tint: 12%;
+  --matrix-accent: #c6b7ff;
+  --matrix-axis: #aaaac8;
+  --matrix-on-accent: #21163f;
 }
 
 :is(:root, .palette-swatch)[data-theme="dark"]:is(:not([data-palette]), [data-palette="forest"]) {

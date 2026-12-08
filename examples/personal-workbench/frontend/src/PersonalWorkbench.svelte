@@ -17,6 +17,7 @@
   import AppearanceControls from './AppearanceControls.svelte';
   import Overview from './Overview.svelte';
   import Tasks from './Tasks.svelte';
+  import TaskCreateForm from './TaskCreateForm.svelte';
   import { localDate, projectProgress, restoreData, storageKey, type Status, type Task } from './model.js';
 
   const panels = [
@@ -37,6 +38,7 @@
     reviews: '发起复盘', notes: '新增纪要', people: '添加成员',
   } as const;
   type CreateKind = keyof typeof labels;
+  type RecordKind = Exclude<CreateKind, 'tasks'>;
   type EntryPanel = Extract<CreateKind, 'files' | 'reviews' | 'notes' | 'people'>;
   const entryPanels = {
     files: { heading: '已登记资料', detail: '分类或来源', empty: '暂无资料。' },
@@ -58,7 +60,7 @@
   let current = $derived(panels.find(panel => panel.id === selected)!);
   let createKind = $derived(selected === 'today' || selected === 'board' ? 'tasks' : selected in labels ? selected as CreateKind : null);
   let entryPanel = $derived(selected in entryPanels ? selected as EntryPanel : null);
-  let heading: HTMLHeadingElement;
+  let heading = $state<HTMLHeadingElement>();
   let menu: HTMLDialogElement;
   let menuButton: HTMLButtonElement;
   let menuOpen = $state(false);
@@ -71,7 +73,11 @@
     ...(['files', 'reviews', 'notes', 'people'] as const).flatMap(panel => data[panel].map(item => ({ panel, id: item.id, label: item.title, detail: item.detail }))),
   ].filter(item => (item.label + ' ' + item.detail).toLowerCase().includes(search)) : []);
   let dialog: HTMLDialogElement;
-  let kind = $state<CreateKind>('tasks');
+  let taskDrawer: HTMLDialogElement;
+  let taskTrigger: HTMLElement | undefined;
+  let taskDefaults = $state<Pick<Task, 'priority' | 'urgent'>>();
+  let taskFormVersion = $state(0);
+  let kind = $state<RecordKind>('projects');
   let feedback = $state('');
   let persistence = $state(true);
 
@@ -92,7 +98,7 @@
   function closeMenuOnDesktop() {
     if (menu.open && !menuButton.getClientRects().length) {
       menu.close();
-      heading.focus();
+      heading?.focus();
     }
   }
 
@@ -112,7 +118,7 @@
     syncPanel();
     await tick();
     const target = itemId ? document.getElementById(`pw-item-${itemId}`) : null;
-    (target ?? heading).focus();
+    (target ?? heading)?.focus();
     if (create && createKind) await startCreate(createKind);
   }
 
@@ -123,14 +129,19 @@
   }
 
   async function startCreate(action: CreateKind, defaults?: Pick<Task, 'priority' | 'urgent'>) {
+    if (action === 'tasks') {
+      taskTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
+      taskDefaults = defaults;
+      taskFormVersion++;
+      await tick();
+      taskDrawer.showModal();
+      taskDrawer.querySelector<HTMLInputElement>('input[name=title]')?.focus();
+      return;
+    }
     kind = action;
     await tick();
     const form = dialog.querySelector('form');
     form?.reset();
-    if (form && defaults) {
-      form.querySelector<HTMLSelectElement>('select[name=priority]')!.value = defaults.priority;
-      form.querySelector<HTMLSelectElement>('select[name=urgent]')!.value = defaults.urgent ? 'yes' : 'no';
-    }
     const day = form?.querySelector<HTMLInputElement>('input[name=date]');
     if (day) day.value = localDate();
     dialog.showModal();
@@ -143,12 +154,7 @@
     const detail = String(form.get('detail') ?? '').trim();
     if (!title) return;
     const id = crypto.randomUUID();
-    if (kind === 'tasks') data.tasks.push({
-      id, title, project: String(form.get('project') ?? ''), status: '待办',
-      priority: form.get('priority') === '高' ? '高' : '普通', urgent: form.get('urgent') === 'yes',
-      dueDate: String(form.get('dueDate') ?? '') || undefined,
-    });
-    else if (kind === 'projects') data.projects.push({ id, name: title, detail });
+    if (kind === 'projects') data.projects.push({ id, name: title, detail });
     else if (kind === 'schedule') {
       data.schedule.push({ id, date: String(form.get('date')), time: String(form.get('time')), title });
       data.schedule.sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
@@ -157,7 +163,13 @@
     feedback = '已保存：' + title;
   }
 
-  function update(id: string, change: Partial<Pick<Task, 'status' | 'priority' | 'urgent' | 'statusBeforeCompletion' | 'dueDate'>>) {
+  function saveTask(task: Omit<Task, 'id' | 'status'>) {
+    data.tasks.push({ ...task, id: crypto.randomUUID(), status: '待办' });
+    taskDrawer.close();
+    feedback = '已保存：' + task.title;
+  }
+
+  function update(id: string, change: Partial<Pick<Task, 'status' | 'priority' | 'urgent' | 'statusBeforeCompletion' | 'dueDate' | 'subtasks'>>) {
     const task = data.tasks.find(item => item.id === id);
     if (task) Object.assign(task, change);
   }
@@ -173,17 +185,42 @@
   {/each}
 {/snippet}
 
-<div class="pw-shell" class:compact={data.compact}>
+{#snippet boardTools()}
+  <div class="pw-search"><Search size={17} aria-hidden="true" /><input type="search" aria-label="搜索工作台" placeholder="搜索任务…" bind:value={query} /></div>
+  <AppearanceControls />
+  <Button onclick={() => startCreate('tasks')}><Plus size={16} aria-hidden="true" />新建任务</Button>
+{/snippet}
+
+{#snippet searchMatches()}
+  <section class="pw-card pw-search-results" aria-label="搜索结果"><ul class="pw-records">
+    {#each results as result (result.panel + result.id)}
+      <li><button onclick={() => open(result.panel, { itemId: result.id })}><strong>{result.label}</strong><small>{panels.find(panel => panel.id === result.panel)?.name} · {result.detail}</small></button></li>
+    {:else}<li class="pw-empty">没有找到匹配项目。</li>{/each}
+  </ul></section>
+{/snippet}
+
+<div class="pw-shell" class:compact={data.compact} class:board-shell={selected === 'board'}>
   <aside class="pw-sidebar">
     <a class="pw-brand" href="#today" onclick={(event) => follow(event, 'today')}><span><House size={19} aria-hidden="true" /></span>个人工作台</a>
     <button class="pw-menu" type="button" bind:this={menuButton} aria-label="工作台菜单" aria-haspopup="dialog" aria-expanded={menuOpen} aria-controls="pw-menu-drawer" onclick={() => {
       menu.showModal();
       menuOpen = true;
     }}><Menu size={20} aria-hidden="true" /> 菜单</button>
-    <nav class="pw-nav pw-nav-desktop" aria-label="工作台菜单">{@render panelLinks()}</nav>
+    <nav class="pw-nav pw-nav-desktop" aria-label="工作台菜单">
+      {#if selected === 'board'}
+        {#each [panels[2], panels[1], panels[5], panels[9]] as panel (panel.id)}
+          <a href={'#' + panel.id} aria-current={selected === panel.id ? 'location' : undefined} onclick={(event) => follow(event, panel.id)}>
+            <panel.icon size={22} aria-hidden="true" /><span>{panel.id === 'tasks' ? '我的任务' : panel.id === 'schedule' ? '日历视图' : panel.id === 'settings' ? '设置' : panel.name}</span>
+          </a>
+        {/each}
+      {:else}
+        {@render panelLinks()}
+      {/if}
+    </nav>
   </aside>
 
   <main class="pw-main">
+    {#if selected !== 'board'}
     <header class="pw-top">
       <div class="pw-search"><Search size={17} aria-hidden="true" /><input type="search" aria-label="搜索工作台" placeholder="搜索任务、项目和资料" bind:value={query} /></div>
       <AppearanceControls />
@@ -192,20 +229,20 @@
       <div><h1 tabindex="-1" bind:this={heading}>{search ? '搜索结果' : current.name}</h1>{#if selected === 'today' && !search}<p>{data.name} · {date} <span>· 示例数据</span></p>{/if}</div>
       {#if search}<Button variant="outline" onclick={() => query = ''}>返回当前面板</Button>{:else if createKind}<Button onclick={() => { if (createKind) void startCreate(createKind); }}><Plus size={16} aria-hidden="true" />{labels[createKind]}</Button>{/if}
     </div>
+    {:else}
+      <h1 class="sr-only" tabindex="-1" bind:this={heading}>任务看板</h1>
+    {/if}
     {#if feedback}<p class="pw-feedback" role="status">{feedback}</p>{/if}
     {#if !persistence}<p role="status" class="pw-muted">浏览器存储不可用，刷新后会恢复演示数据。</p>{/if}
 
-    {#if search}
-      <section class="pw-card"><ul class="pw-records">
-        {#each results as result (result.panel + result.id)}
-          <li><button onclick={() => open(result.panel, { itemId: result.id })}><strong>{result.label}</strong><small>{panels.find(panel => panel.id === result.panel)?.name} · {result.detail}</small></button></li>
-        {:else}<li class="pw-empty">没有找到匹配项目。</li>{/each}
-      </ul></section>
+    {#if selected === 'board' || (selected === 'tasks' && !search)}
+      <Tasks tasks={data.tasks} projects={data.projects} board={selected === 'board'} bind:filter={taskFilter} {update}
+        toolbar={boardTools} searchResults={search ? searchMatches : undefined}
+        createTask={(defaults, trigger) => { trigger.focus({ preventScroll: true }); void startCreate('tasks', defaults); }} />
+    {:else if search}
+      {@render searchMatches()}
     {:else if selected === 'today'}
       <Overview {data} today={todaysSchedule} {open} />
-    {:else if selected === 'tasks' || selected === 'board'}
-      <Tasks tasks={data.tasks} projects={data.projects} board={selected === 'board'} bind:filter={taskFilter} {update}
-        createTask={(defaults, trigger) => { trigger.focus({ preventScroll: true }); void startCreate('tasks', defaults); }} />
     {:else if selected === 'projects'}
       <div class="pw-projects">
         {#each data.projects as project (project.id)}
@@ -247,16 +284,17 @@
   <nav class="pw-nav" aria-label="工作台菜单">{@render panelLinks()}</nav>
 </dialog>
 
+<dialog class="pw-task-drawer" aria-labelledby="pw-task-drawer-title" bind:this={taskDrawer} onclose={() => taskTrigger?.focus({ preventScroll: true })}>
+  {#key taskFormVersion}
+    <TaskCreateForm projects={data.projects} defaults={taskDefaults} close={() => taskDrawer.close()} save={saveTask} />
+  {/key}
+</dialog>
+
 <dialog class="pw-dialog" aria-labelledby="pw-dialog-title" bind:this={dialog}>
   <form class="pw-form" onsubmit={save}>
     <h2 id="pw-dialog-title">{labels[kind]}</h2>
     <label>{kind === 'people' ? '姓名' : '名称'}<input name="title" required maxlength="80" pattern=".*\S.*" /></label>
-    {#if kind === 'tasks'}
-      <label>关联项目<select name="project"><option value="">无关联项目</option>{#each data.projects as project (project.id)}<option value={project.id}>{project.name}</option>{/each}</select></label>
-      <label>重要程度<select name="priority"><option value="普通">不重要</option><option value="高">重要</option></select></label>
-      <label>紧急程度<select name="urgent"><option value="no">不紧急</option><option value="yes">紧急</option></select></label>
-      <label>截止日期（可选）<input name="dueDate" type="date" /></label>
-    {:else if kind === 'schedule'}
+    {#if kind === 'schedule'}
       <label>日期<input name="date" type="date" required /></label>
       <label>时间<input name="time" type="time" required /></label>
     {:else}

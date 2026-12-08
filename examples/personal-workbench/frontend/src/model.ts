@@ -8,6 +8,9 @@ export type Task = {
   priority: '高' | '普通';
   urgent?: boolean;
   dueDate?: string;
+  description?: string;
+  tags?: string[];
+  subtasks?: { title: string; completed: boolean }[];
   statusBeforeCompletion?: Exclude<Status, '已完成'>;
 };
 export type Project = { id: string; name: string; detail: string };
@@ -36,16 +39,17 @@ export function localDate(now = new Date()): string {
 
 export function initialData(): WorkspaceData {
   const date = localDate();
+  const month = date.slice(0, 7);
   return {
     tasks: [
-      { id: 't1', title: '整理品牌访谈要点', project: 'p1', status: '进行中', priority: '高' },
+      { id: 't1', title: '整理品牌访谈要点', project: 'p1', status: '进行中', priority: '高', dueDate: `${month}-12` },
       { id: 't2', title: '复核首页信息层级', project: 'p1', status: '待验收', priority: '普通' },
       { id: 't3', title: '完成品牌素材盘点', project: 'p1', status: '已完成', priority: '普通' },
-      { id: 't4', title: '准备周五评审材料', project: 'p2', status: '待办', priority: '高', urgent: true },
-      { id: 't5', title: '汇总试用反馈', project: 'p2', status: '进行中', priority: '普通', urgent: true },
+      { id: 't4', title: '准备周五评审材料', project: 'p2', status: '待办', priority: '高', urgent: true, dueDate: `${month}-15` },
+      { id: 't5', title: '汇总试用反馈', project: 'p2', status: '进行中', priority: '普通', urgent: true, dueDate: `${month}-20` },
       { id: 't6', title: '确认发布窗口', project: 'p2', status: '已完成', priority: '普通' },
       { id: 't7', title: '归档上周会议纪要', project: 'p3', status: '已完成', priority: '普通' },
-      { id: 't8', title: '补齐资料标签', project: 'p3', status: '待办', priority: '普通' },
+      { id: 't8', title: '补齐资料标签', project: 'p3', status: '待办', priority: '普通', dueDate: `${month}-28` },
     ],
     projects: [
       { id: 'p1', name: '品牌升级', detail: '整理访谈与方案，准备视觉评审。' },
