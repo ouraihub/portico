@@ -13,6 +13,7 @@ zig fmt --check build.zig pkg src examples tests bench
 shopt -s globstar nullglob
 files=(build.zig README.md)
 for file in build.zig.zon {pkg,src,examples,tests,bench,scripts}/**/*.{zig,zon,md,sh}; do
+    [[ "$file" != */node_modules/* ]] || continue
     [[ ! -f "$file" ]] || files+=("$file")
 done
 

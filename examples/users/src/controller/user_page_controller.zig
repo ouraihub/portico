@@ -31,11 +31,29 @@ const PageResponse = struct {
     }
 };
 
+fn Asset(comptime mime: []const u8, comptime bytes: []const u8) type {
+    return struct {
+        pub const content_type = mime;
+
+        pub fn serve() @This() {
+            return .{};
+        }
+
+        pub fn write(_: @This(), writer: anytype) !void {
+            writer.cache_control = "no-cache";
+            try writer.append(bytes);
+        }
+    };
+}
+
 /// 用户页面读写与 JSON API 共用 Service，不经 HTTP 回调 API。
 pub fn UserPageController(comptime Service: type) type {
     return struct {
         pub const routes = .{
             portico.get("/users", show),
+            portico.get("/users/assets/users.css", Asset("text/css; charset=utf-8", view.assets.stylesheet).serve),
+            portico.get("/users/assets/tokens.css", Asset("text/css; charset=utf-8", view.assets.tokens).serve),
+            portico.get("/users/assets/theme.js", Asset("text/javascript; charset=utf-8", view.assets.theme_script).serve),
             portico.post("/users", register),
             portico.get("/users/{id}/delete", confirmDelete),
             portico.post("/users/{id}/delete", delete),

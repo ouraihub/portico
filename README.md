@@ -75,6 +75,16 @@ The page's forms accept same-origin requests on the local HTTP demo. Do not
 expose this example publicly or use real credentials.
 Run `zig build test-users` to test the example on its own.
 
+Use the theme picker to switch between Forest, Graphite and Dark. The choice
+is stored in this browser. With JavaScript off, the page uses Forest and the
+forms still work.
+
+Theme values live in `examples/users/src/view/styles/tokens.css`, separate
+from the Tailwind component styles. After changing only tokens, rebuild with
+Zig. After changing Tailwind styles or classes, run `npm ci` and
+`npm run build` in that directory, then rebuild with Zig. Running the example
+does not require Node.js or a CDN.
+
 Configuration can be overridden without editing the ZON file:
 
 ```sh

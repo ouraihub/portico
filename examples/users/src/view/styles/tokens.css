@@ -1,0 +1,50 @@
+/* Theme values only. Component styles refer to these semantic tokens. */
+:root {
+  color-scheme: light;
+  --canvas: #f6f9f7;
+  --card: #fff;
+  --ink: #17201c;
+  --muted: #506058;
+  --line: #dce5df;
+  --primary: #205747;
+  --primary-hover: #174638;
+  --primary-foreground: #fff;
+  --accent: #eaf4ed;
+  --danger: #a5282e;
+  --danger-hover: #892127;
+  --danger-foreground: #fff;
+  --danger-subtle: #fdf1f1;
+  --focus: #397560;
+  --shape-control: .5rem;
+  --shape-panel: .75rem;
+  --shape-card: 1rem;
+}
+
+:root[data-theme="graphite"] {
+  --canvas: #f7f7f8;
+  --ink: #191920;
+  --muted: #555563;
+  --line: #dddde3;
+  --primary: #33333f;
+  --primary-hover: #22222c;
+  --accent: #ececf1;
+  --focus: #64647d;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #101614;
+  --card: #18211e;
+  --ink: #eff6f2;
+  --muted: #a8bcb3;
+  --line: #344740;
+  --primary: #94d6b8;
+  --primary-hover: #b3e6cf;
+  --primary-foreground: #14271e;
+  --accent: #243b31;
+  --danger: #f8a0a5;
+  --danger-hover: #ffb8bc;
+  --danger-foreground: #360e13;
+  --danger-subtle: #45252a;
+  --focus: #9cd9be;
+}

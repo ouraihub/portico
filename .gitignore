@@ -8,3 +8,6 @@ zig-out/
 # 编辑器
 .vscode/
 .idea/
+
+# 示例页面 CSS 构建工具
+examples/users/src/view/styles/node_modules/

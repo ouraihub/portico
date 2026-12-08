@@ -1,0 +1,11 @@
+{
+  "name": "portico-users-styles",
+  "private": true,
+  "scripts": {
+    "build": "tailwindcss -i users.tailwind.css -o users.css --minify"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.3.5",
+    "tailwindcss": "4.3.5"
+  }
+}
