@@ -50,16 +50,37 @@ pub fn findByEmail(self: *MemoryUserDao, email: []const u8) ?User {
     return self.rows.items[i];
 }
 
-pub fn page(self: *MemoryUserDao, query: core.PageQuery, out: []User) core.PageResult(User) {
+/// 复制当前页及其字符串，释放 DAO 锁后仍可安全读取。
+/// 调用方持有 `out`，字符串与 `arena` 同寿命。
+pub fn page(
+    self: *MemoryUserDao,
+    query: core.PageQuery,
+    out: []User,
+    arena: std.mem.Allocator,
+) std.mem.Allocator.Error!core.PageResult(User) {
     self.lock();
     defer self.unlock();
     const q = query.normalized();
-    const offset = q.offset();
     const total = self.rows.items.len;
-    if (offset >= total) return .{ .records = out[0..0], .total = total, .page = q.page, .page_size = q.page_size };
+    if (total == 0 or q.page - 1 > (total - 1) / q.page_size) {
+        return .{ .records = out[0..0], .total = total, .page = q.page, .page_size = q.page_size };
+    }
+    const offset = q.offset();
     const src = self.rows.items[offset..];
     const n = @min(@min(src.len, out.len), q.page_size);
-    @memcpy(out[0..n], src[0..n]);
+    const records = src[0..n];
+    var bytes: usize = 0;
+    for (records) |u| bytes += u.name.len + u.email.len;
+    var strings = try arena.alloc(u8, bytes);
+    for (records, out[0..n]) |u, *row| {
+        const name = strings[0..u.name.len];
+        @memcpy(name, u.name);
+        strings = strings[u.name.len..];
+        const email = strings[0..u.email.len];
+        @memcpy(email, u.email);
+        strings = strings[u.email.len..];
+        row.* = .{ .id = u.id, .name = name, .email = email, .password_hash = u.password_hash };
+    }
     return .{ .records = out[0..n], .total = total, .page = q.page, .page_size = q.page_size };
 }
 

@@ -116,6 +116,81 @@ test "malformed body: 400 bad json, 415 wrong content type, 413 over limit" {
     }
 }
 
+test "users page renders request-time data and follows the same pagination as JSON" {
+    var t: Fixture = undefined;
+    try setup(&t, .{});
+    defer t.deinit();
+
+    var empty = try t.client.get("/users");
+    defer empty.deinit();
+    try expectStatus(empty, 200);
+    try testing.expectEqualStrings("text/html; charset=utf-8", empty.header("content-type").?);
+    try testing.expect(std.mem.indexOf(u8, empty.body, "暂无用户") != null);
+
+    for ([_][]const u8{ ann, bob }) |data| {
+        var created = try t.client.post("/api/users", data);
+        defer created.deinit();
+        try expectStatus(created, 201);
+    }
+
+    var first = try t.client.get("/users?page=1&page_size=1");
+    defer first.deinit();
+    try expectStatus(first, 200);
+    try testing.expect(std.mem.indexOf(u8, first.body, "<td>ann@example.com</td>") != null);
+    try testing.expect(std.mem.indexOf(u8, first.body, "bob@example.com") == null);
+    const next = "href=\"/users?page=2&amp;page_size=1\">下一页";
+    try testing.expect(std.mem.indexOf(u8, first.body, next) != null);
+
+    var second = try t.client.get("/users?page=2&page_size=1");
+    defer second.deinit();
+    try expectStatus(second, 200);
+    try testing.expect(std.mem.indexOf(u8, second.body, "<td>bob@example.com</td>") != null);
+    try testing.expect(std.mem.indexOf(u8, second.body, "ann@example.com") == null);
+    const previous = "href=\"/users?page=1&amp;page_size=1\">上一页";
+    try testing.expect(std.mem.indexOf(u8, second.body, previous) != null);
+    try testing.expect(std.mem.indexOf(u8, second.body, "下一页") == null);
+
+    var beyond = try t.client.get("/users?page=4294967295&page_size=1");
+    defer beyond.deinit();
+    try expectStatus(beyond, 200);
+    try testing.expect(std.mem.indexOf(u8, beyond.body, "此页没有用户") != null);
+    const first_link = "href=\"/users?page=1&amp;page_size=1\">返回第一页";
+    try testing.expect(std.mem.indexOf(u8, beyond.body, first_link) != null);
+}
+
+test "users page escapes reserved HTML characters and omits credentials" {
+    var t: Fixture = undefined;
+    try setup(&t, .{});
+    defer t.deinit();
+
+    const input =
+        \\{"name":"<b>张三</b> & \"'","email":"a&b@example.com","password":"demo-secret"}
+    ;
+    var created = try t.client.post("/api/users", input);
+    defer created.deinit();
+    try expectStatus(created, 201);
+
+    var page = try t.client.get("/users");
+    defer page.deinit();
+    try expectStatus(page, 200);
+    const escaped = "<td>&lt;b&gt;张三&lt;/b&gt; &amp; &quot;&#39;</td><td>a&amp;b@example.com</td>";
+    try testing.expect(std.mem.indexOf(u8, page.body, escaped) != null);
+    try testing.expect(std.mem.indexOf(u8, page.body, "<b>张三</b>") == null);
+    try testing.expect(std.mem.indexOf(u8, page.body, "demo-secret") == null);
+    try testing.expect(std.mem.indexOf(u8, page.body, "password") == null);
+}
+
+test "users page rejects malformed page numbers with the standard HTTP error" {
+    var t: Fixture = undefined;
+    try setup(&t, .{});
+    defer t.deinit();
+
+    var invalid = try t.client.get("/users?page=abc");
+    defer invalid.deinit();
+    try expectStatus(invalid, 400);
+    try expectCode(invalid, 4400);
+}
+
 test "GET by id, list, DELETE lifecycle" {
     var t: Fixture = undefined;
     try setup(&t, .{});

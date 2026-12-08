@@ -1,6 +1,7 @@
 //! Web 层：路由、参数绑定、DTO/VO 转换。不写业务规则，不映射业务错误。
 const portico = @import("portico");
 const domain = @import("domain");
+const user_list = @import("user_list.zig");
 
 pub fn UserController(comptime Service: type) type {
     return struct {
@@ -31,10 +32,7 @@ pub fn UserController(comptime Service: type) type {
             q: portico.Query(domain.UserPageQuery),
             arena: portico.RequestArena,
         ) !portico.json(domain.UserPageVo) {
-            const query = q.value.normalized();
-            const rows = try arena.allocator.alloc(domain.User, query.page_size);
-            const result = svc.page(query, rows);
-            return .{ .value = result.map(domain.UserVo, arena.allocator, domain.UserVo.from) catch return error.OutOfMemory };
+            return .{ .value = try user_list.load(svc, q.value, arena.allocator) };
         }
 
         fn deleteById(svc: *Service, id: portico.Path(domain.UserId)) !portico.NoContent {

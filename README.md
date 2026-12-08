@@ -40,7 +40,9 @@ zig build run-users
 ```
 
 It reads `examples/users/resources/application.zon` and listens on port 8081.
-Create a user from another terminal:
+Open [the users page](http://127.0.0.1:8081/users) for a server-rendered list.
+No JavaScript is needed to view the list or follow its pagination links. The
+list starts empty; create users from another terminal, then reload the page:
 
 ```sh
 # macOS, Linux, and Git Bash
@@ -65,6 +67,11 @@ Invoke-RestMethod -Uri 'http://127.0.0.1:8081/api/users?page=1&page_size=20'
 The password is accepted for registration but is not included in a user
 response. The example uses memory storage, so data disappears when the process
 stops.
+
+To try pagination with two or more users, open
+[page one with one user per page](http://127.0.0.1:8081/users?page=1&page_size=1).
+Registration and deletion remain JSON API operations in this example.
+Run `zig build test-users` to test the example on its own.
 
 Configuration can be overridden without editing the ZON file:
 

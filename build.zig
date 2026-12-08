@@ -341,12 +341,20 @@ fn addUsersExample(
     app_config.addImport("portico", portico);
 
     const controller = b.createModule(.{
-        .root_source_file = b.path(root ++ "src/controller/user_controller.zig"),
+        .root_source_file = b.path(root ++ "src/controller/controller.zig"),
         .target = target,
         .optimize = optimize,
     });
     controller.addImport("portico", portico);
     controller.addImport("domain", domain);
+
+    const view = b.createModule(.{
+        .root_source_file = b.path(root ++ "src/view/users_page.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    view.addImport("domain", domain);
+    controller.addImport("users_view", view);
 
     const application = b.createModule(.{
         .root_source_file = b.path(root ++ "application.zig"),
@@ -356,7 +364,7 @@ fn addUsersExample(
     application.addImport("portico", portico);
     application.addImport("app_config", app_config);
     application.addImport("user_service", service);
-    application.addImport("user_controller", controller);
+    application.addImport("controller", controller);
     application.addImport("memory_user_dao", dao_impl);
 
     const exe = b.addExecutable(.{
@@ -376,6 +384,9 @@ fn addUsersExample(
     run.addPassthruArgs();
     b.step("run-users", "Run the users example").dependOn(&run.step);
 
+    const users_test_step = b.step("test-users", "Run the users example tests");
+    test_step.dependOn(users_test_step);
+
     const dao_test = b.createModule(.{
         .root_source_file = b.path(root ++ "tests/dao/memory_user_dao_test.zig"),
         .target = target,
@@ -385,7 +396,7 @@ fn addUsersExample(
     dao_test.addImport("domain", domain);
     dao_test.addImport("user_dao", dao_api);
     dao_test.addImport("memory_user_dao", dao_impl);
-    _ = addTestRun(b, test_step, "test-users-dao", dao_test);
+    _ = addTestRun(b, users_test_step, "test-users-dao", dao_test);
 
     const service_test = b.createModule(.{
         .root_source_file = b.path(root ++ "tests/service/user_service_test.zig"),
@@ -396,7 +407,7 @@ fn addUsersExample(
     service_test.addImport("domain", domain);
     service_test.addImport("user_dao", dao_api);
     service_test.addImport("user_service", service);
-    _ = addTestRun(b, test_step, "test-users-service", service_test);
+    _ = addTestRun(b, users_test_step, "test-users-service", service_test);
 
     const controller_test = b.createModule(.{
         .root_source_file = b.path(root ++ "tests/controller/user_controller_test.zig"),
@@ -405,7 +416,7 @@ fn addUsersExample(
     });
     controller_test.addImport("portico", portico);
     controller_test.addImport("users_application", application);
-    _ = addTestRun(b, test_step, "test-users-controller", controller_test);
+    _ = addTestRun(b, users_test_step, "test-users-controller", controller_test);
 
     const config_test = b.createModule(.{
         .root_source_file = b.path(root ++ "tests/config/application_config_test.zig"),
@@ -414,7 +425,7 @@ fn addUsersExample(
     });
     config_test.addImport("portico", portico);
     config_test.addImport("users_application", application);
-    const config_run = addTestRun(b, test_step, "test-users-config", config_test);
+    const config_run = addTestRun(b, users_test_step, "test-users-config", config_test);
     config_run.setCwd(b.path(root));
 }
 

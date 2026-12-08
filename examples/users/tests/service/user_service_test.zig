@@ -32,12 +32,19 @@ const FakeDao = struct {
         for (self.slots) |slot| if (slot) |u| if (std.mem.eql(u8, u.email, email)) return u;
         return null;
     }
-    pub fn page(self: *FakeDao, q: core.PageQuery, out: []domain.User) core.PageResult(domain.User) {
+    pub fn page(
+        self: *FakeDao,
+        q: core.PageQuery,
+        out: []domain.User,
+        arena: std.mem.Allocator,
+    ) std.mem.Allocator.Error!core.PageResult(domain.User) {
         var n: usize = 0;
         var seen: usize = 0;
         for (self.slots) |slot| if (slot) |u| {
             if (seen >= q.offset() and n < out.len and n < q.page_size) {
                 out[n] = u;
+                out[n].name = try arena.dupe(u8, u.name);
+                out[n].email = try arena.dupe(u8, u.email);
                 n += 1;
             }
             seen += 1;
@@ -103,13 +110,15 @@ test "page returns PageResult with metadata" {
     _ = try svc.register(create("b", "b@x.co", "password1"), &v);
     _ = try svc.register(create("c", "c@x.co", "password1"), &v);
 
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
     var buf: [8]domain.User = undefined;
-    const first = svc.page(.{ .page = 1, .page_size = 2 }, &buf);
+    const first = try svc.page(.{ .page = 1, .page_size = 2 }, &buf, arena.allocator());
     try testing.expectEqual(@as(usize, 2), first.records.len);
     try testing.expectEqual(@as(usize, 3), first.total);
     try testing.expect(first.hasNext());
 
-    const second = svc.page(.{ .page = 2, .page_size = 2 }, &buf);
+    const second = try svc.page(.{ .page = 2, .page_size = 2 }, &buf, arena.allocator());
     try testing.expectEqual(@as(usize, 1), second.records.len);
     try testing.expectEqualStrings("c", second.records[0].name);
     try testing.expect(second.hasPrevious());

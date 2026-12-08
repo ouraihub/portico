@@ -35,22 +35,37 @@ test "page returns PageResult and honours the cap" {
     _ = try dao.insert(rec("b", "b@x.io"));
     _ = try dao.insert(rec("c", "c@x.io"));
 
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
     var out: [8]domain.User = undefined;
-    const p1 = dao.page(.{ .page = 1, .page_size = 2 }, &out);
+    const p1 = try dao.page(.{ .page = 1, .page_size = 2 }, &out, arena.allocator());
     try testing.expectEqual(@as(usize, 3), p1.total);
     try testing.expectEqual(@as(usize, 2), p1.records.len);
     try testing.expectEqual(@as(usize, 2), p1.totalPages());
 
-    const p2 = dao.page(.{ .page = 2, .page_size = 2 }, &out);
+    const p2 = try dao.page(.{ .page = 2, .page_size = 2 }, &out, arena.allocator());
     try testing.expectEqual(@as(usize, 1), p2.records.len);
     try testing.expectEqualStrings("c", p2.records[0].name);
 
     // 超大页大小被夹紧到上限
-    const capped = dao.page(.{ .page = 1, .page_size = 1_000_000 }, &out);
+    const capped = try dao.page(.{ .page = 1, .page_size = 1_000_000 }, &out, arena.allocator());
     try testing.expectEqual(core.PageQuery.max_page_size, capped.page_size);
 
-    const beyond = dao.page(.{ .page = 9 }, &out);
+    const beyond = try dao.page(.{ .page = 4_294_967_295 }, &out, arena.allocator());
     try testing.expectEqual(@as(usize, 0), beyond.records.len);
+}
+
+test "page snapshot remains readable after the record is deleted" {
+    var dao = MemoryUserDao.init(testing.allocator);
+    defer dao.deinit();
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const user = try dao.insert(rec("ann", "ann@example.com"));
+    var out: [1]domain.User = undefined;
+    const snapshot = try dao.page(.{}, &out, arena.allocator());
+    try testing.expect(dao.deleteById(user.id));
+    try testing.expectEqualStrings("ann", snapshot.records[0].name);
+    try testing.expectEqualStrings("ann@example.com", snapshot.records[0].email);
 }
 
 test "deleteById frees and reports missing" {

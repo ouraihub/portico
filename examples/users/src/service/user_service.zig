@@ -1,4 +1,5 @@
 //! Service 层：业务编排。只依赖 domain、dao contract、core，不依赖 portico。
+const std = @import("std");
 const domain = @import("domain");
 const core = @import("core");
 const user_error = @import("user_error");
@@ -37,8 +38,14 @@ pub fn UserService(comptime Dao: type) type {
             return self.dao.findById(id) orelse error.UserNotFound;
         }
 
-        pub fn page(self: *Self, q: core.PageQuery, out: []domain.User) core.PageResult(domain.User) {
-            return self.dao.page(q, out);
+        /// 返回独立的分页快照；字符串分配在调用方的 arena 中。
+        pub fn page(
+            self: *Self,
+            q: core.PageQuery,
+            out: []domain.User,
+            arena: std.mem.Allocator,
+        ) std.mem.Allocator.Error!core.PageResult(domain.User) {
+            return self.dao.page(q, out, arena);
         }
 
         pub fn deleteById(self: *Self, id: domain.UserId) user_error.ServiceError!void {
