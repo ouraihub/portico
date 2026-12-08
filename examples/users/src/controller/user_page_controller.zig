@@ -54,6 +54,8 @@ pub fn UserPageController(comptime Service: type) type {
             portico.get("/users/assets/users.css", Asset("text/css; charset=utf-8", view.assets.stylesheet).serve),
             portico.get("/users/assets/tokens.css", Asset("text/css; charset=utf-8", view.assets.tokens).serve),
             portico.get("/users/assets/theme.js", Asset("text/javascript; charset=utf-8", view.assets.theme_script).serve),
+            portico.get("/users/assets/delete-dialog.js", Asset("text/javascript; charset=utf-8", view.assets.delete_dialog).serve),
+            portico.get("/users/assets/delete-dialog-licenses.txt", Asset("text/plain; charset=utf-8", view.assets.delete_dialog_licenses).serve),
             portico.post("/users", register),
             portico.get("/users/{id}/delete", confirmDelete),
             portico.post("/users/{id}/delete", delete),

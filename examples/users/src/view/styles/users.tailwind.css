@@ -1,11 +1,15 @@
 @import "tailwindcss" source(none);
+@import "tw-animate-css";
 @source "../*.zig";
+@source "./dialog";
+@custom-variant dark (&:where([data-theme="dark"] *));
 
 @theme inline {
   --color-canvas: var(--canvas);
   --color-card: var(--card);
   --color-ink: var(--ink);
-  --color-muted: var(--muted);
+  --color-muted: var(--canvas);
+  --color-muted-foreground: var(--muted);
   --color-line: var(--line);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
@@ -16,6 +20,20 @@
   --color-danger-foreground: var(--danger-foreground);
   --color-danger-subtle: var(--danger-subtle);
   --color-focus: var(--focus);
+  --color-background: var(--canvas);
+  --color-foreground: var(--ink);
+  --color-popover: var(--card);
+  --color-popover-foreground: var(--ink);
+  --color-border: var(--line);
+  --color-input: var(--line);
+  --color-ring: var(--focus);
+  --color-destructive: var(--danger);
+  --color-accent-foreground: var(--ink);
+  --color-secondary: var(--accent);
+  --color-secondary-foreground: var(--ink);
+  --color-scrim: var(--scrim);
+  --radius-md: var(--shape-control);
+  --radius-xl: var(--shape-card);
   --radius-control: var(--shape-control);
   --radius-panel: var(--shape-panel);
   --radius-card: var(--shape-card);
@@ -27,7 +45,7 @@
   .card-header { @apply flex flex-col gap-1.5 px-5 pt-5 pb-4; }
   .list-header { @apply flex-row flex-wrap items-center justify-between gap-3; }
   .card-title { @apply text-lg font-semibold tracking-tight; }
-  .card-copy { @apply text-sm leading-relaxed text-muted; }
+  .card-copy { @apply text-sm leading-relaxed text-muted-foreground; }
   .eyebrow { @apply text-xs font-semibold uppercase tracking-[.18em] text-primary; }
   .badge { @apply inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1.5 text-xs font-medium text-primary; }
   .button {
@@ -42,15 +60,15 @@
   .button-ghost { @apply text-danger hover:bg-danger-subtle; }
   .button-danger { @apply bg-danger text-danger-foreground hover:bg-danger-hover; }
   .control { @apply h-10 w-full min-w-0 rounded-control border border-line bg-card px-3 text-sm shadow-xs; }
-  .control::placeholder { @apply text-muted; }
+  .control::placeholder { @apply text-muted-foreground; }
   .control[aria-invalid="true"] { @apply border-danger; }
   .records { @apply w-full table-fixed text-left text-sm; }
   .records th, .records td { @apply px-2.5 py-3 sm:px-4; overflow-wrap: anywhere; }
-  .records th { @apply bg-canvas text-xs font-medium text-muted; }
+  .records th { @apply bg-canvas text-xs font-medium text-muted-foreground; }
   .records th:first-child { @apply w-11 sm:w-16; }
   .records th:nth-child(2) { @apply w-[24%] sm:w-[26%]; }
   .records th:last-child { @apply w-[4.5rem] text-right sm:w-24; }
-  .records td:first-child { @apply font-mono text-xs text-muted; }
+  .records td:first-child { @apply font-mono text-xs text-muted-foreground; }
   .records td:nth-child(2) { @apply font-medium; }
   .records td:last-child { @apply text-right; }
   .records td:last-child .button { @apply px-2 sm:px-3.5; }

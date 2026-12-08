@@ -15,6 +15,7 @@
   --danger-foreground: #fff;
   --danger-subtle: #fdf1f1;
   --focus: #397560;
+  --scrim: rgb(10 24 18 / 45%);
   --shape-control: .5rem;
   --shape-panel: .75rem;
   --shape-card: 1rem;
@@ -47,4 +48,5 @@
   --danger-foreground: #360e13;
   --danger-subtle: #45252a;
   --focus: #9cd9be;
+  --scrim: rgb(0 0 0 / 65%);
 }

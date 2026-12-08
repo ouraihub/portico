@@ -9,6 +9,9 @@ pub const assets = struct {
     pub const stylesheet = @embedFile("styles/users.css");
     pub const tokens = @embedFile("styles/tokens.css");
     pub const theme_script = @embedFile("styles/theme.js");
+    pub const delete_dialog = @embedFile("styles/generated/delete-dialog.js");
+    pub const delete_dialog_licenses = @embedFile("styles/dialog/ui/LICENSE") ++
+        "\n" ++ @embedFile("styles/generated/licenses.md");
 };
 pub const RegistrationForm = registration.Form;
 pub const Confirmation = deletion.Confirmation;
@@ -27,7 +30,7 @@ pub fn render(w: anytype, props: List) !void {
         \\<div class="mb-7 flex flex-col gap-2 sm:mb-9">
         \\  <p class="eyebrow">Portico / 管理控制台</p>
         \\  <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">用户管理</h1>
-        \\  <p class="text-sm leading-relaxed text-muted">查看用户、注册新账号或移除不再使用的账号。</p>
+        \\  <p class="text-sm leading-relaxed text-muted-foreground">查看用户、注册新账号或移除不再使用的账号。</p>
         \\</div>
     );
     if (props.notice) |notice| try w.append(switch (notice) {
@@ -63,6 +66,10 @@ pub fn render(w: anytype, props: List) !void {
     try w.append("</section>");
     try registration.render(w, props.form);
     try w.append("</div>");
+    if (page.records.len != 0) try w.append(
+        \\<div id="delete-dialog"></div>
+        \\<script type="module" src="/users/assets/delete-dialog.js"></script>
+    );
     try html.end(w);
 }
 
@@ -73,9 +80,11 @@ fn renderRow(w: anytype, user: domain.UserVo, page: domain.UserPageVo) !void {
     try html.escape(w, user.email);
     try html.numbers(
         w,
-        "</td><td><a class=\"button button-ghost\" id=\"delete-{d}\" href=\"/users/{d}/delete?page={d}&amp;page_size={d}\" aria-label=\"删除 ",
+        "</td><td><a class=\"button button-ghost\" id=\"delete-{d}\" href=\"/users/{d}/delete?page={d}&amp;page_size={d}\" data-delete-name=\"",
         .{ user.id, user.id, page.page, page.page_size },
     );
+    try html.escape(w, user.name);
+    try w.append("\" aria-label=\"删除 ");
     try html.escape(w, user.name);
     try w.append("\">删除</a></td></tr>\n");
 }

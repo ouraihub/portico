@@ -2,10 +2,19 @@
   "name": "portico-users-styles",
   "private": true,
   "scripts": {
-    "build": "tailwindcss -i users.tailwind.css -o users.css --minify"
+    "build": "tailwindcss -i users.tailwind.css -o users.css --minify && vite build"
   },
   "devDependencies": {
+    "@internationalized/date": "3.12.0",
+    "@sveltejs/vite-plugin-svelte": "7.3.3",
     "@tailwindcss/cli": "4.3.5",
-    "tailwindcss": "4.3.5"
+    "bits-ui": "2.20.0",
+    "clsx": "2.1.1",
+    "svelte": "5.60.2",
+    "tailwind-merge": "3.7.3",
+    "tailwind-variants": "3.3.0",
+    "tailwindcss": "4.3.5",
+    "tw-animate-css": "1.4.0",
+    "vite": "8.4.1"
   }
 }
