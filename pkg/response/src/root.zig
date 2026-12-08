@@ -3,6 +3,10 @@
 pub const errors = @import("errors.zig");
 pub const problem = @import("problem.zig");
 pub const writer = @import("writer.zig");
+pub const html = @import("html.zig");
+pub const SeeOther = @import("see_other.zig").SeeOther;
+pub const Embedded = @import("embedded.zig").Embedded;
+pub const EmbeddedWithCache = @import("embedded.zig").EmbeddedWithCache;
 
 pub const Status = errors.Status;
 pub const Error = errors.Error;

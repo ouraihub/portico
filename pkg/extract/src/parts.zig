@@ -25,6 +25,24 @@ pub const Parts = struct {
         return self.body_fn(self.body_ctx orelse @ptrCast(@constCast(self)), self.allocator);
     }
 
+    pub fn requireMediaType(self: *const Parts, media_type: []const u8) Error!void {
+        const ct = self.header("content-type") orelse return error.UnsupportedMediaType;
+        const semi = std.mem.indexOfScalar(u8, ct, ';') orelse ct.len;
+        const media = std.mem.trim(u8, ct[0..semi], " ");
+        if (!std.ascii.eqlIgnoreCase(media, media_type)) return error.UnsupportedMediaType;
+    }
+
+    pub fn readBodyBounded(self: *const Parts) Error![]const u8 {
+        if (self.header("content-length")) |cl| {
+            const n = std.fmt.parseInt(usize, std.mem.trim(u8, cl, " "), 10) catch
+                return error.BadRequest;
+            if (n > self.body_limit) return error.PayloadTooLarge;
+        }
+        const bytes = try self.body();
+        if (bytes.len > self.body_limit) return error.PayloadTooLarge;
+        return bytes;
+    }
+
     fn noHeader(_: *anyopaque, _: []const u8) ?[]const u8 {
         return null;
     }

@@ -7,6 +7,26 @@ error-catalog checks are resolved at compile time where possible.
 The public application API is the `portico` module. The framework currently
 builds against Zig **0.17.1**.
 
+## Use Portico in another Zig project
+
+Add `.portico = .{ .path = "../portico" }` to your `build.zig.zon`
+dependencies (adjust the path). In your `build.zig`, use
+`b.dependency("portico", .{ .target = target, .optimize = optimize })` and
+`root_module.addImport("portico", dependency.module("portico"))`. The local
+package is usable with only `build.zig`, `build.zig.zon`, `src/` and `pkg/`.
+No Node.js, package manager, example files or frontend assets are required.
+
+For web pages, use `portico.Html(status)` for rendered HTML,
+`portico.html.escape(writer, value)` for text and ordinary quoted attributes,
+`portico.Form(T)` for URL-encoded string fields and `portico.SeeOther.init(path)`
+for an empty same-origin 303. Register static bytes explicitly with
+`portico.Embedded(mime, bytes).serve`; `EmbeddedWithCache` accepts a custom
+cache policy. Do not use the HTML escaper for URLs, scripts, or CSS.
+
+The [SSR + Svelte starter](templates/ssr-svelte/README.md) is optional.
+Only asset regeneration uses Node.js and pnpm. Use `zig build test-web` for
+the HTTP contracts and `zig build test-consumers` for isolated consumers.
+
 ## Three-minute quickstart
 
 From the repository root:
@@ -81,8 +101,9 @@ forms still work.
 
 Theme values live in `examples/users/src/view/styles/tokens.css`, separate
 from the Tailwind component styles. After changing only tokens, rebuild with
-Zig. After changing Tailwind classes or components, run `npm ci` and
-`npm run build` in that directory, then rebuild with Zig. The Vega Table,
+Zig. After changing Tailwind classes or components, run
+`pnpm install --frozen-lockfile`, `pnpm check`, and `pnpm build` in that
+directory, then rebuild with Zig. The Vega Table,
 registration fields and AlertDialog share `tokens.css`. The list and form
 work without scripts; Delete then opens the confirmation page. Running the
 server does not require Node.js or a CDN.

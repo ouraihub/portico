@@ -1,0 +1,29 @@
+/* Edit theme values here; only the Zig executable needs rebuilding. */
+:root {
+  color-scheme: light;
+  --canvas: #f5f5fb;
+  --surface: #fff;
+  --ink: #202039;
+  --subtle: #54546e;
+  --line: #767689;
+  --soft: #e9e9f3;
+  --primary: #4331a0;
+  --on-primary: #fff;
+  --focus: #504cd0;
+  --danger: #a62638;
+  --control-radius: .5rem;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #171721;
+  --surface: #212132;
+  --ink: #f1effd;
+  --subtle: #c1bfd5;
+  --line: #81819b;
+  --soft: #303047;
+  --primary: #c3b8ff;
+  --on-primary: #221654;
+  --focus: #c3b8ff;
+  --danger: #ffb0bb;
+}

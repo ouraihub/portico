@@ -1,4 +1,4 @@
-//! HTML 页面骨架与转义；纯字符串写入，不接触请求和数据库。
+//! HTML 页面骨架；纯字符串写入，不接触请求和数据库。
 
 pub fn begin(w: anytype, comptime title: []const u8) !void {
     try w.append(
@@ -42,23 +42,4 @@ pub fn end(w: anytype) !void {
 /// 格式串来自源码，参数为数字；不用于用户输入字符串。
 pub fn numbers(w: anytype, comptime fmt: []const u8, args: anytype) !void {
     try w.body.print(w.allocator, fmt, args);
-}
-
-/// 用于 HTML 文本节点与双引号包裹的普通属性，不用于 URL 或脚本。
-pub fn escape(w: anytype, text: []const u8) !void {
-    var start: usize = 0;
-    for (text, 0..) |byte, i| {
-        const entity = switch (byte) {
-            '&' => "&amp;",
-            '<' => "&lt;",
-            '>' => "&gt;",
-            '"' => "&quot;",
-            '\'' => "&#39;",
-            else => continue,
-        };
-        try w.append(text[start..i]);
-        try w.append(entity);
-        start = i + 1;
-    }
-    try w.append(text[start..]);
 }

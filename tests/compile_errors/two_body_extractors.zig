@@ -4,7 +4,7 @@ const app = @import("app");
 const portico_types = @import("extract");
 
 const T = struct { name: []const u8 };
-fn handler(a: portico_types.Json(T), b: portico_types.Json(T)) void {
+fn handler(a: portico_types.Json(T), b: portico_types.Form(T)) void {
     _ = a;
     _ = b;
 }

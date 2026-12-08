@@ -1,5 +1,6 @@
 //! 确认与过期记录提示。GET 只渲染；只有明确提交表单才执行删除。
 const domain = @import("domain");
+const portico = @import("portico");
 const html = @import("html.zig");
 
 pub const Confirmation = struct {
@@ -20,9 +21,9 @@ pub fn render(w: anytype, props: Confirmation) !void {
     );
     if (props.user) |user| {
         try w.append("<h1 class=\"text-xl font-semibold tracking-tight\">确认删除用户</h1><p class=\"card-copy mt-2\">将永久删除 <strong>");
-        try html.escape(w, user.name);
+        try portico.html.escape(w, user.name);
         try w.append("</strong>（");
-        try html.escape(w, user.email);
+        try portico.html.escape(w, user.email);
         try html.numbers(
             w,
             "<form method=\"post\" action=\"/users/{d}/delete?page={d}&amp;page_size={d}\" class=\"mt-6 flex flex-wrap justify-end gap-2\">",

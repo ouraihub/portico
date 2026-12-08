@@ -11,51 +11,36 @@ const PageResponse = struct {
     content: union(enum) {
         list: view.List,
         confirmation: view.Confirmation,
-        redirect: []const u8,
+        redirect: portico.SeeOther,
     },
 
     pub fn write(self: @This(), writer: anytype) !void {
         writer.status = self.status;
         writer.cache_control = "no-store";
         switch (self.content) {
-            .redirect => |url| writer.location = url,
+            .redirect => |redirect| try redirect.write(writer),
             .list => |props| {
-                writer.content_type = "text/html; charset=utf-8";
+                writer.content_type = portico.Html(.ok).content_type;
                 try view.render(writer, props);
             },
             .confirmation => |props| {
-                writer.content_type = "text/html; charset=utf-8";
+                writer.content_type = portico.Html(.ok).content_type;
                 try view.renderConfirmation(writer, props);
             },
         }
     }
 };
 
-fn Asset(comptime mime: []const u8, comptime bytes: []const u8) type {
-    return struct {
-        pub const content_type = mime;
-
-        pub fn serve() @This() {
-            return .{};
-        }
-
-        pub fn write(_: @This(), writer: anytype) !void {
-            writer.cache_control = "no-cache";
-            try writer.append(bytes);
-        }
-    };
-}
-
 /// 用户页面读写与 JSON API 共用 Service，不经 HTTP 回调 API。
 pub fn UserPageController(comptime Service: type) type {
     return struct {
         pub const routes = .{
             portico.get("/users", show),
-            portico.get("/users/assets/users.css", Asset("text/css; charset=utf-8", view.assets.stylesheet).serve),
-            portico.get("/users/assets/tokens.css", Asset("text/css; charset=utf-8", view.assets.tokens).serve),
-            portico.get("/users/assets/theme.js", Asset("text/javascript; charset=utf-8", view.assets.theme_script).serve),
-            portico.get("/users/assets/users-components.js", Asset("text/javascript; charset=utf-8", view.assets.components).serve),
-            portico.get("/users/assets/users-component-licenses.txt", Asset("text/plain; charset=utf-8", view.assets.component_licenses).serve),
+            portico.get("/users/assets/users.css", portico.Embedded("text/css; charset=utf-8", view.assets.stylesheet).serve),
+            portico.get("/users/assets/tokens.css", portico.Embedded("text/css; charset=utf-8", view.assets.tokens).serve),
+            portico.get("/users/assets/theme.js", portico.Embedded("text/javascript; charset=utf-8", view.assets.theme_script).serve),
+            portico.get("/users/assets/users-components.js", portico.Embedded("text/javascript; charset=utf-8", view.assets.components).serve),
+            portico.get("/users/assets/users-component-licenses.txt", portico.Embedded("text/plain; charset=utf-8", view.assets.component_licenses).serve),
             portico.post("/users", register),
             portico.get("/users/{id}/delete", confirmDelete),
             portico.post("/users/{id}/delete", delete),
@@ -80,7 +65,13 @@ pub fn UserPageController(comptime Service: type) type {
             arena: portico.RequestArena,
             body: form.Register,
         ) !PageResponse {
-            const dto = body.value;
+            var redirect = try portico.SeeOther.init("/users?result=registered");
+            redirect.cache_control = "no-store";
+            const dto: domain.UserCreateDto = .{
+                .name = body.value.name,
+                .email = body.value.email,
+                .password = body.value.password,
+            };
             _ = svc.register(dto, validation.errors) catch |err| switch (err) {
                 error.ValidationFailed, error.DuplicateEmail => {
                     const entry = Service.error_catalog.lookup(err).?;
@@ -98,7 +89,7 @@ pub fn UserPageController(comptime Service: type) type {
                 },
                 else => return err,
             };
-            return .{ .status = .see_other, .content = .{ .redirect = "/users?result=registered" } };
+            return .{ .status = .see_other, .content = .{ .redirect = redirect } };
         }
 
         fn confirmDelete(
@@ -127,11 +118,13 @@ pub fn UserPageController(comptime Service: type) type {
                 "/users?page={d}&page_size={d}&result=deleted",
                 .{ page.page, page.page_size },
             );
+            var redirect = try portico.SeeOther.init(location);
+            redirect.cache_control = "no-store";
             svc.deleteById(id.value) catch |err| switch (err) {
                 error.UserNotFound => return confirmation(id.value, page, null),
                 else => return err,
             };
-            return .{ .status = .see_other, .content = .{ .redirect = location } };
+            return .{ .status = .see_other, .content = .{ .redirect = redirect } };
         }
 
         fn confirmation(id: domain.UserId, query: domain.UserPageQuery, user: ?domain.UserVo) PageResponse {

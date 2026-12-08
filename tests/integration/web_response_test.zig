@@ -1,0 +1,113 @@
+const std = @import("std");
+const portico = @import("portico");
+const testing = std.testing;
+const form_headers: []const [2][]const u8 = &.{.{ "content-type", "application/x-www-form-urlencoded" }};
+const chunk_headers: []const [2][]const u8 = &.{ form_headers[0], .{ "transfer-encoding", "chunked" } };
+
+const Controller = struct {
+    pub const routes = .{
+        portico.get("/preview", preview),
+        portico.get("/empty", empty),
+        portico.post("/choose", choose),
+        portico.post("/check-redirect", redirect),
+        portico.get("/theme.css", portico.Embedded("text/css", "body{}\n").serve),
+        portico.get("/app.js", portico.Embedded("text/javascript", "export {};\n").serve),
+        portico.get("/bytes", portico.EmbeddedWithCache("application/octet-stream", "a\x00b", "private").serve),
+    };
+
+    fn preview() portico.Html(.ok) {
+        return .{ .value = "<p>目录 &amp; 内容</p>" };
+    }
+    fn empty() portico.Html(.conflict) {
+        return .{ .value = "" };
+    }
+    fn choose(form: portico.Form(struct { choice: []const u8 })) !portico.SeeOther {
+        if (!std.mem.eql(u8, form.value.choice, "a")) return error.BadRequest;
+        return portico.SeeOther.init("/preview?a=1#top");
+    }
+    fn redirect(form: portico.Form(struct { target: []const u8 })) !portico.SeeOther {
+        return portico.SeeOther.init(form.value.target);
+    }
+};
+const spec: portico.Spec = .{ .middleware = &.{portico.mw.TraceId} };
+const App = portico.App(spec, portico.collectRoutes(spec, &.{Controller}));
+
+fn expectReply(res: portico.testing.Response, status: u16, content_type: []const u8, body: []const u8) !void {
+    try testing.expectEqual(status, res.status);
+    try testing.expectEqualStrings(content_type, res.header("content-type") orelse "");
+    try testing.expectEqualStrings(body, res.body);
+}
+
+test "public HTML and registered resources keep their media types and bytes" {
+    var app: portico.testing.TestApp(App) = undefined;
+    try app.init(testing.allocator, .{}, .{});
+    defer app.deinit();
+    const Case = struct { path: []const u8, status: u16 = 200, mime: []const u8, body: []const u8, cache: ?[]const u8 = null };
+    for ([_]Case{
+        .{ .path = "/preview", .mime = "text/html; charset=utf-8", .body = "<p>目录 &amp; 内容</p>" },
+        .{ .path = "/empty", .status = 409, .mime = "text/html; charset=utf-8", .body = "" },
+        .{ .path = "/theme.css", .mime = "text/css", .body = "body{}\n", .cache = "no-cache" },
+        .{ .path = "/app.js", .mime = "text/javascript", .body = "export {};\n", .cache = "no-cache" },
+        .{ .path = "/bytes", .mime = "application/octet-stream", .body = "a\x00b", .cache = "private" },
+    }) |case| {
+        var result = try app.client.get(case.path);
+        defer result.deinit();
+        try expectReply(result, case.status, case.mime, case.body);
+        if (case.cache) |cache| try testing.expectEqualStrings(cache, result.header("cache-control").?);
+    }
+    var missing = try app.client.get("/missing.css");
+    defer missing.deinit();
+    try testing.expectEqual(@as(u16, 404), missing.status);
+}
+
+test "post returns an empty 303 with trace and rejects invalid redirect destinations" {
+    var app: portico.testing.TestApp(App) = undefined;
+    try app.init(testing.allocator, .{}, .{});
+    defer app.deinit();
+    var result = try app.client.send(.{ .method = .POST, .path = "/choose", .headers = form_headers, .body = "choice=a" });
+    defer result.deinit();
+    try testing.expectEqual(@as(u16, 303), result.status);
+    try testing.expectEqualStrings("", result.body);
+    try testing.expectEqualStrings("/preview?a=1#top", result.header("location").?);
+    try testing.expectEqual(@as(usize, 32), result.header("x-trace-id").?.len);
+    var next = try app.client.get("/preview?a=1");
+    defer next.deinit();
+    try testing.expectEqual(@as(u16, 200), next.status);
+    for ([_][]const u8{
+        "target=",                   "target=%2F%2Foutside.test", "target=https%3A%2F%2Foutside.test",
+        "target=%2F%5Coutside.test", "target=%2Fok%0D%0A",        "target=%2F%09outside.test",
+        "target=%2F%20outside.test",
+    }) |body| {
+        var invalid = try app.client.send(.{
+            .method = .POST,
+            .path = "/check-redirect",
+            .headers = form_headers,
+            .body = body,
+        });
+        defer invalid.deinit();
+        try testing.expectEqual(@as(u16, 400), invalid.status);
+        try testing.expect(invalid.header("location") == null);
+    }
+}
+
+test "chunked form accounting uses decoded HTTP body length, not declared length" {
+    var app: portico.testing.TestApp(App) = undefined;
+    try app.init(testing.allocator, .{ .body_limit = 9 }, .{});
+    defer app.deinit();
+    const Case = struct { body: []const u8, status: u16 };
+    for ([_]Case{
+        .{ .body = "8\r\nchoice=a\r\n0\r\n\r\n", .status = 303 },
+        .{ .body = "8\r\nchoice=a\r\n1\r\n&\r\n0\r\n\r\n", .status = 303 },
+        .{ .body = "8\r\nchoice=a\r\n2\r\n&&\r\n0\r\n\r\n", .status = 413 },
+    }) |case| {
+        var res = try app.client.send(.{
+            .method = .POST,
+            .path = "/choose",
+            .headers = chunk_headers,
+            .body = case.body,
+            .auto_content_length = false,
+        });
+        defer res.deinit();
+        try testing.expectEqual(case.status, res.status);
+    }
+}

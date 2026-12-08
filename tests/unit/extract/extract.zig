@@ -10,6 +10,7 @@ const Path = extract.Path;
 const find = extract.find;
 const Query = extract.Query;
 const Json = extract.Json;
+const Form = extract.Form;
 const Header = extract.Header;
 const Validation = extract.Validation;
 const RequestArena = extract.RequestArena;
@@ -116,6 +117,7 @@ test "Query first duplicate key wins" {
 const FakeReq = struct {
     headers: []const [2][]const u8,
     body: []const u8,
+    reads: usize = 0,
     fn header(ctx: *anyopaque, name: []const u8) ?[]const u8 {
         const self: *FakeReq = @ptrCast(@alignCast(ctx));
         for (self.headers) |h| if (std.ascii.eqlIgnoreCase(h[0], name)) return h[1];
@@ -123,6 +125,7 @@ const FakeReq = struct {
     }
     fn readBody(ctx: *anyopaque, allocator: std.mem.Allocator) Error![]const u8 {
         const self: *FakeReq = @ptrCast(@alignCast(ctx));
+        self.reads += 1;
         return allocator.dupe(u8, self.body);
     }
     fn parts(self: *FakeReq, allocator: std.mem.Allocator, limit: usize) Parts {
@@ -166,6 +169,7 @@ test "Json content-length over limit is 413 before reading" {
     var fr: FakeReq = .{ .headers = &.{ .{ "content-type", "application/json" }, .{ "content-length", "5000" } }, .body = "{}" };
     const input = fr.parts(arena.allocator(), 1024);
     try testing.expectError(error.PayloadTooLarge, Json(T).extract(&input));
+    try testing.expectEqual(@as(usize, 0), fr.reads);
 }
 
 test "Json malformed body is 400" {
@@ -184,6 +188,76 @@ test "Json unknown field is 400" {
     var fr: FakeReq = .{ .headers = &.{.{ "content-type", "application/json" }}, .body = "{\"name\":\"x\",\"extra\":1}" };
     const input = fr.parts(arena.allocator(), 1024);
     try testing.expectError(error.BadRequest, Json(T).extract(&input));
+}
+
+const form_headers: []const [2][]const u8 = &.{.{ "Content-Type", " Application/X-WWW-Form-Urlencoded ; charset=UTF-8" }};
+
+test "Form decodes names and values and applies missing defaults" {
+    const T = struct {
+        name: []const u8,
+        @"a b": []const u8,
+        blank: ?[]const u8 = "fallback",
+        greeting: []const u8 = "hello",
+        optional_default: ?[]const u8 = "fallback",
+        missing: ?[]const u8,
+    };
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+    var fr: FakeReq = .{
+        .headers = form_headers,
+        .body = "&n%61me=%E4%B8%AD+%2b%26%3D=x&&a+b=%252B&blank=&unknown=%GG&unknown=\xff",
+    };
+    const got = (try Form(T).extract(&fr.parts(arena.allocator(), 1024))).value;
+    try testing.expectEqualStrings("中 +&==x", got.name);
+    try testing.expectEqualStrings("%2B", got.@"a b");
+    try testing.expectEqualStrings("", got.blank.?);
+    try testing.expectEqualStrings("hello", got.greeting);
+    try testing.expectEqualStrings("fallback", got.optional_default.?);
+    try testing.expectEqual(null, got.missing);
+}
+
+test "Form rejects missing required fields, duplicates and invalid encodings" {
+    const T = struct { name: []const u8 };
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+    for ([_][]const u8{
+        "",             "Name=x",         "name",      "name=x&other", "name=x&n%61me=y", "name=x&%=y",
+        "name=x&%FF=y", "name=x&\xff=y",  "name=%",    "name=%A",      "name=%+1",        "name=%0G",
+        "name=%C0%80",  "name=%ED%A0%80", "name=\xff", "name=+\xff",   "name=%FF",
+    }) |body| {
+        var fr: FakeReq = .{ .headers = form_headers, .body = body };
+        try testing.expectError(error.BadRequest, Form(T).extract(&fr.parts(arena.allocator(), 1024)));
+    }
+}
+
+test "Form checks media type and Content-Length before reading" {
+    const T = struct { name: []const u8 };
+    var fr: FakeReq = .{ .headers = &.{}, .body = "name=x" };
+    try testing.expectError(error.UnsupportedMediaType, Form(T).extract(&fr.parts(testing.failing_allocator, 6)));
+    fr.headers = &.{.{ "content-type", "multipart/form-data; boundary=abc" }};
+    try testing.expectError(error.UnsupportedMediaType, Form(T).extract(&fr.parts(testing.failing_allocator, 6)));
+    fr.headers = &.{ form_headers[0], .{ "content-length", " 7 " } };
+    try testing.expectError(error.PayloadTooLarge, Form(T).extract(&fr.parts(testing.failing_allocator, 6)));
+    fr.headers = &.{ form_headers[0], .{ "content-length", "bad" } };
+    try testing.expectError(error.BadRequest, Form(T).extract(&fr.parts(testing.failing_allocator, 6)));
+    try testing.expectEqual(@as(usize, 0), fr.reads);
+}
+
+test "Form checks actual body size and preserves allocation failure" {
+    const T = struct { name: []const u8 };
+    const limit = 7;
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+    var fr: FakeReq = .{ .headers = form_headers, .body = "name=x" };
+    try testing.expectEqualStrings("x", (try Form(T).extract(&fr.parts(arena.allocator(), limit))).value.name);
+    fr.body = "name=xx";
+    try testing.expectEqualStrings("xx", (try Form(T).extract(&fr.parts(arena.allocator(), limit))).value.name);
+    fr.body = "name=xxx";
+    try testing.expectError(error.PayloadTooLarge, Form(T).extract(&fr.parts(arena.allocator(), limit)));
+    fr.body = "name=%61";
+    var storage: [8]u8 = undefined;
+    var fixed = std.heap.FixedBufferAllocator.init(&storage);
+    try testing.expectError(error.OutOfMemory, Form(T).extract(&fr.parts(fixed.allocator(), limit + 1)));
 }
 
 test "Header is case insensitive and optional" {

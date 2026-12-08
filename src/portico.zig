@@ -118,6 +118,8 @@ pub const Path = extract.Path;
 pub const Query = extract.Query;
 /// JSON 请求体。
 pub const Json = extract.Json;
+/// URL-encoded form body decoded into a request-scoped structure.
+pub const Form = extract.Form;
 /// 单个请求头。
 pub const Header = extract.Header;
 /// 字段校验收集器提取器。
@@ -136,6 +138,16 @@ pub const Created = response.Created;
 pub const Accepted = response.Accepted;
 /// 纯文本响应。
 pub const Text = response.Text;
+/// Already-rendered HTML whose bytes outlive response writing.
+pub const Html = response.html.Html;
+/// Context-specific HTML escaping helpers.
+pub const html = response.html;
+/// Empty 303 response to a validated same-origin path.
+pub const SeeOther = response.SeeOther;
+/// Compile-time resource response with no-cache.
+pub const Embedded = response.Embedded;
+/// Compile-time resource response with an explicit cache policy.
+pub const EmbeddedWithCache = response.EmbeddedWithCache;
 /// 204 无正文。
 pub const NoContent = response.NoContent;
 

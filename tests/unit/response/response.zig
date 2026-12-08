@@ -115,3 +115,42 @@ test "NoContent has empty body and 204" {
     try testing.expectEqual(Status.no_content, w.status.?);
     try testing.expectEqual(@as(usize, 0), w.body.items.len);
 }
+
+test "escaped text can be reused in HTML text and quoted attributes" {
+    var w = response.Writer.init(testing.allocator);
+    defer w.deinit();
+    const input = "目录 & < > \" '";
+    const escaped = "目录 &amp; &lt; &gt; &quot; &#39;";
+    try w.append("<p title=\"");
+    try response.html.escape(&w, input);
+    try w.append("\">");
+    try response.html.escape(&w, input);
+    try w.append("</p>");
+    try testing.expectEqualStrings("<p title=\"" ++ escaped ++ "\">" ++ escaped ++ "</p>", w.bytes());
+}
+
+test "wrapping an HTML response preserves explicit status and borrows its bytes" {
+    var w = response.Writer.init(testing.failing_allocator);
+    defer w.deinit();
+    const Html = response.html.Html(.ok);
+    try response.writeResponse(response.Status2(.accepted, Html){ .value = .{ .value = "<b>ok</b>" } }, &w);
+    try testing.expectEqual(Status.accepted, w.status.?);
+    try testing.expectEqualStrings("<b>ok</b>", w.bytes());
+}
+
+test "a redirect literal cannot write an invalid Location" {
+    var w = response.Writer.init(testing.allocator);
+    defer w.deinit();
+    try testing.expectError(error.BadRequest, response.writeResponse(response.SeeOther{ .location = "//elsewhere" }, &w));
+    try testing.expect(w.location == null);
+}
+
+test "embedded resources borrow immutable binary data without allocating" {
+    var writer = response.Writer.init(testing.failing_allocator);
+    defer writer.deinit();
+    const Resource = response.EmbeddedWithCache("application/octet-stream", "a\x00b", "private");
+    try response.writeResponse(Resource.serve(), &writer);
+    try testing.expectEqualStrings("a\x00b", writer.bytes());
+    try testing.expectEqualStrings("application/octet-stream", writer.content_type.?);
+    try testing.expectEqualStrings("private", writer.cache_control.?);
+}

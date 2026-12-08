@@ -47,6 +47,8 @@ pub const NoContent = struct {
 pub const Writer = struct {
     allocator: std.mem.Allocator,
     body: std.ArrayList(u8) = .empty,
+    /// Complete body backed by immutable bytes valid through response writing.
+    borrowed_body: ?[]const u8 = null,
     status: ?Status = null,
     content_type: ?[]const u8 = null,
     /// 应用生成的重定向目标，必须存活至写完响应。
@@ -59,8 +61,12 @@ pub const Writer = struct {
     pub fn deinit(self: *Writer) void {
         self.body.deinit(self.allocator);
     }
-    pub fn append(self: *Writer, bytes: []const u8) !void {
-        try self.body.appendSlice(self.allocator, bytes);
+    /// Select either buffered or borrowed output, never concatenate both.
+    pub fn bytes(self: *const Writer) []const u8 {
+        return self.borrowed_body orelse self.body.items;
+    }
+    pub fn append(self: *Writer, data: []const u8) !void {
+        try self.body.appendSlice(self.allocator, data);
     }
     pub fn json(self: *Writer, value: anytype) !void {
         var aw: std.Io.Writer.Allocating = .init(self.allocator);

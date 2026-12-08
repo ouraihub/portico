@@ -215,7 +215,7 @@ pub fn Pipeline(comptime State: type, comptime middleware: []const type) type {
                 n += 1;
             }
 
-            req.respond(writer.body.items, .{
+            req.respond(writer.bytes(), .{
                 .status = writer.status orelse .ok,
                 .keep_alive = req.head.keep_alive,
                 .extra_headers = headers[0..n],

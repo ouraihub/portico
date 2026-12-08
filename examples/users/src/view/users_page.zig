@@ -1,5 +1,6 @@
 //! 用户列表的纯 HTML 视图；不访问 HTTP 请求、Service 或 DAO。
 const domain = @import("domain");
+const portico = @import("portico");
 
 const html = @import("html.zig");
 const registration = @import("registration.zig");
@@ -73,17 +74,17 @@ pub fn render(w: anytype, props: List) !void {
 
 fn renderRow(w: anytype, user: domain.UserVo, page: domain.UserPageVo) !void {
     try html.numbers(w, "<tr><td>{d}</td><td>", .{user.id});
-    try html.escape(w, user.name);
+    try portico.html.escape(w, user.name);
     try w.append("</td><td>");
-    try html.escape(w, user.email);
+    try portico.html.escape(w, user.email);
     try html.numbers(
         w,
         "</td><td><a class=\"button button-ghost\" id=\"delete-{d}\" href=\"/users/{d}/delete?page={d}&amp;page_size={d}\" data-delete-name=\"",
         .{ user.id, user.id, page.page, page.page_size },
     );
-    try html.escape(w, user.name);
+    try portico.html.escape(w, user.name);
     try w.append("\" aria-label=\"删除 ");
-    try html.escape(w, user.name);
+    try portico.html.escape(w, user.name);
     try w.append("\">删除</a></td></tr>\n");
 }
 

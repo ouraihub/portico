@@ -1,6 +1,7 @@
 {
   "name": "portico-users-styles",
   "private": true,
+  "packageManager": "pnpm@12.17.0",
   "scripts": {
     "build": "tailwindcss -i users.tailwind.css -o users.css --minify && vite build",
     "check": "svelte-check --tsconfig ./tsconfig.json"

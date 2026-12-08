@@ -125,11 +125,14 @@ pub fn build(b: *std.Build) void {
     portico.addImport("server", server);
     portico.addImport("app", app);
 
+    if (!b.isRoot()) return;
+
     const structure = b.addSystemCommand(&.{ "bash", "scripts/check-structure.sh" });
     b.step("check", "Check toolchain, formatting, and source layout").dependOn(&structure.step);
 
     // --- 测试 ---------------------------------------------------------------
     const test_step = b.step("test", "Run framework and example tests");
+    const web_test_step = b.step("test-web", "Run web response and extraction tests");
     const test_modules = .{
         .{ "base", base },
         .{ "core", core },
@@ -173,6 +176,7 @@ pub fn build(b: *std.Build) void {
         .{ "unit/testing/response", .{"testing_response"} },
         .{ "integration/app_test", .{ "app", "router", "config", "log" } },
         .{ "integration/app_alloc_test", .{"portico"} },
+        .{ "integration/web_response_test", .{"portico"} },
         .{ "integration/server_test", .{ "server", "base" } },
     };
     inline for (suites) |suite| {
@@ -186,7 +190,13 @@ pub fn build(b: *std.Build) void {
                 if (comptime std.mem.eql(u8, name, dep[0])) module.addImport(name, dep[1]);
             }
         }
-        _ = addTestRun(b, test_step, "test-" ++ suite[0], module);
+        const run = addTestRun(b, test_step, "test-" ++ suite[0], module);
+        if (comptime std.mem.eql(u8, suite[0], "unit/extract/extract") or
+            std.mem.eql(u8, suite[0], "unit/response/response") or
+            std.mem.eql(u8, suite[0], "integration/web_response_test"))
+        {
+            web_test_step.dependOn(&run.step);
+        }
     }
 
     // --- 编译失败用例 --------------------------------------------------------
@@ -195,6 +205,10 @@ pub fn build(b: *std.Build) void {
     const compile_errors = b.addSystemCommand(&.{ "bash", "scripts/check-compile-errors.sh" });
     const ce_step = b.step("test-compile-errors", "Assert expected compile errors");
     ce_step.dependOn(&compile_errors.step);
+
+    const consumers = b.addSystemCommand(&.{ "bash", "scripts/check-consumers.sh", "--with-template" });
+    b.step("test-consumers", "Test independent consumers against the core-only package")
+        .dependOn(&consumers.step);
 
     // M7-3：微基准与 parser fuzz corpus，不纳入默认 test。
     const bench = b.addExecutable(.{
@@ -354,6 +368,7 @@ fn addUsersExample(
         .optimize = optimize,
     });
     view.addImport("domain", domain);
+    view.addImport("portico", portico);
     controller.addImport("users_view", view);
 
     const application = b.createModule(.{

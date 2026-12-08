@@ -24,6 +24,7 @@ fn post(t: *Fixture, path: []const u8, body: []const u8) !portico.testing.Respon
 
 fn expectRedirect(res: portico.testing.Response, path: []const u8) !void {
     try testing.expectEqual(@as(u16, 303), res.status);
+    try testing.expectEqualStrings("no-store", res.header("cache-control") orelse "");
     try testing.expectEqualStrings(path, res.header("location") orelse "");
     try testing.expectEqualStrings("", res.body);
 }
@@ -64,6 +65,17 @@ test "registration renders field errors without echoing the password" {
     try expectText(invalid.body, "aria-describedby=\"password-error\"");
     try testing.expect(std.mem.indexOf(u8, invalid.body, "secret") == null);
     try expectText(invalid.body, "暂无用户");
+}
+
+test "missing fields keep application validation after form migration" {
+    var t: Fixture = undefined;
+    try setup(&t, .{});
+    defer t.deinit();
+    var invalid = try post(&t, "/users", "name=partial");
+    defer invalid.deinit();
+    try testing.expectEqual(@as(u16, 422), invalid.status);
+    try expectText(invalid.body, "aria-describedby=\"email-error\"");
+    try expectText(invalid.body, "aria-describedby=\"password-error\"");
 }
 
 test "page writes enforce origin and reject invalid form encoding" {

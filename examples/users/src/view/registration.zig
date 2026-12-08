@@ -1,5 +1,5 @@
 //! 原生注册表单。视图输入不含密码，只接收字段错误文案。
-const html = @import("html.zig");
+const portico = @import("portico");
 
 pub const Form = struct {
     name: []const u8 = "",
@@ -44,13 +44,13 @@ fn field(
         "\" placeholder=\"" ++ placeholder ++ "\" required");
     if (value) |text| {
         try w.append(" value=\"");
-        try html.escape(w, text);
+        try portico.html.escape(w, text);
         try w.append("\"");
     }
     if (issue) |message| {
         try w.append(" aria-invalid=\"true\" aria-describedby=\"" ++ name ++ "-error\">");
         try w.append("<p class=\"text-sm text-danger\" id=\"" ++ name ++ "-error\">");
-        try html.escape(w, message);
+        try portico.html.escape(w, message);
         try w.append("</p>");
     } else try w.append(">");
     try w.append("</div>");
