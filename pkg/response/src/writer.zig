@@ -49,6 +49,10 @@ pub const Writer = struct {
     body: std.ArrayList(u8) = .empty,
     status: ?Status = null,
     content_type: ?[]const u8 = null,
+    /// 应用生成的重定向目标，必须存活至写完响应。
+    location: ?[]const u8 = null,
+    /// 应用定义的缓存策略，必须存活至写完响应。
+    cache_control: ?[]const u8 = null,
     pub fn init(allocator: std.mem.Allocator) Writer {
         return .{ .allocator = allocator };
     }

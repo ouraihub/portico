@@ -22,6 +22,7 @@ pub fn deinit(self: *MemoryUserDao) void {
     self.rows.deinit(self.allocator);
 }
 
+/// 存储独立副本；返回值的字符串借用 `rec`，不借用可被删除的 DAO 记录。
 pub fn insert(self: *MemoryUserDao, rec: user_dao.NewUser) user_dao.Error!User {
     self.lock();
     defer self.unlock();
@@ -33,21 +34,19 @@ pub fn insert(self: *MemoryUserDao, rec: user_dao.NewUser) user_dao.Error!User {
     const user: User = .{ .id = self.next_id, .name = name, .email = email, .password_hash = rec.password_hash };
     try self.rows.append(self.allocator, user);
     self.next_id += 1;
-    return user;
+    return .{ .id = user.id, .name = rec.name, .email = rec.email, .password_hash = rec.password_hash };
 }
 
-pub fn findById(self: *MemoryUserDao, id: UserId) ?User {
+/// 复制命中记录的字符串到请求 arena，避免与并发删除共享内存。
+pub fn findById(self: *MemoryUserDao, id: UserId, arena: std.mem.Allocator) std.mem.Allocator.Error!?User {
     self.lock();
     defer self.unlock();
-    for (self.rows.items) |u| if (u.id == id) return u;
+    for (self.rows.items) |u| {
+        if (u.id != id) continue;
+        const strings = try arena.alloc(u8, u.name.len + u.email.len);
+        return copyUser(u, strings);
+    }
     return null;
-}
-
-pub fn findByEmail(self: *MemoryUserDao, email: []const u8) ?User {
-    self.lock();
-    defer self.unlock();
-    const i = self.indexOfEmail(email) orelse return null;
-    return self.rows.items[i];
 }
 
 /// 复制当前页及其字符串，释放 DAO 锁后仍可安全读取。
@@ -73,13 +72,9 @@ pub fn page(
     for (records) |u| bytes += u.name.len + u.email.len;
     var strings = try arena.alloc(u8, bytes);
     for (records, out[0..n]) |u, *row| {
-        const name = strings[0..u.name.len];
-        @memcpy(name, u.name);
-        strings = strings[u.name.len..];
-        const email = strings[0..u.email.len];
-        @memcpy(email, u.email);
-        strings = strings[u.email.len..];
-        row.* = .{ .id = u.id, .name = name, .email = email, .password_hash = u.password_hash };
+        const nbytes = u.name.len + u.email.len;
+        row.* = copyUser(u, strings[0..nbytes]);
+        strings = strings[nbytes..];
     }
     return .{ .records = out[0..n], .total = total, .page = q.page, .page_size = q.page_size };
 }
@@ -93,6 +88,14 @@ pub fn deleteById(self: *MemoryUserDao, id: UserId) bool {
         return true;
     };
     return false;
+}
+
+fn copyUser(user: User, strings: []u8) User {
+    const name = strings[0..user.name.len];
+    const email = strings[user.name.len..];
+    @memcpy(name, user.name);
+    @memcpy(email, user.email);
+    return .{ .id = user.id, .name = name, .email = email, .password_hash = user.password_hash };
 }
 
 fn indexOfEmail(self: *const MemoryUserDao, email: []const u8) ?usize {

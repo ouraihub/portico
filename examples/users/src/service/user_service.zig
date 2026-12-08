@@ -15,6 +15,7 @@ pub fn UserService(comptime Dao: type) type {
     return struct {
         const Self = @This();
         pub const Error = user_error.ServiceError;
+        pub const error_catalog = user_error.catalog;
         dao: *Dao,
 
         pub fn init(dao: *Dao) Self {
@@ -34,8 +35,9 @@ pub fn UserService(comptime Dao: type) type {
             });
         }
 
-        pub fn getById(self: *Self, id: domain.UserId) user_error.ServiceError!domain.User {
-            return self.dao.findById(id) orelse error.UserNotFound;
+        /// 命中时返回请求级快照，不借用 DAO 记录。
+        pub fn getById(self: *Self, id: domain.UserId, arena: std.mem.Allocator) Self.Error!domain.User {
+            return (try self.dao.findById(id, arena)) orelse error.UserNotFound;
         }
 
         /// 返回独立的分页快照；字符串分配在调用方的 arena 中。

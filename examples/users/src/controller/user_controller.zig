@@ -22,8 +22,12 @@ pub fn UserController(comptime Service: type) type {
             return .{ .value = .{ .value = domain.UserVo.from(user) } };
         }
 
-        fn getById(svc: *Service, id: portico.Path(domain.UserId)) !portico.json(domain.UserVo) {
-            const user = try svc.getById(id.value);
+        fn getById(
+            svc: *Service,
+            id: portico.Path(domain.UserId),
+            arena: portico.RequestArena,
+        ) !portico.json(domain.UserVo) {
+            const user = try svc.getById(id.value, arena.allocator);
             return .{ .value = domain.UserVo.from(user) };
         }
 

@@ -194,10 +194,20 @@ pub fn Pipeline(comptime State: type, comptime middleware: []const type) type {
 
             outcome.writeTo(&writer) catch return error.Internal;
 
-            var headers: [2]std.http.Header = undefined;
+            var headers: [4]std.http.Header = undefined;
             var n: usize = 0;
             if (writer.content_type) |ct| {
                 headers[n] = .{ .name = "content-type", .value = ct };
+                n += 1;
+            }
+            if (writer.location) |location| {
+                if (std.mem.indexOfAny(u8, location, "\r\n") != null) return error.Internal;
+                headers[n] = .{ .name = "location", .value = location };
+                n += 1;
+            }
+            if (writer.cache_control) |cache_control| {
+                if (std.mem.indexOfAny(u8, cache_control, "\r\n") != null) return error.Internal;
+                headers[n] = .{ .name = "cache-control", .value = cache_control };
                 n += 1;
             }
             if (trace.set) {

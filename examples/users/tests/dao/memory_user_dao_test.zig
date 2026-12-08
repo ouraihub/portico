@@ -18,7 +18,11 @@ test "insert copies caller strings" {
     var name_buf = "ann".*;
     const u = try dao.insert(.{ .name = &name_buf, .email = "ann@example.com", .password_hash = zero_hash });
     name_buf[0] = 'X';
-    try testing.expectEqualStrings("ann", dao.findById(u.id).?.name);
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const stored = (try dao.findById(u.id, arena.allocator())).?;
+    try testing.expect(dao.deleteById(u.id));
+    try testing.expectEqualStrings("ann", stored.name);
 }
 
 test "duplicate email is rejected case-insensitively" {

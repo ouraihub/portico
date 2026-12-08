@@ -24,12 +24,14 @@ const FakeDao = struct {
         }
         return error.OutOfMemory;
     }
-    pub fn findById(self: *FakeDao, id: domain.UserId) ?domain.User {
-        for (self.slots) |slot| if (slot) |u| if (u.id == id) return u;
-        return null;
-    }
-    pub fn findByEmail(self: *FakeDao, email: []const u8) ?domain.User {
-        for (self.slots) |slot| if (slot) |u| if (std.mem.eql(u8, u.email, email)) return u;
+    pub fn findById(self: *FakeDao, id: domain.UserId, arena: std.mem.Allocator) std.mem.Allocator.Error!?domain.User {
+        for (self.slots) |slot| if (slot) |u| {
+            if (u.id != id) continue;
+            var snapshot = u;
+            snapshot.name = try arena.dupe(u8, u.name);
+            snapshot.email = try arena.dupe(u8, u.email);
+            return snapshot;
+        };
         return null;
     }
     pub fn page(
@@ -98,7 +100,9 @@ test "missing user reports UserNotFound" {
     var v: core.ValidationErrors = .{};
     const u = try svc.register(create("ann", "ann@example.com", "password1"), &v);
     try svc.deleteById(u.id);
-    try testing.expectError(error.UserNotFound, svc.getById(u.id));
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    try testing.expectError(error.UserNotFound, svc.getById(u.id, arena.allocator()));
     try testing.expectError(error.UserNotFound, svc.deleteById(u.id));
 }
 

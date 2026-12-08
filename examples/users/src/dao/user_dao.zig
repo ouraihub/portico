@@ -12,7 +12,7 @@ pub const Error = user_error.DaoError;
 
 /// page 返回 Entity 结果及分页元数据；DAO 不依赖 HTTP。
 pub fn assertImpl(comptime Dao: type) void {
-    const required = [_][]const u8{ "insert", "findById", "findByEmail", "page", "deleteById" };
+    const required = [_][]const u8{ "insert", "findById", "page", "deleteById" };
     for (required) |name| if (!@hasDecl(Dao, name)) {
         @compileError("user dao " ++ @typeName(Dao) ++ " is missing `" ++ name ++ "`");
     };

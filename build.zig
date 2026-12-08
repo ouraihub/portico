@@ -418,6 +418,15 @@ fn addUsersExample(
     controller_test.addImport("users_application", application);
     _ = addTestRun(b, users_test_step, "test-users-controller", controller_test);
 
+    const page_test = b.createModule(.{
+        .root_source_file = b.path(root ++ "tests/controller/user_page_test.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    page_test.addImport("portico", portico);
+    page_test.addImport("users_application", application);
+    _ = addTestRun(b, users_test_step, "test-users-page", page_test);
+
     const config_test = b.createModule(.{
         .root_source_file = b.path(root ++ "tests/config/application_config_test.zig"),
         .target = target,

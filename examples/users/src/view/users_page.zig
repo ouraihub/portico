@@ -1,50 +1,59 @@
 //! 用户列表的纯 HTML 视图；不访问 HTTP 请求、Service 或 DAO。
-const std = @import("std");
 const domain = @import("domain");
 
-/// 将请求级分页 VO 写入响应。用户字符串只进入转义后的 HTML 文本节点。
-pub fn render(w: anytype, page: domain.UserPageVo) !void {
-    try w.append(
-        \\<!doctype html>
-        \\<html lang="zh-CN">
-        \\<head>
-        \\<meta charset="utf-8">
-        \\<meta name="viewport" content="width=device-width, initial-scale=1">
-        \\<title>用户列表</title>
-        \\<style>
-        \\body { font: 1rem/1.6 system-ui, sans-serif; margin: 0; color-scheme: light dark; }
-        \\main { max-width: 55rem; margin: 3rem auto; padding: 0 1rem; }
-        \\table { border-collapse: collapse; width: 100%; }
-        \\th, td { text-align: left; padding: .6rem; border-bottom: 1px solid GrayText;
-        \\  overflow-wrap: anywhere; }
-        \\nav { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1rem; }
-        \\</style>
-        \\</head>
-        \\<body><main>
-        \\<h1>用户列表</h1>
-    );
-    try appendNumbers(w, "<p>共 {d} 位用户 · 第 {d} 页</p>", .{ page.total, page.page });
+const html = @import("html.zig");
+const registration = @import("registration.zig");
+const deletion = @import("delete_confirmation.zig");
+
+pub const RegistrationForm = registration.Form;
+pub const Confirmation = deletion.Confirmation;
+pub const renderConfirmation = deletion.render;
+pub const Notice = enum { registered, deleted };
+pub const List = struct {
+    page: domain.UserPageVo,
+    form: RegistrationForm = .{},
+    notice: ?Notice = null,
+};
+
+/// 渲染分页记录与表单。输入仅限当前请求可见的字段。
+pub fn render(w: anytype, props: List) !void {
+    try html.begin(w, "用户列表");
+    try w.append("<h1>用户列表</h1>");
+    if (props.notice) |notice| try w.append(switch (notice) {
+        .registered => "<p class=\"notice\" role=\"status\">用户已注册。</p>",
+        .deleted => "<p class=\"notice\" role=\"status\">用户已删除。</p>",
+    });
+    const page = props.page;
+    try html.numbers(w, "<p>共 {d} 位用户 · 第 {d} 页</p>", .{ page.total, page.page });
     if (page.records.len != 0) {
         try w.append(
             \\<table aria-label="用户列表"><thead><tr>
             \\<th scope="col">ID</th><th scope="col">姓名</th><th scope="col">邮箱</th>
+            \\<th scope="col">操作</th>
             \\</tr></thead><tbody>
         );
-        for (page.records) |user| try renderRow(w, user);
+        for (page.records) |user| try renderRow(w, user, page);
         try w.append("</tbody></table>");
     } else {
         try w.append(if (page.total == 0) "<p>暂无用户。</p>" else "<p>此页没有用户。</p>");
     }
     try renderPagination(w, page);
-    try w.append("</main></body></html>\n");
+    try registration.render(w, props.form);
+    try html.end(w);
 }
 
-fn renderRow(w: anytype, user: domain.UserVo) !void {
-    try appendNumbers(w, "<tr><td>{d}</td><td>", .{user.id});
-    try appendText(w, user.name);
+fn renderRow(w: anytype, user: domain.UserVo, page: domain.UserPageVo) !void {
+    try html.numbers(w, "<tr><td>{d}</td><td>", .{user.id});
+    try html.escape(w, user.name);
     try w.append("</td><td>");
-    try appendText(w, user.email);
-    try w.append("</td></tr>\n");
+    try html.escape(w, user.email);
+    try html.numbers(
+        w,
+        "</td><td><a id=\"delete-{d}\" href=\"/users/{d}/delete?page={d}&amp;page_size={d}\" aria-label=\"删除 ",
+        .{ user.id, user.id, page.page, page.page_size },
+    );
+    try html.escape(w, user.name);
+    try w.append("\">删除</a></td></tr>\n");
 }
 
 fn renderPagination(w: anytype, page: domain.UserPageVo) !void {
@@ -60,31 +69,7 @@ fn renderPagination(w: anytype, page: domain.UserPageVo) !void {
 }
 
 fn pageLink(w: anytype, comptime label: []const u8, page: u32, page_size: u32) !void {
-    try appendNumbers(w, "<a href=\"/users?page={d}&amp;page_size={d}\">" ++ label ++ "</a>", .{
+    try html.numbers(w, "<a href=\"/users?page={d}&amp;page_size={d}\">" ++ label ++ "</a>", .{
         page, page_size,
     });
-}
-
-fn appendNumbers(w: anytype, comptime fmt: []const u8, args: anytype) !void {
-    var buf: [128]u8 = undefined;
-    // 固定模板均少于 88 字节，最多附加两个 20 位整数。
-    try w.append(std.fmt.bufPrint(&buf, fmt, args) catch unreachable);
-}
-
-fn appendText(w: anytype, text: []const u8) !void {
-    var start: usize = 0;
-    for (text, 0..) |byte, i| {
-        const entity = switch (byte) {
-            '&' => "&amp;",
-            '<' => "&lt;",
-            '>' => "&gt;",
-            '"' => "&quot;",
-            '\'' => "&#39;",
-            else => continue,
-        };
-        try w.append(text[start..i]);
-        try w.append(entity);
-        start = i + 1;
-    }
-    try w.append(text[start..]);
 }

@@ -177,7 +177,7 @@ test "users page escapes reserved HTML characters and omits credentials" {
     try testing.expect(std.mem.indexOf(u8, page.body, escaped) != null);
     try testing.expect(std.mem.indexOf(u8, page.body, "<b>张三</b>") == null);
     try testing.expect(std.mem.indexOf(u8, page.body, "demo-secret") == null);
-    try testing.expect(std.mem.indexOf(u8, page.body, "password") == null);
+    try testing.expect(std.mem.indexOf(u8, page.body, "password_hash") == null);
 }
 
 test "users page rejects malformed page numbers with the standard HTTP error" {
