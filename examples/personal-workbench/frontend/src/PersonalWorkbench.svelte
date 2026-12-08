@@ -17,7 +17,7 @@
   import AppearanceControls from './AppearanceControls.svelte';
   import Overview from './Overview.svelte';
   import Tasks from './Tasks.svelte';
-  import { projectProgress, restoreData, storageKey, type Status } from './model.js';
+  import { localDate, projectProgress, restoreData, storageKey, type Status } from './model.js';
 
   const panels = [
     { id: 'today', name: '今日工作台', icon: House },
@@ -45,22 +45,29 @@
     people: { heading: '成员与分工', detail: '角色和职责', empty: '暂无成员。' },
   } satisfies Record<EntryPanel, { heading: string; detail: string; empty: string }>;
   function fromHash() {
-    return panels.find(item => '#' + item.id === location.hash)?.id ?? 'today';
+    return panels.find(item => '#' + item.id === location.hash.split('?')[0])?.id ?? 'today';
   }
-  const date = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'full' }).format(new Date());
+  const pendingTasksHash = '#tasks?status=pending';
+  const dateFormatter = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'full' });
+  let today = $state(localDate());
+  let date = $derived(dateFormatter.format(new Date(today + 'T12:00')));
   let data = $state(restoreData());
   let selected = $state<Panel>(fromHash());
+  let taskFilter = $state<Status | 'pending' | ''>(location.hash === pendingTasksHash ? 'pending' : '');
+  let todaysSchedule = $derived(data.schedule.filter(item => item.date === today));
   let current = $derived(panels.find(panel => panel.id === selected)!);
-  let createKind = $derived(selected === 'board' ? 'tasks' : selected in labels ? selected as CreateKind : null);
+  let createKind = $derived(selected === 'today' || selected === 'board' ? 'tasks' : selected in labels ? selected as CreateKind : null);
   let entryPanel = $derived(selected in entryPanels ? selected as EntryPanel : null);
   let heading: HTMLHeadingElement;
-  let mobile = $state(false);
+  let menu: HTMLDialogElement;
+  let menuButton: HTMLButtonElement;
+  let menuOpen = $state(false);
   let query = $state('');
   let search = $derived(query.trim().toLowerCase());
   let results = $derived(search ? [
     ...data.tasks.map(item => ({ panel: 'tasks' as const, id: item.id, label: item.title, detail: item.status })),
     ...data.projects.map(item => ({ panel: 'projects' as const, id: item.id, label: item.name, detail: item.detail })),
-    ...data.schedule.map(item => ({ panel: 'schedule' as const, id: item.id, label: item.title, detail: item.time })),
+    ...data.schedule.map(item => ({ panel: 'schedule' as const, id: item.id, label: item.title, detail: `${item.date} ${item.time}` })),
     ...(['files', 'reviews', 'notes', 'people'] as const).flatMap(panel => data[panel].map(item => ({ panel, id: item.id, label: item.title, detail: item.detail }))),
   ].filter(item => (item.label + ' ' + item.detail).toLowerCase().includes(search)) : []);
   let dialog: HTMLDialogElement;
@@ -73,15 +80,35 @@
     catch { persistence = false; }
   });
 
+  $effect(() => {
+    const timer = window.setInterval(refreshDate, 60_000);
+    return () => window.clearInterval(timer);
+  });
+
+  function refreshDate() {
+    today = localDate();
+  }
+
+  function closeMenuOnDesktop() {
+    if (menu.open && !menuButton.getClientRects().length) {
+      menu.close();
+      heading.focus();
+    }
+  }
+
   function syncPanel() {
     selected = fromHash();
-    mobile = false;
+    taskFilter = location.hash === pendingTasksHash ? 'pending' : '';
+    if (menu.open) menu.close();
     query = '';
     feedback = '';
   }
 
-  async function open(panel: Panel, create = false, itemId?: string) {
-    if (panel !== fromHash()) history.pushState(null, '', '#' + panel);
+  async function open(panel: Panel, { create = false, itemId, pending = false }: {
+    create?: boolean; itemId?: string; pending?: boolean;
+  } = {}) {
+    const hash = pending ? pendingTasksHash : '#' + panel;
+    if (hash !== location.hash && (panel !== 'today' || location.hash)) history.pushState(null, '', hash);
     syncPanel();
     await tick();
     const target = itemId ? document.getElementById(`pw-item-${itemId}`) : null;
@@ -98,7 +125,10 @@
   async function startCreate(action: CreateKind) {
     kind = action;
     await tick();
-    dialog.querySelector('form')?.reset();
+    const form = dialog.querySelector('form');
+    form?.reset();
+    const day = form?.querySelector<HTMLInputElement>('input[name=date]');
+    if (day) day.value = localDate();
     dialog.showModal();
   }
 
@@ -112,8 +142,8 @@
     if (kind === 'tasks') data.tasks.push({ id, title, project: String(form.get('project') ?? ''), status: '待办', priority: form.get('priority') === '高' ? '高' : '普通' });
     else if (kind === 'projects') data.projects.push({ id, name: title, detail });
     else if (kind === 'schedule') {
-      data.schedule.push({ id, time: String(form.get('time')), title });
-      data.schedule.sort((a, b) => a.time.localeCompare(b.time));
+      data.schedule.push({ id, date: String(form.get('date')), time: String(form.get('time')), title });
+      data.schedule.sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
     } else data[kind].push({ id, title, detail });
     dialog.close();
     feedback = '已保存：' + title;
@@ -125,19 +155,24 @@
   }
 </script>
 
-<svelte:window onpopstate={syncPanel} onhashchange={syncPanel} />
+<svelte:window onpopstate={syncPanel} onhashchange={syncPanel} onfocus={refreshDate} onresize={closeMenuOnDesktop} />
+
+{#snippet panelLinks()}
+  {#each panels as panel (panel.id)}
+    <a href={'#' + panel.id} aria-current={selected === panel.id ? 'location' : undefined} onclick={(event) => follow(event, panel.id)}>
+      <panel.icon size={18} aria-hidden="true" /><span>{panel.name}</span>
+    </a>
+  {/each}
+{/snippet}
 
 <div class="pw-shell" class:compact={data.compact}>
   <aside class="pw-sidebar">
     <a class="pw-brand" href="#today" onclick={(event) => follow(event, 'today')}><span><House size={19} aria-hidden="true" /></span>个人工作台</a>
-    <button class="pw-menu" aria-label="工作台菜单" aria-expanded={mobile} aria-controls="pw-nav" onclick={() => mobile = !mobile}><Menu size={20} aria-hidden="true" /> 菜单</button>
-    <nav id="pw-nav" class:expanded={mobile} aria-label="工作台菜单">
-      {#each panels as panel (panel.id)}
-        <a href={'#' + panel.id} aria-current={selected === panel.id ? 'location' : undefined} onclick={(event) => follow(event, panel.id)}>
-          <panel.icon size={18} aria-hidden="true" /><span>{panel.name}</span>
-        </a>
-      {/each}
-    </nav>
+    <button class="pw-menu" type="button" bind:this={menuButton} aria-label="工作台菜单" aria-haspopup="dialog" aria-expanded={menuOpen} aria-controls="pw-menu-drawer" onclick={() => {
+      menu.showModal();
+      menuOpen = true;
+    }}><Menu size={20} aria-hidden="true" /> 菜单</button>
+    <nav class="pw-nav pw-nav-desktop" aria-label="工作台菜单">{@render panelLinks()}</nav>
   </aside>
 
   <main class="pw-main">
@@ -155,13 +190,13 @@
     {#if search}
       <section class="pw-card"><ul class="pw-records">
         {#each results as result (result.panel + result.id)}
-          <li><button onclick={() => open(result.panel, false, result.id)}><strong>{result.label}</strong><small>{panels.find(panel => panel.id === result.panel)?.name} · {result.detail}</small></button></li>
+          <li><button onclick={() => open(result.panel, { itemId: result.id })}><strong>{result.label}</strong><small>{panels.find(panel => panel.id === result.panel)?.name} · {result.detail}</small></button></li>
         {:else}<li class="pw-empty">没有找到匹配项目。</li>{/each}
       </ul></section>
     {:else if selected === 'today'}
-      <Overview {data} {open} />
+      <Overview {data} today={todaysSchedule} {open} />
     {:else if selected === 'tasks' || selected === 'board'}
-      <Tasks tasks={data.tasks} projects={data.projects} board={selected === 'board'} {update} />
+      <Tasks tasks={data.tasks} projects={data.projects} board={selected === 'board'} bind:filter={taskFilter} {update} />
     {:else if selected === 'projects'}
       <div class="pw-projects">
         {#each data.projects as project (project.id)}
@@ -170,10 +205,10 @@
         {/each}
       </div>
     {:else if selected === 'schedule'}
-      <section class="pw-card"><h2>今日时间线</h2><ol class="pw-timeline">
+      <section class="pw-card"><h2>日程时间线</h2><ol class="pw-timeline pw-schedule">
         {#each data.schedule as item (item.id)}
-          <li id={'pw-item-' + item.id} tabindex="-1"><time>{item.time}</time><span>{item.title}</span></li>
-        {:else}<li>今天暂无安排。</li>{/each}
+          <li id={'pw-item-' + item.id} tabindex="-1"><time datetime={item.date + 'T' + item.time}>{item.date} {item.time}</time><span>{item.title}</span></li>
+        {:else}<li>暂无日程。</li>{/each}
       </ol></section>
     {:else if entryPanel}
       <section class="pw-card"><h2>{entryPanels[entryPanel].heading}</h2><ul class="pw-records">
@@ -198,6 +233,11 @@
   </main>
 </div>
 
+<dialog class="pw-menu-drawer" id="pw-menu-drawer" aria-labelledby="pw-menu-title" bind:this={menu} onclose={() => menuOpen = false}>
+  <div class="pw-card-head"><h2 id="pw-menu-title">工作台菜单</h2><button type="button" onclick={() => menu.close()}>关闭</button></div>
+  <nav class="pw-nav" aria-label="工作台菜单">{@render panelLinks()}</nav>
+</dialog>
+
 <dialog class="pw-dialog" aria-labelledby="pw-dialog-title" bind:this={dialog}>
   <form class="pw-form" onsubmit={save}>
     <h2 id="pw-dialog-title">{labels[kind]}</h2>
@@ -206,6 +246,7 @@
       <label>关联项目<select name="project"><option value="">无关联项目</option>{#each data.projects as project (project.id)}<option value={project.id}>{project.name}</option>{/each}</select></label>
       <label>优先级<select name="priority"><option>普通</option><option>高</option></select></label>
     {:else if kind === 'schedule'}
+      <label>日期<input name="date" type="date" required /></label>
       <label>时间<input name="time" type="time" required /></label>
     {:else}
       <label>{kind === 'projects' ? '项目说明' : entryPanels[kind].detail}<textarea name="detail" maxlength="500" rows="3"></textarea></label>

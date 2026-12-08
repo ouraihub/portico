@@ -2,7 +2,7 @@ export const statuses = ['待办', '进行中', '待验收', '已完成'] as con
 export type Status = typeof statuses[number];
 export type Task = { id: string; title: string; project: string; status: Status; priority: '高' | '普通' };
 export type Project = { id: string; name: string; detail: string };
-export type Appointment = { id: string; time: string; title: string };
+export type Appointment = { id: string; date: string; time: string; title: string };
 export type Entry = { id: string; title: string; detail: string };
 
 export interface WorkspaceData {
@@ -19,7 +19,14 @@ export interface WorkspaceData {
 
 export const storageKey = 'portico.personal-workbench.v1';
 
+export function localDate(now = new Date()): string {
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
 export function initialData(): WorkspaceData {
+  const date = localDate();
   return {
     tasks: [
       { id: 't1', title: '整理品牌访谈要点', project: 'p1', status: '进行中', priority: '高' },
@@ -37,11 +44,11 @@ export function initialData(): WorkspaceData {
       { id: 'p3', name: '内部知识库', detail: '集中整理常用文档与流程。' },
     ],
     schedule: [
-      { id: 'a1', time: '09:30', title: '需求对齐会' },
-      { id: 'a2', time: '11:00', title: '品牌方案初稿检查' },
-      { id: 'a3', time: '13:30', title: '客户反馈整理' },
-      { id: 'a4', time: '15:30', title: '发布风险复盘' },
-      { id: 'a5', time: '17:10', title: '梳理明日行动' },
+      { id: 'a1', date, time: '09:30', title: '需求对齐会' },
+      { id: 'a2', date, time: '11:00', title: '品牌方案初稿检查' },
+      { id: 'a3', date, time: '13:30', title: '客户反馈整理' },
+      { id: 'a4', date, time: '15:30', title: '发布风险复盘' },
+      { id: 'a5', date, time: '17:10', title: '梳理明日行动' },
     ],
     files: [
       { id: 'f1', title: '品牌访谈纪要', detail: '研究资料 · 品牌升级' },
@@ -63,7 +70,12 @@ export function initialData(): WorkspaceData {
 export function restoreData(): WorkspaceData {
   try {
     const saved = localStorage.getItem(storageKey);
-    if (saved) return JSON.parse(saved) as WorkspaceData;
+    if (saved) {
+      const data = JSON.parse(saved) as WorkspaceData;
+      const date = localDate();
+      for (const item of data.schedule) item.date ??= date;
+      return data;
+    }
   } catch {
     // Browser storage can be unavailable.
   }

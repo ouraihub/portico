@@ -10,6 +10,7 @@
   --panel-spacing-compact: var(--space-2);
   --panel-radius: .875rem;
   --rail-width: 12rem;
+  --drawer-width: 18rem;
   --content-width: 90rem;
   --search-width: 24rem;
   --dialog-width: 29rem;
@@ -105,7 +106,7 @@
   --primary: oklch(0.205 0 0);
   --sidebar: oklch(0.985 0 0);
   --on-primary: var(--sidebar);
-  --focus: oklch(0.708 0 0);
+  --focus: var(--subtle);
 }
 
 :is(:root, .palette-swatch)[data-palette="neutral"][data-theme="dark"] {
