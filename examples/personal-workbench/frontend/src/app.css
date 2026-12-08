@@ -187,7 +187,20 @@ body { background: var(--canvas); color: var(--ink); }
   .pw-quadrant-tasks li { min-width: 0; max-width: 100%; }
   .pw-matrix-task { display: block; max-width: 100%; min-height: var(--form-control-height); padding-inline: var(--space-2); border: 1px solid color-mix(in srgb, var(--line), var(--quadrant-tone) 22%); border-radius: var(--control-radius); background: var(--surface); color: var(--ink); font-size: var(--text-small); text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pw-matrix-task:hover { border-color: var(--quadrant-tone); }
-  .pw-matrix-task small { display: block; overflow: hidden; color: var(--subtle); font-size: inherit; text-overflow: ellipsis; }
+  .pw-quadrant-visual { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-block-start: var(--space-1); }
+  .pw-quadrant-count { display: inline-block; padding-inline: var(--space-2); border-radius: var(--control-radius); background: var(--surface); color: var(--quadrant-tone); font-size: var(--text-small); font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .pw-quadrant-tasks.expanded { display: grid; gap: var(--space-1); }
+  .pw-quadrant-tasks.expanded li { display: flex; align-items: center; border-radius: var(--control-radius); background: var(--surface); }
+  .pw-quadrant-tasks.expanded .pw-quadrant-empty { flex-direction: column; gap: var(--space-2); padding: var(--space-4) var(--space-2); background: transparent; color: var(--quadrant-muted); font-size: var(--text-small); }
+  .pw-matrix-complete { display: grid; flex: none; width: var(--space-8); min-height: var(--form-control-height); place-items: center; cursor: pointer; }
+  .pw-matrix-complete input { width: var(--text-body); height: var(--text-body); accent-color: var(--quadrant-tone); }
+  .pw-matrix-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-1); flex: 1; min-width: 0; min-height: var(--form-control-height); padding: var(--space-1) var(--space-2) var(--space-1) 0; color: var(--ink); font-size: var(--text-small); text-align: start; }
+  .pw-matrix-row-title { grid-area: 1 / 1; overflow-wrap: anywhere; }
+  .pw-matrix-row time { grid-area: 2 / 1 / auto / -1; display: inline-flex; align-items: center; gap: var(--space-1); color: var(--quadrant-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .pw-matrix-row > svg { grid-area: 1 / 2; color: var(--quadrant-tone); }
+  .pw-matrix-row:hover .pw-matrix-row-title { text-decoration: underline; }
+  .pw-quadrant-tasks .completed .pw-matrix-row-title { color: var(--subtle); text-decoration: line-through; }
+  .pw-quadrant-add { display: inline-flex; align-items: center; gap: var(--space-1); }
   .pw-quadrant footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-2); margin-block-start: auto; padding-block-start: var(--space-2); border-top: 1px solid var(--line); color: var(--quadrant-muted); font-size: var(--text-small); font-variant-numeric: tabular-nums; }
   .pw-quadrant footer span { white-space: nowrap; }
   .pw-quadrant footer button { min-height: var(--form-control-height); color: var(--quadrant-tone); font-weight: 700; white-space: nowrap; }
@@ -216,8 +229,12 @@ body { background: var(--canvas); color: var(--ink); }
     .pw-matrix-grid { gap: var(--space-4); }
     .pw-quadrant header { display: flex; align-items: start; justify-content: space-between; gap: var(--space-4); }
     .pw-quadrant header .pw-quadrant-detail { display: block; }
+    .pw-quadrant-visual { flex: none; flex-direction: column; align-items: end; }
+    .pw-matrix-row { grid-template-columns: minmax(0, 1fr) auto auto; }
+    .pw-matrix-row time { grid-area: 1 / 2; }
+    .pw-matrix-row > svg { grid-area: 1 / 3; }
     .pw-quadrant-icon { flex: none; width: var(--quadrant-icon-size); height: var(--quadrant-icon-size); padding: var(--space-3); border-radius: var(--panel-radius); background: color-mix(in srgb, var(--surface), var(--quadrant-tone) 13%); }
-    .pw-quadrant-tasks li:nth-child(3n + 2) { margin-block-start: var(--space-2); }
+    .pw-quadrant-tasks:not(.expanded) li:nth-child(3n + 2) { margin-block-start: var(--space-2); }
   }
   @media (min-width: 52rem) {
     .pw-shell { grid-template: 1fr / var(--rail-width) minmax(0, 1fr); }

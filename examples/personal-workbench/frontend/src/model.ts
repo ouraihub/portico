@@ -7,6 +7,8 @@ export type Task = {
   status: Status;
   priority: '高' | '普通';
   urgent?: boolean;
+  dueDate?: string;
+  statusBeforeCompletion?: Exclude<Status, '已完成'>;
 };
 export type Project = { id: string; name: string; detail: string };
 export type Appointment = { id: string; date: string; time: string; title: string };

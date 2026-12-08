@@ -4,9 +4,13 @@
   import Zap from '@lucide/svelte/icons/zap';
   import Coffee from '@lucide/svelte/icons/coffee';
   import Users from '@lucide/svelte/icons/users';
+  import CalendarDays from '@lucide/svelte/icons/calendar-days';
+  import CircleCheck from '@lucide/svelte/icons/circle-check';
+  import Ellipsis from '@lucide/svelte/icons/ellipsis';
+  import Plus from '@lucide/svelte/icons/plus';
   import { statuses, type Status, type Task, type Project } from './model.js';
 
-  type TaskChange = Partial<Pick<Task, 'status' | 'priority' | 'urgent'>>;
+  type TaskChange = Partial<Pick<Task, 'status' | 'priority' | 'urgent' | 'statusBeforeCompletion' | 'dueDate'>>;
   const views = [
     { id: 'status', label: '状态看板' },
     { id: 'matrix', label: '重要·紧急矩阵' },
@@ -18,15 +22,17 @@
     { id: 'urgent', title: '授权做', label: '不重要、紧急', detail: '可以委派或限时处理', icon: Users, priority: '普通', urgent: true },
   ] as const;
 
-  let { tasks, projects, board, filter = $bindable(), update }: {
+  let { tasks, projects, board, filter = $bindable(), update, createTask }: {
     tasks: Task[]; projects: Project[]; board: boolean;
     filter: Status | 'pending' | '';
     update: (id: string, change: TaskChange) => void;
+    createTask: (defaults: Pick<Task, 'priority' | 'urgent'>, trigger: HTMLButtonElement) => void;
   } = $props();
 
   let filterControl = $state<HTMLSelectElement>();
   let view = $state<typeof views[number]['id']>('status');
   const previewCount = 3;
+  const dueDateFormat = new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric' });
   let expanded = $state<Partial<Record<typeof quadrants[number]['id'], boolean>>>({});
   let matrixDialog = $state<HTMLDialogElement>();
   let selectedTask = $state<Task>();
@@ -79,6 +85,18 @@
     matrixDialog.close();
     void changeTask(trigger, selectedTask, { priority: to.priority, urgent: to.urgent }, to.label);
   }
+
+  function toggleComplete(task: Task) {
+    const previous = task.status;
+    if (previous === '已完成') {
+      const status = task.statusBeforeCompletion ?? '待办';
+      update(task.id, { status, statusBeforeCompletion: undefined });
+      announcement = `${task.title}已恢复为「${status}」`;
+    } else {
+      update(task.id, { status: '已完成', statusBeforeCompletion: previous });
+      announcement = `${task.title}已完成`;
+    }
+  }
 </script>
 
 <p class="sr-only" role="status">{announcement}</p>
@@ -88,7 +106,7 @@
     <span><strong>{task.title}</strong><small>{projects.find(project => project.id === task.project)?.name ?? '无关联项目'}{task.priority === '高' ? ' · 重要' : ''}{task.urgent ? ' · 紧急' : ''}</small></span>
     <select aria-label={task.title + '的状态'} value={task.status} onchange={({ currentTarget }) => {
       const status = currentTarget.value as Status;
-      void changeTask(currentTarget, task, { status }, status);
+      void changeTask(currentTarget, task, { status, statusBeforeCompletion: undefined }, status);
     }}>
       {#each statuses as status (status)}<option value={status}>{status}</option>{/each}
     </select>
@@ -134,24 +152,48 @@
                   <p>{quadrant.label}</p>
                   <p class="pw-quadrant-detail">{quadrant.detail}</p>
                 </div>
-                <quadrant.icon class="pw-quadrant-icon" aria-hidden="true" strokeWidth={1.5} />
+                <div class="pw-quadrant-visual">
+                  {#if expanded[quadrant.id]}<span class="pw-quadrant-count">{group.length} 项</span>{/if}
+                  <quadrant.icon class="pw-quadrant-icon" aria-hidden="true" strokeWidth={1.5} />
+                </div>
               </header>
-              <ul class="pw-quadrant-tasks" id={'pw-quadrant-tasks-' + quadrant.id}>
+              <ul class="pw-quadrant-tasks" class:expanded={expanded[quadrant.id]} id={'pw-quadrant-tasks-' + quadrant.id}>
                 {#each (expanded[quadrant.id] ? group : group.slice(-previewCount)) as task (task.id)}
-                  <li id={'pw-item-' + task.id}>
-                    <button type="button" class="pw-matrix-task" aria-haspopup="dialog" onclick={({ currentTarget }) => openTask(task, quadrant, currentTarget)}>
-                      {task.title}
-                      {#if expanded[quadrant.id]}
-                        <small>{projects.find(project => project.id === task.project)?.name ?? '无关联项目'} · {task.status}</small>
-                      {/if}
-                    </button>
+                  <li id={'pw-item-' + task.id} class:completed={task.status === '已完成'}>
+                    {#if expanded[quadrant.id]}
+                      <label class="pw-matrix-complete">
+                        <input type="checkbox" checked={task.status === '已完成'}
+                          aria-label={(task.status === '已完成' ? '取消完成 ' : '完成 ') + task.title}
+                          onchange={() => toggleComplete(task)} />
+                      </label>
+                      <button type="button" class="pw-matrix-row" aria-haspopup="dialog" aria-label={'查看任务 ' + task.title}
+                        onclick={({ currentTarget }) => openTask(task, quadrant, currentTarget)}>
+                        <span class="pw-matrix-row-title">{task.title}</span>
+                        {#if task.dueDate}
+                          <time datetime={task.dueDate} title={task.dueDate}>
+                            <CalendarDays size={14} aria-hidden="true" />{dueDateFormat.format(new Date(task.dueDate + 'T12:00'))}
+                          </time>
+                        {/if}
+                        <Ellipsis size={16} aria-hidden="true" />
+                      </button>
+                    {:else}
+                      <button type="button" class="pw-matrix-task" aria-haspopup="dialog"
+                        onclick={({ currentTarget }) => openTask(task, quadrant, currentTarget)}>{task.title}</button>
+                    {/if}
                   </li>
                 {:else}
-                  {#if expanded[quadrant.id]}<li class="pw-muted">暂无任务</li>{/if}
+                  {#if expanded[quadrant.id]}
+                    <li class="pw-quadrant-empty"><CircleCheck size={24} aria-hidden="true" /><span>暂无任务</span></li>
+                  {/if}
                 {/each}
               </ul>
               <footer>
-                <span>{group.length} 项任务</span>
+                {#if expanded[quadrant.id]}
+                  <button type="button" class="pw-quadrant-add" aria-label={'添加任务到' + quadrant.title}
+                    onclick={({ currentTarget }) => createTask(quadrant, currentTarget)}><Plus size={16} aria-hidden="true" />添加任务</button>
+                {:else}
+                  <span>{group.length} 项任务</span>
+                {/if}
                 <button type="button" aria-label={(expanded[quadrant.id] ? '收起' : '查看全部') + quadrant.title + '的任务'}
                   aria-expanded={Boolean(expanded[quadrant.id])} aria-controls={'pw-quadrant-tasks-' + quadrant.id}
                   onclick={() => expanded[quadrant.id] = !expanded[quadrant.id]}>{expanded[quadrant.id] ? '收起' : '查看全部'}</button>
@@ -165,6 +207,13 @@
           <div class="pw-form">
             <h2 id="pw-matrix-task-title">{selectedTask.title}</h2>
             <p class="pw-muted">{projects.find(project => project.id === selectedTask?.project)?.name ?? '无关联项目'} · {selectedTask.status}</p>
+            <label>截止日期（可选）
+              <input type="date" value={selectedTask.dueDate ?? ''} onchange={({ currentTarget }) => {
+                if (!selectedTask) return;
+                update(selectedTask.id, { dueDate: currentTarget.value || undefined });
+                announcement = `${selectedTask.title}的截止日期已更新`;
+              }} />
+            </label>
             <fieldset class="pw-matrix-move">
               <legend>移至象限</legend>
               {#each quadrants as option (option.id)}

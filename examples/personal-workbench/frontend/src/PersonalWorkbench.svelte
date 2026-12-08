@@ -122,11 +122,15 @@
     void open(panel);
   }
 
-  async function startCreate(action: CreateKind) {
+  async function startCreate(action: CreateKind, defaults?: Pick<Task, 'priority' | 'urgent'>) {
     kind = action;
     await tick();
     const form = dialog.querySelector('form');
     form?.reset();
+    if (form && defaults) {
+      form.querySelector<HTMLSelectElement>('select[name=priority]')!.value = defaults.priority;
+      form.querySelector<HTMLSelectElement>('select[name=urgent]')!.value = defaults.urgent ? 'yes' : 'no';
+    }
     const day = form?.querySelector<HTMLInputElement>('input[name=date]');
     if (day) day.value = localDate();
     dialog.showModal();
@@ -142,6 +146,7 @@
     if (kind === 'tasks') data.tasks.push({
       id, title, project: String(form.get('project') ?? ''), status: '待办',
       priority: form.get('priority') === '高' ? '高' : '普通', urgent: form.get('urgent') === 'yes',
+      dueDate: String(form.get('dueDate') ?? '') || undefined,
     });
     else if (kind === 'projects') data.projects.push({ id, name: title, detail });
     else if (kind === 'schedule') {
@@ -152,7 +157,7 @@
     feedback = '已保存：' + title;
   }
 
-  function update(id: string, change: Partial<Pick<Task, 'status' | 'priority' | 'urgent'>>) {
+  function update(id: string, change: Partial<Pick<Task, 'status' | 'priority' | 'urgent' | 'statusBeforeCompletion' | 'dueDate'>>) {
     const task = data.tasks.find(item => item.id === id);
     if (task) Object.assign(task, change);
   }
@@ -199,7 +204,8 @@
     {:else if selected === 'today'}
       <Overview {data} today={todaysSchedule} {open} />
     {:else if selected === 'tasks' || selected === 'board'}
-      <Tasks tasks={data.tasks} projects={data.projects} board={selected === 'board'} bind:filter={taskFilter} {update} />
+      <Tasks tasks={data.tasks} projects={data.projects} board={selected === 'board'} bind:filter={taskFilter} {update}
+        createTask={(defaults, trigger) => { trigger.focus({ preventScroll: true }); void startCreate('tasks', defaults); }} />
     {:else if selected === 'projects'}
       <div class="pw-projects">
         {#each data.projects as project (project.id)}
@@ -249,6 +255,7 @@
       <label>关联项目<select name="project"><option value="">无关联项目</option>{#each data.projects as project (project.id)}<option value={project.id}>{project.name}</option>{/each}</select></label>
       <label>重要程度<select name="priority"><option value="普通">不重要</option><option value="高">重要</option></select></label>
       <label>紧急程度<select name="urgent"><option value="no">不紧急</option><option value="yes">紧急</option></select></label>
+      <label>截止日期（可选）<input name="dueDate" type="date" /></label>
     {:else if kind === 'schedule'}
       <label>日期<input name="date" type="date" required /></label>
       <label>时间<input name="time" type="time" required /></label>
