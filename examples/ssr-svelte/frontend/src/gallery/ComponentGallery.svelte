@@ -18,19 +18,23 @@
 
 <nav class="gallery-jump" aria-label="案例导航">
   {#each cases as item (item.id)}
-    <a class="gallery-link" href={'#case-' + item.id}>{item.name}</a>
+    <a class="gallery-link" href={'#case-' + item.id}>{item.id === 'input' ? 'Input' : item.name}</a>
   {/each}
 </nav>
-<div class="gallery-grid">
+<div class="gallery-cases">
   {#each cases as item (item.id)}
-    <section class="card gallery-card" id={'case-' + item.id}>
-      <h2>{item.name}</h2>
-      <p class="lede">{item.description}</p>
-      <div class="my-4"><item.example /></div>
-      <details>
-        <summary>查看 {item.name} 源码</summary>
-        <pre class="gallery-source"><code>{item.source.trim()}</code></pre>
-      </details>
+    <section class="gallery-case" id={'case-' + item.id} aria-labelledby={'case-heading-' + item.id}>
+      <header>
+        <h2 id={'case-heading-' + item.id}>{item.name}</h2>
+        <p class="lede">{item.description}</p>
+      </header>
+      <div class="gallery-example">
+        <item.example />
+        <details>
+          <summary aria-label={`查看源码 · ${item.name}`}>查看源码</summary>
+          <pre class="gallery-source"><code>{item.source.trim()}</code></pre>
+        </details>
+      </div>
     </section>
   {/each}
 </div>

@@ -1,6 +1,22 @@
-export function wireWorkspace(workspace: HTMLElement, showDashboardSection: (section: string, label: string) => void) {
+export function wireWorkspace(workspace: HTMLElement, showDashboardSection: (section: string) => void) {
   const links = Array.from(workspace.querySelectorAll<HTMLAnchorElement>('#workspace-nav a'));
   const panels = Array.from(workspace.querySelectorAll<HTMLElement>('[data-panel]'));
+  const menu = workspace.querySelector<HTMLButtonElement>('#workspace-menu')!;
+  const menuLabel = menu.querySelector('span')!;
+  const dashboardHeading = workspace.querySelector('[data-panel="/workbench"] h1')!;
+  const overviewTitle = dashboardHeading.textContent;
+
+  function setMenu(open: boolean) {
+    menu.setAttribute('aria-expanded', String(open));
+  }
+
+  menu.hidden = false;
+  menu.addEventListener('click', () => setMenu(menu.getAttribute('aria-expanded') !== 'true'));
+  workspace.querySelector('.dashboard-sidebar')!.addEventListener('keydown', event => {
+    if (!(event instanceof KeyboardEvent) || event.key !== 'Escape' || menu.getAttribute('aria-expanded') !== 'true') return;
+    setMenu(false);
+    menu.focus();
+  });
   // Keep the density rendered by Zig until the native form submits a new choice.
   const previewSearch = location.pathname === '/preview' ? location.search : '';
 
@@ -10,13 +26,16 @@ export function wireWorkspace(workspace: HTMLElement, showDashboardSection: (sec
 
     const subsection = links.find(link => link.pathname === location.pathname && link.hash && link.hash === location.hash);
     const current = subsection ?? links.find(link => link.pathname === location.pathname && !link.hash);
-    showDashboardSection(subsection?.hash.slice(1) ?? '', subsection?.textContent ?? '');
+    showDashboardSection(subsection?.hash.slice(1) ?? '');
+    dashboardHeading.textContent = subsection?.textContent ?? overviewTitle;
+    if (current) menuLabel.textContent = current.textContent;
+    setMenu(false);
     for (const item of panels) item.hidden = item !== panel;
     for (const link of links) {
       if (link === current) link.setAttribute('aria-current', subsection ? 'location' : 'page');
       else link.removeAttribute('aria-current');
     }
-    document.title = panel.dataset.title!;
+    document.title = subsection ? `${subsection.textContent} · Portico` : panel.dataset.title!;
     if (focus) {
       panel.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
       window.scrollTo(0, 0);

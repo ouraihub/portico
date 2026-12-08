@@ -6,19 +6,17 @@
   import ActivityCharts from './ActivityCharts.svelte';
 
   let view = $state('');
-  let viewLabel = $state('');
   let overview = $derived(view === '');
 
-  export function showSection(section: string, label: string) {
+  export function showSection(section: string) {
     view = section;
-    viewLabel = label;
   }
 
   const ranges = [
-    { name: '今天', metrics: [5, 3, 7], opened: [2, 4, 3, 5, 6, 4, 7], completed: [1, 2, 2, 4, 3, 4, 5] },
-    { name: '近 7 天', metrics: [12, 6, 28], opened: [8, 10, 12, 16, 14, 18, 24], completed: [5, 6, 8, 10, 9, 12, 15] },
-    { name: '近 30 天', metrics: [42, 16, 109], opened: [19, 27, 23, 32, 29, 35, 38], completed: [12, 19, 17, 20, 25, 24, 29] },
-    { name: '本月', metrics: [35, 11, 84], opened: [12, 20, 18, 24, 23, 27, 30], completed: [7, 16, 12, 18, 16, 22, 23] },
+    { name: '今天', opened: [2, 4, 3, 5, 6, 4, 7], completed: [1, 2, 2, 4, 3, 4, 5] },
+    { name: '近 7 天', opened: [8, 10, 12, 16, 14, 18, 24], completed: [5, 6, 8, 10, 9, 12, 15] },
+    { name: '近 30 天', opened: [19, 27, 23, 32, 29, 35, 38], completed: [12, 19, 17, 20, 25, 28, 34] },
+    { name: '本月', opened: [12, 20, 18, 24, 23, 27, 30], completed: [7, 16, 12, 18, 16, 22, 23] },
   ];
   let rangeIndex = $state(1);
   let range = $derived(ranges[rangeIndex]);
@@ -42,13 +40,6 @@
   ];
   const memos = ['整理会议纪要', '更新项目记录', '准备演示材料'];
   const review = ['回顾目标完成情况', '记录本周成果', '整理问题与改进', '列出下周计划'];
-  let metrics = $derived([
-    { label: '待办任务', value: range.metrics[0], icon: '☷', note: range.name },
-    { label: '进行中', value: range.metrics[1], icon: '◷', note: range.name },
-    { label: '已完成', value: range.metrics[2], icon: '✓', note: range.name },
-    { label: '今日安排', value: schedule.length, icon: '▦', note: '日程示例' },
-    { label: '本周目标', value: goals.length, icon: '☆', note: '目标示例' },
-  ]);
 
   function addTask(event: SubmitEvent) {
     event.preventDefault();
@@ -59,39 +50,19 @@
   }
 </script>
 
-<div class="dashboard-ranges" role="group" aria-label="统计范围" hidden={!overview && view !== 'activity'}>
-  {#each ranges as item, i (item.name)}
-    <Button variant={rangeIndex === i ? 'default' : 'outline'} aria-pressed={rangeIndex === i} onclick={() => rangeIndex = i}>{item.name}</Button>
-  {/each}
-</div>
-{#if !overview}
-  <h2 class="dashboard-view-title">{viewLabel}</h2>
-{/if}
-<div class="dashboard-metrics" aria-label="工作指标" hidden={!overview}>
-  {#each metrics as metric (metric.label)}
-    <Card.Root size="sm">
-      <Card.Content>
-        <span class="metric-icon" aria-hidden="true">{metric.icon}</span>
-        <span class="metric-label">{metric.label}</span>
-        <strong class="metric-value">{metric.value}</strong>
-        <small class="metric-label">{metric.note}</small>
-      </Card.Content>
-    </Card.Root>
-  {/each}
-</div>
-
-<div hidden={!overview && view !== 'activity'}>
-  <ActivityCharts period={range.name} opened={range.opened} completed={range.completed} />
-</div>
-
 <div class="dashboard-split" class:focused={!overview} hidden={!overview && view !== 'tasks' && view !== 'schedule'}>
   <section id="tasks" hidden={!overview && view !== 'tasks'}>
     <Card.Root>
       <Card.Header>
-        <Card.Title>今日待办清单</Card.Title>
-        <Card.Description><span role="status">剩余 {remaining} 项 / 共 {tasks.length} 项</span> · 刷新后恢复演示数据</Card.Description>
+        {#if overview}<Card.Title>今日待办</Card.Title>{/if}
+        <Card.Description><span role="status">剩余 {remaining} 项 / 共 {tasks.length} 项</span></Card.Description>
       </Card.Header>
       <Card.Content>
+        <form class="task-add" onsubmit={addTask}>
+          <label for="new-task" class="sr-only">任务名称</label>
+          <Input id="new-task" bind:value={taskName} maxlength={80} required placeholder="输入任务名称" />
+          <Button type="submit">添加任务</Button>
+        </form>
         <ul class="task-list">
           {#each tasks as task (task.id)}
             <li>
@@ -101,17 +72,12 @@
             </li>
           {/each}
         </ul>
-        <form class="task-add" onsubmit={addTask}>
-          <label for="new-task" class="sr-only">任务名称</label>
-          <Input id="new-task" bind:value={taskName} maxlength={80} required placeholder="输入任务名称" />
-          <Button type="submit">添加任务</Button>
-        </form>
       </Card.Content>
     </Card.Root>
   </section>
   <section id="schedule" hidden={!overview && view !== 'schedule'}>
     <Card.Root>
-      <Card.Header><Card.Title>今日日程安排</Card.Title><Card.Description>按开始时间排序</Card.Description></Card.Header>
+      {#if overview}<Card.Header><Card.Title>今日安排</Card.Title></Card.Header>{/if}
       <Card.Content>
         <ul class="schedule-list">
           {#each schedule as [time, label] (time)}
@@ -123,10 +89,20 @@
   </section>
 </div>
 
+<section class="dashboard-activity" hidden={!overview && view !== 'activity'} aria-label="周期统计">
+  {#if overview}<h2>工作趋势</h2>{/if}
+  <div class="dashboard-ranges" role="group" aria-label="统计范围">
+    {#each ranges as item, i (item.name)}
+      <Button variant={rangeIndex === i ? 'default' : 'outline'} aria-pressed={rangeIndex === i} onclick={() => rangeIndex = i}>{item.name}</Button>
+    {/each}
+  </div>
+  <ActivityCharts period={range.name} opened={range.opened} completed={range.completed} />
+</section>
+
 <div class="dashboard-bottom" class:focused={!overview} hidden={!overview && view !== 'goals'}>
   <section id="goals">
     <Card.Root>
-      <Card.Header><Card.Title>本周目标</Card.Title><Card.Description>用进度条呈现阶段性目标</Card.Description></Card.Header>
+      {#if overview}<Card.Header><Card.Title>本周目标</Card.Title></Card.Header>{/if}
       <Card.Content>
         <ul class="goal-list">
           {#each goals as goal, i (goal.label)}

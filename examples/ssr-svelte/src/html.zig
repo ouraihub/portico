@@ -3,12 +3,16 @@ const View = enum {
     components,
     preview,
 
-    fn title(view: View) []const u8 {
+    fn label(view: View) []const u8 {
         return switch (view) {
-            .workbench => "日常工作台 · Portico",
-            .components => "组件案例 · Portico",
-            .preview => "Zig SSR 示例 · Portico",
+            .workbench => "日常工作台",
+            .components => "组件案例",
+            .preview => "Zig SSR 示例",
         };
+    }
+
+    fn title(view: View) []const u8 {
+        return view.label() ++ " · Portico";
     }
 };
 
@@ -18,31 +22,33 @@ pub fn page(comptime active: View, compact: bool) []const u8 {
 
 fn render(comptime active: View, comptime compact: bool) []const u8 {
     return
-        \\<!doctype html>
-        \\<html lang="zh-CN">
-        \\<head>
-        \\  <meta charset="utf-8">
-        \\  <meta name="viewport" content="width=device-width, initial-scale=1">
-        \\  <link rel="stylesheet" href="/assets/tokens.css">
-        \\  <link rel="stylesheet" href="/assets/app.css">
+    \\<!doctype html>
+    \\<html lang="zh-CN">
+    \\<head>
+    \\  <meta charset="utf-8">
+    \\  <meta name="viewport" content="width=device-width, initial-scale=1">
+    \\  <link rel="stylesheet" href="/assets/tokens.css">
+    \\  <link rel="stylesheet" href="/assets/app.css">
     ++ "\n<title>" ++ active.title() ++ "</title>\n" ++
         \\</head>
         \\<body>
         \\  <div class="dashboard" id="workspace">
         \\    <aside class="dashboard-sidebar">
-        \\      <a class="dashboard-brand" href="/workbench"><span aria-hidden="true">P</span><strong>Portico<span>示例工作台</span></strong></a>
+        \\      <a class="dashboard-brand" href="/workbench"><span aria-hidden="true">P</span><strong>Portico</strong></a>
+        \\      <button id="workspace-menu" type="button" aria-controls="workspace-nav" aria-expanded="false" hidden>
+    ++ "\n<span>" ++ active.label() ++ "</span> · 菜单\n" ++
+        \\      </button>
         \\      <nav id="workspace-nav" aria-label="工作台导航">
     ++ menuLink(.workbench, active, "日常工作台") ++
         \\        <a class="dashboard-section-link" href="/workbench#activity">工作趋势</a>
         \\        <a class="dashboard-section-link" href="/workbench#tasks">今日待办</a>
         \\        <a class="dashboard-section-link" href="/workbench#schedule">今日安排</a>
         \\        <a class="dashboard-section-link" href="/workbench#goals">本周目标</a>
-    ++ menuLink(.components, active, "组件案例与源码") ++ menuLink(.preview, active, "Zig SSR 示例") ++
+    ++ menuLink(.components, active, "组件案例") ++ menuLink(.preview, active, "Zig SSR 示例") ++
         \\      </nav>
         \\    </aside>
         \\    <main class="dashboard-main">
         \\      <header class="page-header">
-        \\        <p class="eyebrow">Portico · SSR + Svelte</p>
         \\        <div id="page-appearance"></div>
         \\      </header>
     ++ panel(.workbench, active, @embedFile("workbench.html")) ++
@@ -69,28 +75,31 @@ fn panel(comptime view: View, comptime active: View, comptime body: []const u8) 
 fn preview(comptime compact: bool) []const u8 {
     const density = if (compact) "compact" else "default";
     return
-        \\<div lang="en">
-        \\  <header class="panel-heading">
-        \\    <h1 tabindex="-1">Display density</h1>
-        \\    <p class="lede">Choose how much space to leave between items. The setting applies to this URL only.</p>
-        \\  </header>
-        \\  <section class="card density-card" aria-labelledby="density-heading">
-        \\    <h2 id="density-heading">Spacing preview</h2>
-        \\    <p>Current density: <strong id="current-density">
-    ++ density ++ "</strong></p><ul id=\"density-sample\" class=\"sample\" data-density=\"" ++ density ++ "\">\n" ++
-        \\      <li>First item</li><li>Second item</li><li>Third item</li>
+    \\<header class="panel-heading">
+    \\  <h1 tabindex="-1">显示密度</h1>
+    \\  <p class="lede">在浏览器试用列表间距，或提交到 Zig 更新当前地址。</p>
+    \\</header>
+    \\  <section class="card density-card" aria-labelledby="density-heading">
+    \\    <h2 id="density-heading">间距示例</h2>
+    \\    <dl class="density-status">
+    \\      <div><dt>已应用</dt><dd id="current-density">
+    ++ (if (compact) "紧凑" else "默认") ++ "</dd></div>\n" ++
+        \\      <div><dt>当前预览</dt><dd id="preview-density" role="status">
+    ++ (if (compact) "紧凑" else "默认") ++ "</dd></div>\n" ++
+        \\    </dl>
+        \\    <ul id="density-sample" class="sample" data-density="
+    ++ density ++ "\">\n" ++
+        \\      <li>整理本周进度</li><li>准备会议材料</li><li>归档文档与笔记</li>
         \\    </ul>
         \\    <form id="density-form" method="post" action="/preview">
-        \\      <label for="density">Density</label>
-        \\      <div class="actions"><select id="density" name="density">
+        \\      <label for="density">列表密度</label>
+        \\      <div class="actions density-actions"><select id="density" name="density">
     ++ (if (compact)
-        "<option value=\"default\">Default</option><option value=\"compact\" selected>Compact</option>"
+        "<option value=\"default\">默认</option><option value=\"compact\" selected>紧凑</option>"
     else
-        "<option value=\"default\" selected>Default</option><option value=\"compact\">Compact</option>") ++
-        \\      </select><button class="button" type="submit">Apply density</button></div>
+        "<option value=\"default\" selected>默认</option><option value=\"compact\">紧凑</option>") ++
+        \\      </select><span id="density-enhanced"></span><button class="button" type="submit">提交到服务端</button></div>
         \\    </form>
-        \\    <div id="density-enhanced"></div>
         \\  </section>
-        \\</div>
     ;
 }

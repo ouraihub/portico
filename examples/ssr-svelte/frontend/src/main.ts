@@ -11,9 +11,10 @@ if (appearance) mount(AppearanceControls, { target: appearance });
 const target = document.querySelector('#density-enhanced');
 const select = document.querySelector<HTMLSelectElement>('#density');
 const sample = document.querySelector<HTMLElement>('#density-sample');
+const previewDensity = document.querySelector<HTMLElement>('#preview-density');
 
-if (target && select && sample) {
-  mount(DensityControls, { target, props: { select, sample } });
+if (target && select && sample && previewDensity) {
+  mount(DensityControls, { target, props: { select, sample, status: previewDensity } });
 }
 
 const gallery = document.querySelector('#component-gallery');

@@ -4,6 +4,8 @@
   let { period, opened, completed }: { period: string; opened: number[]; completed: number[] } = $props();
   const days = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
   let max = $derived(Math.max(...opened, ...completed, 1));
+  let openedTotal = $derived(opened.reduce((total, count) => total + count, 0));
+  let completedTotal = $derived(completed.reduce((total, count) => total + count, 0));
   const allocation = [
     { label: '项目工作', share: 36, color: 'var(--chart-1)' },
     { label: '资料整理', share: 22, color: 'var(--chart-2)' },
@@ -22,8 +24,8 @@
 <div class="dashboard-split" id="activity">
   <Card.Root>
     <Card.Header>
-      <Card.Title>工作任务趋势</Card.Title>
-      <Card.Description>{period} · 新增与完成任务走势</Card.Description>
+      <Card.Title>{period}任务统计</Card.Title>
+      <Card.Description>采样合计 · 新增 {openedTotal} 项 · 完成 {completedTotal} 项</Card.Description>
     </Card.Header>
     <Card.Content>
       <div class="chart-key" aria-hidden="true">
@@ -34,7 +36,7 @@
         {#each opened as count, i (i)}
           <li>
             <span class="sr-only">采样点 {i + 1}：新增 {count}，完成 {completed[i]}</span>
-            <div class="bar-pair" aria-hidden="true" title={`新增 ${count}，完成 ${completed[i]}`}>
+            <div class="bar-pair" aria-hidden="true">
               <span style:height={`${count / max * 100}%`}></span>
               <span style:height={`${completed[i] / max * 100}%`}></span>
             </div>
@@ -42,6 +44,18 @@
           </li>
         {/each}
       </ul>
+      <details class="chart-data">
+        <summary>查看数据</summary>
+        <table>
+          <caption class="sr-only">{period}任务采样数值</caption>
+          <thead><tr><th scope="col">采样点</th><th scope="col">新增</th><th scope="col">完成</th></tr></thead>
+          <tbody>
+            {#each opened as count, i (i)}
+              <tr><th scope="row">{period === '近 7 天' ? days[i] : `#${i + 1}`}</th><td>{count}</td><td>{completed[i]}</td></tr>
+            {/each}
+          </tbody>
+        </table>
+      </details>
     </Card.Content>
   </Card.Root>
   <Card.Root>

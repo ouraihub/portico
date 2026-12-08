@@ -12,6 +12,7 @@
   --focus: #368058;
   --danger: #a62638;
   --control-radius: .5rem;
+  --form-control-height: 2.75rem;
   --sidebar: var(--primary);
   --on-sidebar: var(--on-primary);
   --sidebar-hover: color-mix(in srgb, var(--on-sidebar) 18%, var(--sidebar));
