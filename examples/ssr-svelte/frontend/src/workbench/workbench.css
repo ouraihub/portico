@@ -67,4 +67,8 @@
     .allocation { grid-template-columns: minmax(6rem, 1fr) minmax(7rem, 1fr); }
     .dashboard-bottom { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
+  .dashboard-split.focused, .dashboard-bottom.focused { grid-template-columns: minmax(0, 1fr); }
+  .dashboard-view-title { margin-bottom: .75rem; }
 }
+
+.dashboard [hidden] { display: none; }

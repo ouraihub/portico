@@ -15,4 +15,5 @@ const gallery = document.querySelector('#component-gallery');
 if (gallery) mount(ComponentGallery, { target: gallery });
 
 const dashboard = document.querySelector('#daily-workbench');
-if (dashboard) mount(DailyWorkbench, { target: dashboard });
+const navigation = document.querySelector<HTMLElement>('#dashboard-nav');
+if (dashboard && navigation) mount(DailyWorkbench, { target: dashboard, props: { navigation } });

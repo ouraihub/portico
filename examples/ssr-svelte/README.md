@@ -16,7 +16,7 @@ The checked-in files in `src/assets/` are embedded by Zig. You don't need Node.j
 
 Open <http://127.0.0.1:8080/preview>. The server binds loopback only. Override the port with `PORTICO_PREVIEW_PORT=8090 zig build run` (PowerShell: `$env:PORTICO_PREVIEW_PORT = '8090'; zig build run`).
 
-Open [the daily dashboard](http://127.0.0.1:8080/workbench) for a sidebar, metrics, charts, tasks, a schedule and goals assembled from Vega components. Date ranges select sample statistics; task edits are local and reset on reload. The [dashboard source](frontend/src/workbench) shows how the cards and charts fit together.
+Open [the daily dashboard](http://127.0.0.1:8080/workbench) for a sidebar, metrics, charts, tasks, a schedule and goals assembled from Vega components. The sidebar switches the content pane without reloading. Task edits survive these switches but reset when the page reloads. The [dashboard source](frontend/src/workbench) shows how the cards and charts fit together.
 
 Open [the component gallery](http://127.0.0.1:8080/components) to try **Button**, **Badge**, **Card**, and **Input with FieldDescription**. Each example expands to the exact `.svelte` source used in the preview. The catalog and navigation remain visible with JavaScript disabled. More components are available from the [upstream catalog](https://www.shadcn-svelte.com/docs/components) and can be added on demand.
 
@@ -27,7 +27,7 @@ The [example files](frontend/src/gallery) are separate from the generated UI pri
 1. Disable JavaScript, reload `/preview`, select **Compact**, and click **Apply density**. In the Network panel with Preserve log enabled, the POST should return `303` and the following GET `/preview?density=compact` should show Compact selected and tighter spacing. Apply **Default** to switch back. A submitted value other than `default` or `compact` returns `400`.
 2. Enable JavaScript and reload. Select **Compact** and click **Try selected density**. The spacing changes in place without navigation or an HTTP request, but **Current density** stays unchanged until **Apply density** submits the native form. Click **Dark theme** to switch the SSR surface and the Vega controls together.
 3. Visit <http://127.0.0.1:8080/preview.json?density=compact> for the JSON sibling (`{"density":"compact"}`).
-4. On `/workbench`, switch the sample date range, check off or add a task, and toggle the theme. On `/components`, open a source panel and try the corresponding component. Disable JavaScript to check that the component catalog and SSR preview remain reachable.
+4. On `/workbench`, use the sidebar to switch panels and return to the overview without a reload. Add or check off a task and verify it stays changed across panel switches. Check the date range and theme controls. On `/components`, try a component and open its source panel. With JavaScript disabled, the component catalog and SSR preview remain reachable.
 
 ## Optional frontend rebuild
 

@@ -1,10 +1,40 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { Badge } from '$lib/components/ui/badge/index.js';
   import { Button } from '$lib/components/ui/button/index.js';
   import * as Card from '$lib/components/ui/card/index.js';
   import { Input } from '$lib/components/ui/input/index.js';
   import ThemeToggle from '../ThemeToggle.svelte';
   import ActivityCharts from './ActivityCharts.svelte';
+
+  let { navigation }: { navigation: HTMLElement } = $props();
+  let links = $derived(Array.from(navigation.querySelectorAll<HTMLAnchorElement>('a')));
+  let selected = $state(window.location.hash);
+  let current = $derived(links.find(link => link.hash === selected) ?? links[0]);
+  let view = $derived(current.hash.slice(1) || 'overview');
+  let overview = $derived(view === 'overview');
+
+  onMount(() => {
+    const menu = navigation;
+    function selectView(event: MouseEvent) {
+      if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const target = event.target instanceof Element ? event.target.closest('a') : null;
+      const link = links.find(item => item === target);
+      if (!link) return;
+      event.preventDefault();
+      selected = link.hash;
+    }
+
+    menu.addEventListener('click', selectView);
+    return () => menu.removeEventListener('click', selectView);
+  });
+
+  $effect(() => {
+    for (const link of links) {
+      if (link === current) link.setAttribute('aria-current', overview ? 'page' : 'true');
+      else link.removeAttribute('aria-current');
+    }
+  });
 
   const ranges = [
     { name: '今天', metrics: [5, 3, 7], opened: [2, 4, 3, 5, 6, 4, 7], completed: [1, 2, 2, 4, 3, 4, 5] },
@@ -52,14 +82,17 @@
 </script>
 
 <div class="dashboard-toolbar">
-  <div class="dashboard-ranges" role="group" aria-label="统计范围">
+  <div class="dashboard-ranges" role="group" aria-label="统计范围" hidden={!overview && view !== 'activity'}>
     {#each ranges as item, i (item.name)}
       <Button variant={rangeIndex === i ? 'default' : 'outline'} aria-pressed={rangeIndex === i} onclick={() => rangeIndex = i}>{item.name}</Button>
     {/each}
   </div>
   <ThemeToggle label="深色主题" />
 </div>
-<div class="dashboard-metrics" aria-label="工作指标">
+{#if !overview}
+  <h2 class="dashboard-view-title">{current.textContent}</h2>
+{/if}
+<div class="dashboard-metrics" aria-label="工作指标" hidden={!overview}>
   {#each metrics as metric (metric.label)}
     <Card.Root size="sm">
       <Card.Content>
@@ -72,10 +105,12 @@
   {/each}
 </div>
 
-<ActivityCharts period={range.name} opened={range.opened} completed={range.completed} />
+<div hidden={!overview && view !== 'activity'}>
+  <ActivityCharts period={range.name} opened={range.opened} completed={range.completed} />
+</div>
 
-<div class="dashboard-split">
-  <section id="tasks">
+<div class="dashboard-split" class:focused={!overview} hidden={!overview && view !== 'tasks' && view !== 'schedule'}>
+  <section id="tasks" hidden={!overview && view !== 'tasks'}>
     <Card.Root>
       <Card.Header>
         <Card.Title>今日待办清单</Card.Title>
@@ -99,7 +134,7 @@
       </Card.Content>
     </Card.Root>
   </section>
-  <section id="schedule">
+  <section id="schedule" hidden={!overview && view !== 'schedule'}>
     <Card.Root>
       <Card.Header><Card.Title>今日日程安排</Card.Title><Card.Description>按开始时间排序</Card.Description></Card.Header>
       <Card.Content>
@@ -113,7 +148,7 @@
   </section>
 </div>
 
-<div class="dashboard-bottom">
+<div class="dashboard-bottom" class:focused={!overview} hidden={!overview && view !== 'goals'}>
   <section id="goals">
     <Card.Root>
       <Card.Header><Card.Title>本周目标</Card.Title><Card.Description>用进度条呈现阶段性目标</Card.Description></Card.Header>
@@ -129,7 +164,7 @@
       </Card.Content>
     </Card.Root>
   </section>
-  <Card.Root>
+  <Card.Root hidden={!overview}>
     <Card.Header><Card.Title>工作备忘</Card.Title><Card.Description>随手记录与核对</Card.Description></Card.Header>
     <Card.Content>
       <ul class="task-list">
@@ -139,7 +174,7 @@
       </ul>
     </Card.Content>
   </Card.Root>
-  <Card.Root>
+  <Card.Root hidden={!overview}>
     <Card.Header><Card.Title>效率工具</Card.Title><Card.Description>快速访问模板资源</Card.Description></Card.Header>
     <Card.Content>
       <div class="dashboard-tools">
@@ -150,7 +185,7 @@
       </div>
     </Card.Content>
   </Card.Root>
-  <Card.Root>
+  <Card.Root hidden={!overview}>
     <Card.Header><Card.Title>本周复盘</Card.Title><Card.Description>按步骤检查这一周</Card.Description></Card.Header>
     <Card.Content>
       <details class="dashboard-review">
