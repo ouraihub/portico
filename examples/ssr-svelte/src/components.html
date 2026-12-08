@@ -1,46 +1,17 @@
-<!doctype html>
-<html lang="zh-CN">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>组件工作台 · Portico</title>
-  <link rel="stylesheet" href="/assets/tokens.css">
-  <link rel="stylesheet" href="/assets/app.css">
-</head>
-<body>
-  <div class="workbench">
-    <aside class="workbench-sidebar">
-      <p class="eyebrow">Portico · UI</p>
-      <nav class="workbench-nav" aria-label="工作台导航">
-        <a href="/workbench">日常工作台</a>
-        <a href="/components" aria-current="page">组件案例</a>
-        <a href="/preview">SSR 预览</a>
-        <a href="#gallery-catalog">组件目录</a>
-        <a href="https://www.shadcn-svelte.com/docs/components">上游组件文档</a>
-      </nav>
-    </aside>
-    <main class="workbench-main">
-      <header class="page-header">
-        <div>
-          <p class="eyebrow">Svelte 5 / shadcn-svelte Vega</p>
-          <h1>组件工作台</h1>
-          <p class="lede">试用模板自带的组件，展开实际源码查看导入、属性和事件写法。</p>
-        </div>
-        <div id="page-appearance"></div>
-      </header>
-      <div id="component-gallery"></div>
-      <noscript><p class="gallery-intro">启用 JavaScript 可操作案例；下方组件目录无需脚本。</p></noscript>
-      <section class="card" aria-labelledby="gallery-catalog">
-        <h2 id="gallery-catalog">组件目录</h2>
-        <dl class="gallery-catalog">
-          <div><dt>模板自带</dt><dd>Button、Badge、Card、Input、FieldDescription（不是完整的 Field）。</dd></div>
-          <div><dt>按需添加</dt><dd>例如 Table、Tabs、Select、AlertDialog。以实际生成的组件入口和依赖为准。</dd></div>
-        </dl>
-        <p>在模板的 <code>frontend/</code> 中运行：</p>
-        <pre class="gallery-source"><code>pnpm dlx shadcn-svelte@1.8.2 add table tabs</code></pre>
-      </section>
-    </main>
-  </div>
-  <script type="module" src="/assets/app.js"></script>
-</body>
-</html>
+<header class="panel-heading">
+  <p class="eyebrow">Svelte 5 / shadcn-svelte Vega</p>
+  <h1 tabindex="-1">组件工作台</h1>
+  <p class="lede">试用示例自带的组件，展开实际源码查看导入、属性和事件写法。</p>
+</header>
+<div id="component-gallery"></div>
+<noscript><p class="gallery-intro">启用 JavaScript 可操作案例；下方组件目录无需脚本。</p></noscript>
+<section class="card" aria-labelledby="gallery-catalog">
+  <h2 id="gallery-catalog">组件目录</h2>
+  <dl class="gallery-catalog">
+    <div><dt>示例自带</dt><dd>Button、Badge、Card、Input、FieldDescription（不是完整的 Field）。</dd></div>
+    <div><dt>按需添加</dt><dd>例如 Table、Tabs、Select、AlertDialog。以实际生成的组件入口和依赖为准。</dd></div>
+  </dl>
+  <p>在 <code>frontend/</code> 中运行：</p>
+  <pre class="gallery-source"><code>pnpm dlx shadcn-svelte@1.8.2 add table tabs</code></pre>
+  <a class="gallery-link" href="https://www.shadcn-svelte.com/docs/components">上游组件文档</a>
+</section>

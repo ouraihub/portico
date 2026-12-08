@@ -19,16 +19,16 @@ const Controller = struct {
         portico.get("/assets/licenses.txt", portico.Embedded("text/plain; charset=utf-8", @embedFile("assets/licenses.txt")).serve),
     };
 
-    fn getPreview(query: portico.Query(Preference), arena: portico.RequestArena) !portico.Html(.ok) {
-        return .{ .value = try html.page(arena.allocator, @tagName(query.value.density)) };
+    fn getPreview(query: portico.Query(Preference)) portico.Html(.ok) {
+        return .{ .value = html.page(.preview, query.value.density == .compact) };
     }
 
     fn getComponents() portico.Html(.ok) {
-        return .{ .value = @embedFile("components.html") };
+        return .{ .value = html.page(.components, false) };
     }
 
     fn getWorkbench() portico.Html(.ok) {
-        return .{ .value = @embedFile("workbench.html") };
+        return .{ .value = html.page(.workbench, false) };
     }
 
     fn setPreview(form: portico.Form(struct { density: []const u8 })) portico.Error!portico.SeeOther {

@@ -16,7 +16,7 @@ The checked-in files in `src/assets/` are embedded by Zig. You don't need Node.j
 
 Open <http://127.0.0.1:8080/preview>. The server binds loopback only. Override the port with `PORTICO_PREVIEW_PORT=8090 zig build run` (PowerShell: `$env:PORTICO_PREVIEW_PORT = '8090'; zig build run`).
 
-Open [the daily dashboard](http://127.0.0.1:8080/workbench) for a sidebar, metrics, charts, tasks, a schedule and goals assembled from Vega components. The sidebar switches the content pane without reloading. Task edits survive these switches but reset when the page reloads. The [dashboard source](frontend/src/workbench) shows how the cards and charts fit together.
+Open [the daily dashboard](http://127.0.0.1:8080/workbench) for metrics, charts, tasks, a schedule and goals. The three example routes share one sidebar and appearance bar. Navigation updates only the content pane, supports browser Back and Forward, and keeps task edits until a full reload. The [dashboard source](frontend/src/workbench) shows how the cards and charts fit together.
 
 Open [the component gallery](http://127.0.0.1:8080/components) to try **Button**, **Badge**, **Card**, and **Input with FieldDescription**. Each example expands to the exact `.svelte` source used in the preview. The catalog and navigation remain visible with JavaScript disabled. More components are available from the [upstream catalog](https://www.shadcn-svelte.com/docs/components) and can be added on demand.
 
@@ -25,9 +25,9 @@ The [example files](frontend/src/gallery) are separate from the generated UI pri
 ## Browser checks
 
 1. Disable JavaScript, reload `/preview`, select **Compact**, and click **Apply density**. In the Network panel with Preserve log enabled, the POST should return `303` and the following GET `/preview?density=compact` should show Compact selected and tighter spacing. Apply **Default** to switch back. A submitted value other than `default` or `compact` returns `400`.
-2. Enable JavaScript and reload. Select **Compact** and click **Try selected density**. The spacing changes in place, but **Current density** stays unchanged until **Apply density** submits the native form. Change **Palette** or toggle **Dark mode** in the top-right of the page header; the SSR surface and the Vega controls change together. Open **Daily dashboard** and **Component gallery** and verify that both retain your choices.
+2. Enable JavaScript and reload. Select **Compact** and click **Try selected density**. The spacing changes in place, but **Current density** stays unchanged until **Apply density** submits the native form. Change the palette or toggle dark mode in the top-right of the shared header; the SSR surface and the Vega controls change together.
 3. Visit <http://127.0.0.1:8080/preview.json?density=compact> for the JSON sibling (`{"density":"compact"}`).
-4. On `/workbench`, use the sidebar to switch panels and return to the overview without a reload. Add or check off a task and verify it stays changed across panel switches. Check the date range and theme controls. On `/components`, try a component and open its source panel. With JavaScript disabled, the component catalog and SSR preview remain reachable.
+4. Add or check off a task on `/workbench`, switch to the component gallery and SSR preview using the shared sidebar, and return with Back or the sidebar. Verify the task state survives and the current entry is highlighted. With JavaScript disabled, the sidebar links still open the corresponding server-rendered pages.
 
 ## Optional frontend rebuild
 
@@ -42,7 +42,7 @@ pnpm build
 
 The build regenerates `src/assets/app.css`, `app.js`, and `licenses.txt` in the template (not in `frontend/`). Commit these outputs and `frontend/pnpm-lock.yaml` when frontend changes need them. Zig serves the assets, tokens, and notices from `/assets/` on the same origin.
 
-The page header offers Forest (the default) and three palettes adapted from [shadcn-svelte's official base colors](https://www.shadcn-svelte.com/docs/theming#base-colors): Neutral, Slate, and Stone. Each has a light and dark mode. The browser remembers the selected palette and mode across these pages; without JavaScript, the example uses light Forest.
+The appearance bar offers Forest (the default), Neutral, Slate and Stone. The last three use [shadcn-svelte's official base colors](https://www.shadcn-svelte.com/docs/theming#base-colors); Portico adds blue accents to Slate and amber accents to Stone. Each palette has a light and dark mode. The browser remembers both choices. Without JavaScript, the example uses light Forest.
 
 Edit `src/assets/tokens.css` to restyle both the SSR surface and Vega controls. Tailwind's semantic mappings in `frontend/src/app.tailwind.css` use these same variables, so changing token values only requires a Zig rebuild.
 

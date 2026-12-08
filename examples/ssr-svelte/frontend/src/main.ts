@@ -3,6 +3,7 @@ import AppearanceControls from './AppearanceControls.svelte';
 import ComponentGallery from './gallery/ComponentGallery.svelte';
 import DensityControls from './DensityControls.svelte';
 import DailyWorkbench from './workbench/DailyWorkbench.svelte';
+import { wireWorkspace } from './workspace.js';
 
 const appearance = document.querySelector('#page-appearance');
 if (appearance) mount(AppearanceControls, { target: appearance });
@@ -19,5 +20,8 @@ const gallery = document.querySelector('#component-gallery');
 if (gallery) mount(ComponentGallery, { target: gallery });
 
 const dashboard = document.querySelector('#daily-workbench');
-const navigation = document.querySelector<HTMLElement>('#dashboard-nav');
-if (dashboard && navigation) mount(DailyWorkbench, { target: dashboard, props: { navigation } });
+const workspace = document.querySelector<HTMLElement>('#workspace');
+if (dashboard && workspace) {
+  const workbench = mount(DailyWorkbench, { target: dashboard });
+  wireWorkspace(workspace, workbench.showSection);
+}

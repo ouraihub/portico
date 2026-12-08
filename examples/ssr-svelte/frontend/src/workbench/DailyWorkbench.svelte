@@ -1,39 +1,18 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
   import { Badge } from '$lib/components/ui/badge/index.js';
   import { Button } from '$lib/components/ui/button/index.js';
   import * as Card from '$lib/components/ui/card/index.js';
   import { Input } from '$lib/components/ui/input/index.js';
   import ActivityCharts from './ActivityCharts.svelte';
 
-  let { navigation }: { navigation: HTMLElement } = $props();
-  let links = $derived(Array.from(navigation.querySelectorAll<HTMLAnchorElement>('a')));
-  let selected = $state(window.location.hash);
-  let current = $derived(links.find(link => link.hash === selected) ?? links[0]);
-  let view = $derived(current.hash.slice(1) || 'overview');
-  let overview = $derived(view === 'overview');
+  let view = $state('');
+  let viewLabel = $state('');
+  let overview = $derived(view === '');
 
-  onMount(() => {
-    const menu = navigation;
-    function selectView(event: MouseEvent) {
-      if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-      const target = event.target instanceof Element ? event.target.closest('a') : null;
-      const link = links.find(item => item === target);
-      if (!link) return;
-      event.preventDefault();
-      selected = link.hash;
-    }
-
-    menu.addEventListener('click', selectView);
-    return () => menu.removeEventListener('click', selectView);
-  });
-
-  $effect(() => {
-    for (const link of links) {
-      if (link === current) link.setAttribute('aria-current', overview ? 'page' : 'true');
-      else link.removeAttribute('aria-current');
-    }
-  });
+  export function showSection(section: string, label: string) {
+    view = section;
+    viewLabel = label;
+  }
 
   const ranges = [
     { name: '今天', metrics: [5, 3, 7], opened: [2, 4, 3, 5, 6, 4, 7], completed: [1, 2, 2, 4, 3, 4, 5] },
@@ -86,7 +65,7 @@
   {/each}
 </div>
 {#if !overview}
-  <h2 class="dashboard-view-title">{current.textContent}</h2>
+  <h2 class="dashboard-view-title">{viewLabel}</h2>
 {/if}
 <div class="dashboard-metrics" aria-label="工作指标" hidden={!overview}>
   {#each metrics as metric (metric.label)}
