@@ -25,6 +25,14 @@
   --progress-height: .5rem;
   --progress-track: var(--soft);
   --progress-fill: var(--primary);
+  --quadrant-min-height: 9rem;
+  --quadrant-desktop-height: 13rem;
+  --quadrant-icon-size: 4rem;
+  --quadrant-plan: #184e9e;
+  --quadrant-first: #a51e3a;
+  --quadrant-later: #50566f;
+  --quadrant-urgent: #884401;
+  --quadrant-muted: color-mix(in srgb, var(--subtle), var(--ink) 20%);
 }
 
 :is(:root, .palette-swatch) {
@@ -52,6 +60,12 @@
 }
 
 :is(:root, .palette-swatch)[data-theme="dark"] { color-scheme: dark; }
+:root[data-theme="dark"] {
+  --quadrant-plan: #a7c6ff;
+  --quadrant-first: #ffabb9;
+  --quadrant-later: #c5c9df;
+  --quadrant-urgent: #ffc185;
+}
 
 :is(:root, .palette-swatch)[data-theme="dark"]:is(:not([data-palette]), [data-palette="forest"]) {
   --canvas: #111b16;
