@@ -4,7 +4,6 @@
   import { Button } from '$lib/components/ui/button/index.js';
   import * as Card from '$lib/components/ui/card/index.js';
   import { Input } from '$lib/components/ui/input/index.js';
-  import ThemeToggle from '../ThemeToggle.svelte';
   import ActivityCharts from './ActivityCharts.svelte';
 
   let { navigation }: { navigation: HTMLElement } = $props();
@@ -81,13 +80,10 @@
   }
 </script>
 
-<div class="dashboard-toolbar">
-  <div class="dashboard-ranges" role="group" aria-label="统计范围" hidden={!overview && view !== 'activity'}>
-    {#each ranges as item, i (item.name)}
-      <Button variant={rangeIndex === i ? 'default' : 'outline'} aria-pressed={rangeIndex === i} onclick={() => rangeIndex = i}>{item.name}</Button>
-    {/each}
-  </div>
-  <ThemeToggle label="深色主题" />
+<div class="dashboard-ranges" role="group" aria-label="统计范围" hidden={!overview && view !== 'activity'}>
+  {#each ranges as item, i (item.name)}
+    <Button variant={rangeIndex === i ? 'default' : 'outline'} aria-pressed={rangeIndex === i} onclick={() => rangeIndex = i}>{item.name}</Button>
+  {/each}
 </div>
 {#if !overview}
   <h2 class="dashboard-view-title">{current.textContent}</h2>

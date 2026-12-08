@@ -23,13 +23,18 @@ pub fn page(allocator: std.mem.Allocator, density: []const u8) ![]const u8 {
         \\  <link rel="stylesheet" href="/assets/app.css">
         \\</head>
         \\<body><main class="shell">
-        \\  <p class="eyebrow">Portico starter</p>
+        \\  <header class="page-header">
+        \\    <div>
+        \\      <p class="eyebrow">Portico starter</p>
+        \\      <h1>Display density</h1>
+        \\      <p class="lede">Choose how much space to leave between items. The setting applies to this URL only.</p>
+        \\    </div>
+        \\    <div id="page-appearance"></div>
+        \\  </header>
         \\  <nav class="actions" aria-label="Template demos">
         \\    <a class="gallery-link" href="/workbench">Daily dashboard</a>
         \\    <a class="gallery-link" href="/components">Component gallery</a>
         \\  </nav>
-        \\  <h1>Display density</h1>
-        \\  <p class="lede">Choose how much space to leave between items. The setting applies to this URL only.</p>
         \\  <section class="card" aria-labelledby="density-heading">
         \\    <h2 id="density-heading">Spacing preview</h2>
         \\    <p>Current density: <strong id="current-density">

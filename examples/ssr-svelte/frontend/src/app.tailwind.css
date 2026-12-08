@@ -33,6 +33,15 @@
 
 @layer components {
   .shell { width: min(100% - 2rem, 40rem); margin: 3rem auto; }
+  .page-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: .75rem 1rem; }
+  #page-appearance { justify-self: end; }
+  #page-appearance:empty { display: none; }
+  .page-appearance { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .5rem; font-size: .875rem; }
+  .page-appearance select { background: var(--surface); }
+  .page-appearance button { min-height: 2.25rem; }
+  @media (max-width: 38rem) {
+    .page-header { grid-template-columns: minmax(0, 1fr); }
+  }
   .eyebrow { color: var(--primary); font-size: .75rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
   .lede { color: var(--subtle); }
   .card { margin-top: 1.5rem; padding: clamp(1rem, 4vw, 1.5rem); background: var(--surface); border: 1px solid var(--line); border-radius: 1rem; }
@@ -52,7 +61,7 @@
   .workbench-nav a { padding: .4rem .65rem; border-radius: var(--control-radius); }
   .workbench-nav a[aria-current], .workbench-nav a:hover { background: var(--soft); }
   .workbench-main { min-width: 0; padding: clamp(1rem, 4vw, 2.5rem); }
-  .gallery-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; justify-content: space-between; margin-top: 1.5rem; }
+  .gallery-jump { margin-top: 1.5rem; }
   .gallery-grid { display: grid; gap: 1rem; margin-block: 1rem; }
   .gallery-card { min-width: 0; margin-top: 0; }
   .gallery-card:target { outline: 2px solid var(--focus); outline-offset: 2px; }

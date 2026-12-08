@@ -1,5 +1,4 @@
 <script lang="ts">
-  import ThemeToggle from '../ThemeToggle.svelte';
   import BadgeCase from './BadgeCase.svelte';
   import badgeSource from './BadgeCase.svelte?raw';
   import ButtonCase from './ButtonCase.svelte';
@@ -17,14 +16,11 @@
   ];
 </script>
 
-<div class="gallery-toolbar">
-  <nav class="gallery-jump" aria-label="案例导航">
-    {#each cases as item (item.id)}
-      <a class="gallery-link" href={'#case-' + item.id}>{item.name}</a>
-    {/each}
-  </nav>
-  <ThemeToggle label="深色主题" />
-</div>
+<nav class="gallery-jump" aria-label="案例导航">
+  {#each cases as item (item.id)}
+    <a class="gallery-link" href={'#case-' + item.id}>{item.name}</a>
+  {/each}
+</nav>
 <div class="gallery-grid">
   {#each cases as item (item.id)}
     <section class="card gallery-card" id={'case-' + item.id}>

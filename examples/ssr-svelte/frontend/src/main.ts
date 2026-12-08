@@ -1,7 +1,11 @@
 import { mount } from 'svelte';
+import AppearanceControls from './AppearanceControls.svelte';
 import ComponentGallery from './gallery/ComponentGallery.svelte';
 import DensityControls from './DensityControls.svelte';
 import DailyWorkbench from './workbench/DailyWorkbench.svelte';
+
+const appearance = document.querySelector('#page-appearance');
+if (appearance) mount(AppearanceControls, { target: appearance });
 
 const target = document.querySelector('#density-enhanced');
 const select = document.querySelector<HTMLSelectElement>('#density');

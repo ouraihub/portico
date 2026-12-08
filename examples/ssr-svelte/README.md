@@ -25,7 +25,7 @@ The [example files](frontend/src/gallery) are separate from the generated UI pri
 ## Browser checks
 
 1. Disable JavaScript, reload `/preview`, select **Compact**, and click **Apply density**. In the Network panel with Preserve log enabled, the POST should return `303` and the following GET `/preview?density=compact` should show Compact selected and tighter spacing. Apply **Default** to switch back. A submitted value other than `default` or `compact` returns `400`.
-2. Enable JavaScript and reload. Select **Compact** and click **Try selected density**. The spacing changes in place without navigation or an HTTP request, but **Current density** stays unchanged until **Apply density** submits the native form. Click **Dark theme** to switch the SSR surface and the Vega controls together.
+2. Enable JavaScript and reload. Select **Compact** and click **Try selected density**. The spacing changes in place, but **Current density** stays unchanged until **Apply density** submits the native form. Change **Palette** or toggle **Dark mode** in the top-right of the page header; the SSR surface and the Vega controls change together. Open **Daily dashboard** and **Component gallery** and verify that both retain your choices.
 3. Visit <http://127.0.0.1:8080/preview.json?density=compact> for the JSON sibling (`{"density":"compact"}`).
 4. On `/workbench`, use the sidebar to switch panels and return to the overview without a reload. Add or check off a task and verify it stays changed across panel switches. Check the date range and theme controls. On `/components`, try a component and open its source panel. With JavaScript disabled, the component catalog and SSR preview remain reachable.
 
@@ -42,7 +42,9 @@ pnpm build
 
 The build regenerates `src/assets/app.css`, `app.js`, and `licenses.txt` in the template (not in `frontend/`). Commit these outputs and `frontend/pnpm-lock.yaml` when frontend changes need them. Zig serves the assets, tokens, and notices from `/assets/` on the same origin.
 
-Edit values in `src/assets/tokens.css` to restyle both the SSR surface and Vega controls. Tailwind's semantic mappings in `frontend/src/app.tailwind.css` reference the root variables instead of embedding theme values, so a token-value change needs only a Zig rebuild. The template's optional theme switch sets `data-theme` on the root so the same variables are inherited across the document, including by components portaled to the body.
+The page header offers Forest (the default) and three palettes adapted from [shadcn-svelte's official base colors](https://www.shadcn-svelte.com/docs/theming#base-colors): Neutral, Slate, and Stone. Each has a light and dark mode. The browser remembers the selected palette and mode across these pages; without JavaScript, the example uses light Forest.
+
+Edit `src/assets/tokens.css` to restyle both the SSR surface and Vega controls. Tailwind's semantic mappings in `frontend/src/app.tailwind.css` use these same variables, so changing token values only requires a Zig rebuild.
 
 ## Add shadcn-svelte components on demand
 
@@ -71,7 +73,7 @@ Import from the generated component entry in a Svelte component mounted by `fron
 </Card.Root>
 ```
 
-Keep palette values in `src/assets/tokens.css`. If a new component needs more semantic colors, map them to tokens in `frontend/src/app.tailwind.css`; do not copy a second theme or replace the `data-theme` dark variant. Review component-specific CSS imports and dependencies as part of adding it.
+Keep palette values in `src/assets/tokens.css`. If a new component needs more semantic colors, map them to tokens in `frontend/src/app.tailwind.css`. Review component-specific CSS imports and dependencies as part of adding it.
 
 From `frontend/`, run `pnpm check` and `pnpm build`, then rebuild Zig from the starter root (`cd ..` and `zig build run`). Commit the component sources, any `package.json` and `pnpm-lock.yaml` changes, and the regenerated assets. Leave primary content and form submission available in Zig when scripts are disabled. The CLI is only used to add components, not to build or run Zig.
 
