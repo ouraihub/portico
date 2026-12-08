@@ -1,0 +1,13 @@
+<script lang="ts">
+  import * as Breadcrumb from '$lib/components/ui/breadcrumb/index.js';
+</script>
+
+<Breadcrumb.Root>
+  <Breadcrumb.List>
+    <Breadcrumb.Item><Breadcrumb.Link href="#case-breadcrumb">Home</Breadcrumb.Link></Breadcrumb.Item>
+    <Breadcrumb.Separator />
+    <Breadcrumb.Item><Breadcrumb.Link href="#case-breadcrumb">Projects</Breadcrumb.Link></Breadcrumb.Item>
+    <Breadcrumb.Separator />
+    <Breadcrumb.Item><Breadcrumb.Page>Gallery</Breadcrumb.Page></Breadcrumb.Item>
+  </Breadcrumb.List>
+</Breadcrumb.Root>

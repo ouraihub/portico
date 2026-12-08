@@ -5,6 +5,7 @@ pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{});
     const dep = b.dependency("portico", .{ .target = target, .optimize = optimize });
     const portico = dep.module("portico");
+    const gallery_chunks = b.createModule(.{ .root_source_file = b.path("src/assets/chunks.zig") });
 
     const app = b.createModule(.{
         .root_source_file = b.path("src/app.zig"),
@@ -12,6 +13,7 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
     });
     app.addImport("portico", portico);
+    app.addImport("gallery_chunks", gallery_chunks);
 
     const exe = b.addExecutable(.{
         .name = "ssr-svelte",
@@ -33,6 +35,7 @@ pub fn build(b: *std.Build) void {
     });
     test_mod.addImport("portico", portico);
     test_mod.addImport("app", app);
+    test_mod.addImport("gallery_chunks", gallery_chunks);
     const tests = b.addTest(.{ .root_module = test_mod });
     b.step("test", "Test SSR GET, POST redirect, and JSON sibling").dependOn(&b.addRunArtifact(tests).step);
 }

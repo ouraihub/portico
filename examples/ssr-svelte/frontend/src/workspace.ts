@@ -1,4 +1,8 @@
-export function wireWorkspace(workspace: HTMLElement, showDashboardSection: (section: string) => void) {
+export function wireWorkspace(
+  workspace: HTMLElement,
+  showDashboardSection: (section: string) => void,
+  showGallery: (active: boolean) => void,
+) {
   const links = Array.from(workspace.querySelectorAll<HTMLAnchorElement>('#workspace-nav a'));
   const panels = Array.from(workspace.querySelectorAll<HTMLElement>('[data-panel]'));
   const menu = workspace.querySelector<HTMLButtonElement>('#workspace-menu')!;
@@ -31,6 +35,7 @@ export function wireWorkspace(workspace: HTMLElement, showDashboardSection: (sec
     if (current) menuLabel.textContent = current.textContent;
     setMenu(false);
     for (const item of panels) item.hidden = item !== panel;
+    showGallery(location.pathname === '/components');
     for (const link of links) {
       if (link === current) link.setAttribute('aria-current', subsection ? 'location' : 'page');
       else link.removeAttribute('aria-current');

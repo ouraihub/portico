@@ -2,6 +2,7 @@ const std = @import("std");
 const portico = @import("portico");
 const App = @import("app").App;
 const testing = std.testing;
+const chunks = @import("gallery_chunks").chunks;
 const form_headers: []const [2][]const u8 = &.{.{ "content-type", "application/x-www-form-urlencoded" }};
 
 test "native POST redirects to a GET that renders the selected density" {
@@ -60,6 +61,26 @@ test "JSON sibling and same-origin assets retain their own content types" {
     }
 }
 
+test "hashed gallery modules are served and unknown files return 404" {
+    var app: portico.testing.TestApp(App) = undefined;
+    try app.init(testing.allocator, .{}, .{});
+    defer app.deinit();
+
+    const name = chunks.keys()[0];
+    const path = try std.fmt.allocPrint(testing.allocator, "/assets/chunks/{s}", .{name});
+    defer testing.allocator.free(path);
+    var chunk = try app.client.get(path);
+    defer chunk.deinit();
+    try testing.expectEqual(@as(u16, 200), chunk.status);
+    try testing.expectEqualStrings("text/javascript; charset=utf-8", chunk.header("content-type") orelse "");
+    try testing.expectEqualStrings("public, max-age=31536000, immutable", chunk.header("cache-control") orelse "");
+    try testing.expectEqualStrings(chunks.get(name).?, chunk.body);
+
+    var missing = try app.client.get("/assets/chunks/unknown.js");
+    defer missing.deinit();
+    try testing.expectEqual(@as(u16, 404), missing.status);
+}
+
 test "dashboard and component catalog can be reached without running scripts" {
     var app: portico.testing.TestApp(App) = undefined;
     try app.init(testing.allocator, .{}, .{});
@@ -75,5 +96,7 @@ test "dashboard and component catalog can be reached without running scripts" {
     defer catalog.deinit();
     try testing.expectEqual(@as(u16, 200), catalog.status);
     try testing.expectEqualStrings("text/html; charset=utf-8", catalog.header("content-type") orelse "");
-    try testing.expect(std.mem.indexOf(u8, catalog.body, "https://www.shadcn-svelte.com/docs/components") != null);
+    try testing.expect(std.mem.indexOf(u8, catalog.body, "https://www.shadcn-svelte.com/docs/components/trace") != null);
+    try testing.expect(std.mem.indexOf(u8, catalog.body, "pnpm dlx shadcn-svelte@1.8.2 add button calendar popover") != null);
+    try testing.expectEqual(@as(usize, 66), std.mem.count(u8, catalog.body, "官方用法与依赖"));
 }

@@ -18,9 +18,9 @@ Open <http://127.0.0.1:8080/preview>. The server binds loopback only. Override t
 
 Open [the daily dashboard](http://127.0.0.1:8080/workbench) for tasks, a schedule, trends and goals. The three example routes share a desktop sidebar, a compact menu on narrow screens and an appearance switcher. Navigation updates the content pane, supports browser Back and Forward, and keeps task edits until a full reload. Expand the trend data table to review exact counts.
 
-Open [the component gallery](http://127.0.0.1:8080/components) to try **Button**, **Badge**, **Card**, and **Input with FieldDescription**. Each example expands to the exact `.svelte` source used in the preview. The catalog and navigation remain visible with JavaScript disabled. More components are available from the [upstream catalog](https://www.shadcn-svelte.com/docs/components) and can be added on demand.
+Open [the component gallery](http://127.0.0.1:8080/components) to search all 66 components from the [upstream catalog](https://www.shadcn-svelte.com/docs/components) by English name or Chinese description. Each entry has a local preview, its corresponding copyable Svelte files, installation instructions, and a link to the official documentation. Use `/components#case-select` to link directly to an example. The installation catalog remains available with JavaScript disabled.
 
-The [example files](frontend/src/gallery) are separate from the generated UI primitives in `frontend/src/lib/components/ui/`. Use them as starting points for your own Svelte components and keep server forms and write routes in Zig.
+The [gallery cases](frontend/src/gallery/cases) are separate from the generated Vega components in `frontend/src/lib/components/ui/`. Each preview loads on demand. Use the examples as starting points for your own Svelte components and keep server forms and write routes in Zig.
 
 ## Browser checks
 
@@ -40,7 +40,7 @@ pnpm check
 pnpm build
 ```
 
-The build regenerates `src/assets/app.css`, `app.js`, and `licenses.txt` in the template (not in `frontend/`). Commit these outputs and `frontend/pnpm-lock.yaml` when frontend changes need them. Zig serves the assets, tokens, and notices from `/assets/` on the same origin.
+The build regenerates `src/assets/app.css`, `app.js`, `licenses.txt`, `catalog.html`, `chunks.zig`, and the `chunks/` directory. Commit these outputs and any lockfile changes with the frontend sources. Zig embeds and serves the files from the same origin.
 
 The shared appearance bar previews each palette's sidebar, background, card and primary colors in the active light or dark mode. Forest is the default. Neutral, Slate and Stone start from [shadcn-svelte's base colors](https://www.shadcn-svelte.com/docs/theming#base-colors). Wisteria, Rose and Lagoon use tinted surfaces and matching accents, following the palette approach in [Radix Colors](https://www.radix-ui.com/colors/docs/palette-composition/composing-a-palette). The browser remembers both choices. Without JavaScript, the example uses light Forest.
 
@@ -56,7 +56,7 @@ pnpm install --frozen-lockfile
 pnpm dlx shadcn-svelte@1.8.2 add table
 ```
 
-[`components.json`](frontend/components.json) already configures the Vega registry (the CLI default for Tailwind 4), the Tailwind input and the `$lib` aliases. **Use `add`, not `init` or `apply`**: the template already defines a shared theme. Check the generated sources in `frontend/src/lib/components/ui/` and any dependency or stylesheet diff before keeping it. If the CLI offers to overwrite an existing file, keep the existing version unless you explicitly intend to replace it. The starter includes `FieldDescription`, not the full `field` family.
+[`components.json`](frontend/components.json) configures the Vega registry, the Tailwind input and the `$lib` aliases. In a project using these settings, use `add` to install the components needed by a case. Review the generated sources in `frontend/src/lib/components/ui/` and any dependency or stylesheet changes. Preserve the shared theme when bringing components into the example.
 
 Import from the generated component entry in a Svelte component mounted by `frontend/src/main.ts`. The preinstalled Card example shows the same import pattern:
 

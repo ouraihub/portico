@@ -1,40 +1,145 @@
 <script lang="ts">
-  import BadgeCase from './BadgeCase.svelte';
-  import badgeSource from './BadgeCase.svelte?raw';
-  import ButtonCase from './ButtonCase.svelte';
-  import buttonSource from './ButtonCase.svelte?raw';
-  import CardCase from './CardCase.svelte';
-  import cardSource from './CardCase.svelte?raw';
-  import InputCase from './InputCase.svelte';
-  import inputSource from './InputCase.svelte?raw';
+  import { onMount, tick } from 'svelte';
+  import { Button } from '$lib/components/ui/button/index.js';
+  import { groups, cases } from './catalog.js';
+  import { listSourceFiles, loadExample, loadSource } from './examples.js';
 
-  const cases = [
-    { id: 'button', name: 'Button', description: '按钮变体和点击事件', example: ButtonCase, source: buttonSource },
-    { id: 'badge', name: 'Badge', description: '状态和标签变体', example: BadgeCase, source: badgeSource },
-    { id: 'card', name: 'Card', description: '组合 Header、Content 和 Footer', example: CardCase, source: cardSource },
-    { id: 'input', name: 'Input + FieldDescription', description: '双向绑定和辅助文本', example: InputCase, source: inputSource },
-  ];
+  let active = $state(false);
+  let selected = $state(cases[0]);
+  let query = $state('');
+  let sourceMode = $state(false);
+  let selectedFile = $state('');
+  let files = $derived(listSourceFiles(selected.id));
+  let directory: HTMLDetailsElement;
+  let heading: HTMLHeadingElement;
+  let copyStatus = $state('');
+  let search = $derived(query.trim().toLowerCase().replaceAll('-', ' ').split(/\s+/).filter(Boolean));
+  let results = $derived(groups.map(group => ({
+    ...group,
+    cases: group.cases.filter(item => search.every(word => `${item.name} ${item.description} ${group.name}`.toLowerCase().includes(word))),
+  })).filter(group => group.cases.length));
+  const wideLayout = matchMedia('(min-width: 66.0625rem)');
+
+  onMount(() => {
+    function syncDirectory() {
+      directory.open = wideLayout.matches;
+    }
+    syncDirectory();
+    wideLayout.addEventListener('change', syncDirectory);
+    return () => wideLayout.removeEventListener('change', syncDirectory);
+  });
+
+  function readLocation() {
+    if (location.pathname !== '/components') return;
+    const item = cases.find(item => location.hash === `#case-${item.id}`) ?? cases[0];
+    if (selected.id !== item.id) {
+      selected = item;
+      sourceMode = false;
+      selectedFile = '';
+      copyStatus = '';
+    }
+  }
+
+  export function show(visible: boolean) {
+    active = visible;
+    if (visible) readLocation();
+  }
+
+  async function choose(event: MouseEvent, id: string) {
+    if (event.button !== 0 || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    const hash = `#case-${id}`;
+    if (location.hash !== hash) history.pushState(null, '', hash);
+    readLocation();
+    if (!wideLayout.matches) directory.open = false;
+    await tick();
+    heading.focus();
+  }
+
+  async function copy(code: string) {
+    try {
+      await navigator.clipboard.writeText(code);
+      copyStatus = '已复制';
+    } catch {
+      copyStatus = '复制失败，请选中代码手动复制';
+    }
+  }
 </script>
 
-<nav class="gallery-jump" aria-label="案例导航">
-  {#each cases as item (item.id)}
-    <a class="gallery-link" href={'#case-' + item.id}>{item.id === 'input' ? 'Input' : item.name}</a>
-  {/each}
-</nav>
-<div class="gallery-cases">
-  {#each cases as item (item.id)}
-    <section class="gallery-case" id={'case-' + item.id} aria-labelledby={'case-heading-' + item.id}>
-      <header>
-        <h2 id={'case-heading-' + item.id}>{item.name}</h2>
-        <p class="lede">{item.description}</p>
-      </header>
-      <div class="gallery-example">
-        <item.example />
-        <details>
-          <summary aria-label={`查看源码 · ${item.name}`}>查看源码</summary>
-          <pre class="gallery-source"><code>{item.source.trim()}</code></pre>
-        </details>
-      </div>
+<svelte:window onhashchange={readLocation} onpopstate={readLocation} />
+
+<div class="gallery-layout">
+  <details class="gallery-directory" bind:this={directory}>
+    <summary>选组件</summary>
+    <div class="gallery-directory-body">
+      <label for="gallery-search">搜索组件</label>
+      <p class="gallery-count">{results.reduce((count, group) => count + group.cases.length, 0)} 个组件</p>
+      <input id="gallery-search" type="search" bind:value={query} placeholder="例如 Select 或日期" />
+      <nav aria-label="组件目录">
+        {#each results as group (group.name)}
+          <h2>{group.name}</h2>
+          <ul>
+            {#each group.cases as item (item.id)}
+              <li><a href={'#case-' + item.id} aria-current={selected.id === item.id ? 'location' : undefined} onclick={(event) => choose(event, item.id)}>{item.name}</a></li>
+            {/each}
+          </ul>
+        {:else}
+          <p role="status">没有匹配的组件。</p>
+        {/each}
+      </nav>
+    </div>
+  </details>
+
+  <section class="gallery-detail" aria-labelledby="gallery-case-name">
+    <h2 id="gallery-case-name" tabindex="-1" bind:this={heading}>{selected.name}</h2>
+    <p class="lede">{selected.description}</p>
+    <div class="gallery-mode" role="group" aria-label="案例视图">
+      <Button variant={sourceMode ? 'ghost' : 'secondary'} aria-pressed={!sourceMode} onclick={() => sourceMode = false}>预览</Button>
+      <Button variant={sourceMode ? 'secondary' : 'ghost'} aria-pressed={sourceMode} onclick={() => { sourceMode = true; copyStatus = ''; }}>源码</Button>
+    </div>
+
+    {#if active}
+      {#key selected.id}
+        <div class="gallery-demo" id={'case-' + selected.id} hidden={sourceMode}>
+          {#await loadExample(selected.id)}
+            <p role="status">加载案例…</p>
+          {:then Example}
+            <Example />
+          {:catch}
+            <p role="alert">案例加载失败，请刷新页面后重试。</p>
+          {/await}
+        </div>
+        {#if sourceMode}
+          <div class="gallery-code">
+            {#if files.length > 1}
+              <label for="gallery-source-file">源码文件</label>
+              <select id="gallery-source-file" value={selectedFile || files[0]} onchange={(event) => { selectedFile = event.currentTarget.value; copyStatus = ''; }}>
+                {#each files as file (file)}<option value={file}>{file.replace('./cases/', '')}</option>{/each}
+              </select>
+            {/if}
+            {#await loadSource(selectedFile || files[0])}
+              <p role="status">加载源码…</p>
+            {:then code}
+              <Button variant="outline" onclick={() => copy(code)}>复制源码</Button>
+              <span role="status">{copyStatus}</span>
+              <pre class="gallery-source"><code>{code.trim()}</code></pre>
+            {:catch}
+              <p role="alert">源码加载失败，请刷新页面后重试。</p>
+            {/await}
+          </div>
+        {/if}
+      {/key}
+    {/if}
+
+    <section class="gallery-install" aria-label="安装方式">
+      <h3>安装方式</h3>
+      {#if selected.commands.length}
+        <p class="lede">在项目的 <code>frontend/</code> 目录执行。</p>
+        <pre class="gallery-source"><code>{selected.commands.join('\n')}</code></pre>
+      {:else}
+        <p>在案例源码中复制 Tailwind CSS 工具类即可。</p>
+      {/if}
+      <a class="gallery-link" href={selected.docs}>官方用法与依赖</a>
     </section>
-  {/each}
+  </section>
 </div>

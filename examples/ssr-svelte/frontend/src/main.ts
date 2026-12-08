@@ -17,12 +17,17 @@ if (target && select && sample && previewDensity) {
   mount(DensityControls, { target, props: { select, sample, status: previewDensity } });
 }
 
-const gallery = document.querySelector('#component-gallery');
-if (gallery) mount(ComponentGallery, { target: gallery });
+const galleryTarget = document.querySelector('#component-gallery');
+let gallery: { show: (active: boolean) => void } | undefined;
+
+function showGallery(active: boolean) {
+  if (active && !gallery && galleryTarget) gallery = mount(ComponentGallery, { target: galleryTarget });
+  gallery?.show(active);
+}
 
 const dashboard = document.querySelector('#daily-workbench');
 const workspace = document.querySelector<HTMLElement>('#workspace');
 if (dashboard && workspace) {
   const workbench = mount(DailyWorkbench, { target: dashboard });
-  wireWorkspace(workspace, workbench.showSection);
+  wireWorkspace(workspace, workbench.showSection, showGallery);
 }

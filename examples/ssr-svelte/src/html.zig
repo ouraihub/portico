@@ -52,7 +52,7 @@ fn render(comptime active: View, comptime compact: bool) []const u8 {
         \\        <div id="page-appearance"></div>
         \\      </header>
     ++ panel(.workbench, active, @embedFile("workbench.html")) ++
-        panel(.components, active, @embedFile("components.html")) ++
+        panel(.components, active, @embedFile("components.html") ++ "\n<noscript>" ++ @embedFile("assets/catalog.html") ++ "</noscript>") ++
         panel(.preview, active, preview(compact)) ++
         \\    </main>
         \\  </div>
