@@ -48,7 +48,7 @@
   restore();
 </script>
 
-<svelte:window onpageshow={(event) => { if (event.persisted) restore(); }} />
+<svelte:window onpageshow={(event) => { if (event.persisted) restore(); }} onstorage={(event) => { if (event.key === storageKey) restore(); }} />
 
 <div class="page-appearance" role="group" aria-label={chinese ? '外观设置' : 'Appearance'}>
   <Button id="theme-palette" variant="outline" bind:ref={trigger} popovertarget="palette-picker">

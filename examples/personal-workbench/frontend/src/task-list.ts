@@ -1,5 +1,16 @@
 import { localDate, type Task } from './model.js';
 
+export type TaskScope = '' | 'due' | 'urgent' | 'done';
+
+export function matchesTaskScope(task: Task, scope: TaskScope, today: string) {
+  switch (scope) {
+    case 'due': return task.status !== '已完成' && task.dueDate === today;
+    case 'urgent': return task.status !== '已完成' && !!task.urgent;
+    case 'done': return task.status === '已完成' && task.completedOn === today;
+    default: return true;
+  }
+}
+
 export function taskDates(today: string) {
   const monday = new Date(`${today}T12:00`);
   monday.setDate(monday.getDate() - (monday.getDay() + 6) % 7);

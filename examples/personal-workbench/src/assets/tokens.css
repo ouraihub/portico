@@ -86,6 +86,37 @@
   --quadrant-later: #50566f;
   --quadrant-urgent: #884401;
   --quadrant-muted: color-mix(in srgb, var(--subtle), var(--ink) 20%);
+  --dash-rail-width: 10.625rem;
+  --dash-nav-height: 3.25rem;
+  --dash-gap: clamp(var(--space-3), 1.3vw, var(--space-6));
+  --dash-card-padding: clamp(var(--space-3), 1.2vw, var(--space-6));
+  --dash-metric-height: 7rem;
+  --dash-metric-icon: 1.75rem;
+  --dash-icon-desktop: 2.375rem;
+  --dash-art-size: 6rem;
+  --dash-task-height: 2.9rem;
+  --dash-main-height: 22.5rem;
+  --dash-checkbox: 1.25rem;
+  --dash-deadline-width: 8.25rem;
+  --dash-project-icon: 4.125rem;
+  --dash-donut-size: clamp(7rem, 9.6vw, 9.25rem);
+  --dash-chart-height: 14.75rem;
+  --dash-trend-height: 8.9rem;
+  --dash-quick-height: 4.5rem;
+  --dash-paper: color-mix(in srgb, var(--surface), var(--matrix-accent) 4%);
+  --dash-card: color-mix(in srgb, var(--surface), var(--matrix-accent) 2%);
+  --dash-track: color-mix(in srgb, var(--surface), var(--matrix-accent) 16%);
+  --dash-muted: var(--quadrant-muted);
+  --dash-on-tone: var(--matrix-on-accent);
+  --dash-blue: var(--quadrant-plan);
+  --dash-green: #217251;
+  --dash-blue-fill: #7096ee;
+  --dash-purple-fill: #8c76ed;
+  --dash-red-fill: var(--quadrant-first-art);
+  --dash-green-fill: #68b99e;
+  --dash-orange-fill: var(--quadrant-urgent-art);
+  --dash-chart-label: #58518e;
+  --dash-on-chart-label: #fff;
 }
 
 :is(:root, .palette-swatch) {
@@ -122,6 +153,9 @@
   --matrix-accent: #c6b7ff;
   --matrix-axis: #aaaac8;
   --matrix-on-accent: #21163f;
+  --dash-green: #9be0be;
+  --dash-chart-label: #d5c9ff;
+  --dash-on-chart-label: var(--matrix-on-accent);
 }
 
 :is(:root, .palette-swatch)[data-theme="dark"]:is(:not([data-palette]), [data-palette="forest"]) {

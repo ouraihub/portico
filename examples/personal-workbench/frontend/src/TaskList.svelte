@@ -1,27 +1,24 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
-  import Bell from '@lucide/svelte/icons/bell';
   import CalendarDays from '@lucide/svelte/icons/calendar-days';
   import CircleCheck from '@lucide/svelte/icons/circle-check';
   import CirclePlay from '@lucide/svelte/icons/circle-play';
-  import ClipboardCheck from '@lucide/svelte/icons/clipboard-check';
   import Coffee from '@lucide/svelte/icons/coffee';
   import Ellipsis from '@lucide/svelte/icons/ellipsis';
   import LayoutGrid from '@lucide/svelte/icons/layout-grid';
   import List from '@lucide/svelte/icons/list';
   import Pencil from '@lucide/svelte/icons/pencil';
   import Plus from '@lucide/svelte/icons/plus';
-  import Search from '@lucide/svelte/icons/search';
   import Users from '@lucide/svelte/icons/users';
   import Zap from '@lucide/svelte/icons/zap';
   import ChevronDown from '@lucide/svelte/icons/chevron-down';
   import ChevronLeft from '@lucide/svelte/icons/chevron-left';
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
-  import AppearanceControls from './AppearanceControls.svelte';
+  import TaskToolbar from './TaskToolbar.svelte';
   import TaskAvatar from './TaskAvatar.svelte';
   import { statuses, type Project, type Status, type Task } from './model.js';
-  import { deadlineLabel, taskDates, taskPriority } from './task-list.js';
+  import { deadlineLabel, taskDates, taskPriority, matchesTaskScope, type TaskScope } from './task-list.js';
 
   type Filter = Status | 'pending' | '';
   type DueFilter = '' | 'today' | 'week' | 'month';
@@ -43,17 +40,19 @@
     { value: 'week', title: '本周' }, { value: 'month', title: '本月' },
   ] as const;
 
-  let { tasks, projects, today, owner, filter = $bindable(), mine, heading = $bindable(), createTask, editTask, setStatus }: {
+  let { tasks, projects, today, owner, filter = $bindable(), scope = $bindable(''), mine, heading = $bindable(), createTask, editTask, setStatus, remindersEnabled }: {
     tasks: Task[];
     projects: Project[];
     today: string;
     owner: string;
     filter: Filter;
+    scope?: TaskScope;
     mine: boolean;
     heading?: HTMLHeadingElement;
     createTask: (trigger: HTMLButtonElement, defaults?: Pick<Task, 'priority' | 'urgent'>) => void;
     editTask: (task: Task, trigger: HTMLButtonElement) => void;
     setStatus: (id: string, status: Status) => void;
+    remindersEnabled?: boolean;
   } = $props();
 
   let query = $state('');
@@ -67,7 +66,6 @@
   let pageSize = $state(20);
   let page = $state(1);
   let notice = $state('');
-  let reminderPanel: HTMLElement;
   let addPanel: HTMLElement;
   let addTrigger: HTMLButtonElement;
   let groupsPanel: HTMLElement;
@@ -76,10 +74,10 @@
   const names = $derived(Object.fromEntries(projects.map(item => [item.id, item.name])));
   const tags = $derived([...new Set(tasks.flatMap(task => task.tags ?? []))]);
   const dates = $derived(taskDates(today));
-  const reminders = $derived(tasks.filter(task => task.status !== '已完成' && task.dueDate && task.dueDate <= today));
   const matching = $derived.by(() => {
     const text = query.trim().toLowerCase();
     const found = tasks.filter(task =>
+      matchesTaskScope(task, scope, today) &&
       (!priority || taskPriority(task) === priority) && matchesStatus(task, filter) && matchesDate(task, due) &&
       (!project || task.project === project) && (!tag || task.tags?.includes(tag)) &&
       (!text || [task.title, task.description, names[task.project], ...(task.tags ?? [])].some(value => value?.toLowerCase().includes(text))));
@@ -121,7 +119,7 @@
   }
 
   function resetFilters() {
-    filter = priority = due = project = tag = query = '';
+    filter = priority = due = project = tag = query = scope = '';
     filtersChanged();
   }
 
@@ -210,26 +208,7 @@
 {/snippet}
 
 <section class="tl-panel" aria-labelledby="tl-heading">
-  <header class="tl-top">
-    <nav aria-label="任务视图">
-      <a href="#board?view=status"><ClipboardCheck size={23} aria-hidden="true" />任务看板</a>
-      <a href="#board"><LayoutGrid size={23} aria-hidden="true" />重要·紧急矩阵</a>
-      <a href="#tasks" aria-current="page"><List size={23} aria-hidden="true" />任务清单</a>
-      <a href="#schedule"><CalendarDays size={23} aria-hidden="true" />日历视图</a>
-    </nav>
-    <div class="tl-top-actions">
-      <label class="tl-search"><Search size={21} aria-hidden="true" /><input type="search" aria-label="搜索任务" placeholder="搜索任务…" bind:value={query} oninput={filtersChanged} /></label>
-      <button type="button" class="tl-bell" aria-label={`截止提醒 ${reminders.length} 项`} popovertarget="tl-reminders"><Bell size={24} aria-hidden="true" />{#if reminders.length}<sup>{reminders.length}</sup>{/if}</button>
-      <div id="tl-reminders" popover class="tl-popover" bind:this={reminderPanel}>
-        <h2>截止提醒</h2>
-        {#each reminders as task (task.id)}
-          <button type="button" onclick={() => { reminderPanel?.hidePopover(); void reveal(task.id); }}>{task.title}</button>
-        {:else}<p>暂无到期任务</p>{/each}
-      </div>
-      <button type="button" class="tl-profile" aria-label="外观设置" popovertarget="tl-appearance"><TaskAvatar /></button>
-      <div id="tl-appearance" popover class="tl-popover"><AppearanceControls /></div>
-    </div>
-  </header>
+  <TaskToolbar {tasks} {today} {remindersEnabled} bind:query searchChanged={filtersChanged} {reveal} />
 
   <div class="tl-heading">
     <div><h1 id="tl-heading" bind:this={heading} tabindex="-1">{mine ? '我的任务' : '任务清单'}</h1><p>管理所有任务，按优先级高效处理</p></div>
@@ -283,6 +262,9 @@
 
     <section class="tl-workspace" aria-label="任务列表">
       <div class="tl-tools">
+        {#if scope}
+          <button class="tl-scope" type="button" onclick={() => { scope = ''; filtersChanged(); }} aria-label="清除工作台筛选">{scope === 'due' ? '今日到期' : scope === 'urgent' ? '紧急待办' : '今日完成'} ×</button>
+        {/if}
         <label><input id="pw-task-select-page" type="checkbox" checked={pageTasks.length > 0 && pageChecked === pageTasks.length} indeterminate={pageChecked > 0 && pageChecked < pageTasks.length} disabled={!pageTasks.length} onchange={({ currentTarget }) => selectPage(currentTarget.checked)} />全选</label>
         <select aria-label="批量操作" disabled={!checked.size} onchange={bulkStatus}><option value="">批量操作</option>{#each statuses as item (item)}<option value={item}>设为{item}</option>{/each}</select>
         <select aria-label="排序" bind:value={sort} onchange={() => page = 1}><option value="default">排序</option><option value="deadline">截止时间</option><option value="name">任务名称</option><option value="newest">最近添加</option></select>

@@ -139,7 +139,7 @@
     {/each}
   </div>
     <a href="#tasks"><ClipboardCheck size={18} aria-hidden="true" />任务清单</a>
-    <a href="#schedule"><CalendarDays size={18} aria-hidden="true" />日历视图</a>
+    <a href="#calendar"><CalendarDays size={18} aria-hidden="true" />日历视图</a>
     <div class="pw-board-actions">{@render toolbar?.()}</div>
   </div>
   {#if searchResults}{@render searchResults()}{/if}
