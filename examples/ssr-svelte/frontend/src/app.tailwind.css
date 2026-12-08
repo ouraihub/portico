@@ -37,8 +37,59 @@
   #page-appearance { justify-self: end; }
   #page-appearance:empty { display: none; }
   .page-appearance { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .5rem; font-size: .875rem; }
-  .page-appearance select { background: var(--surface); }
   .page-appearance button { min-height: 2.25rem; }
+  #theme-palette { anchor-name: --palette-trigger; }
+  #palette-picker {
+    inset: 4rem 1rem auto auto;
+    width: min(22rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 5rem);
+    overflow-y: auto;
+    margin: 0;
+    padding: .625rem;
+    border: 1px solid var(--line);
+    border-radius: .875rem;
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 .75rem 2rem color-mix(in srgb, var(--ink) 16%, transparent);
+  }
+  @supports (position-area: block-end span-all) {
+    #palette-picker {
+      position-anchor: --palette-trigger;
+      position-area: block-end span-all;
+      position-try-fallbacks: flip-block;
+      justify-self: end;
+      inset: auto;
+      margin-inline: 1rem;
+      margin-block: .5rem;
+    }
+  }
+  .palette-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+  .palette-options button {
+    display: grid;
+    gap: .375rem;
+    padding: .375rem;
+    border: 1px solid var(--line);
+    border-radius: var(--control-radius);
+    text-align: start;
+  }
+  .palette-options button:is(:hover, [aria-pressed="true"]) { background: var(--soft); border-color: var(--primary); }
+  .palette-options button[aria-pressed="true"] { font-weight: 700; }
+  .palette-options button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+  .palette-swatch {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    block-size: 3rem;
+    border: 1px solid var(--line);
+    border-inline-start: .75rem solid var(--sidebar);
+    border-radius: .375rem;
+    background: var(--canvas);
+  }
+  .palette-swatch::before, .palette-swatch::after { content: ''; position: absolute; border-radius: .1875rem; }
+  .palette-swatch::before { inset: 19% 12% 19% 12%; background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+  .palette-swatch::after { inset: 55% 42% 28% 18%; background: var(--primary); }
+  #theme-palette .palette-swatch { inline-size: 1.125rem; block-size: 1.125rem; border-inline-start-width: .375rem; background: var(--primary); }
+  #theme-palette .palette-swatch::before, #theme-palette .palette-swatch::after { content: none; }
   @media (max-width: 38rem) {
     .page-header { grid-template-columns: minmax(0, 1fr); }
   }

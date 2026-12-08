@@ -6,12 +6,19 @@
   const storageKey = 'portico.ssr-svelte.appearance';
   const palettes = [
     { value: 'forest', label: chinese ? '森林绿' : 'Forest' },
-    { value: 'neutral', label: chinese ? '中性灰 · Neutral' : 'Neutral' },
-    { value: 'slate', label: chinese ? '蓝灰 · Slate' : 'Slate' },
-    { value: 'stone', label: chinese ? '暖灰 · Stone' : 'Stone' },
+    { value: 'neutral', label: chinese ? '中性灰' : 'Neutral' },
+    { value: 'slate', label: chinese ? '蓝灰' : 'Slate' },
+    { value: 'stone', label: chinese ? '琥珀棕' : 'Stone' },
+    { value: 'wisteria', label: chinese ? '紫藤' : 'Wisteria' },
+    { value: 'rose', label: chinese ? '玫瑰' : 'Rose' },
+    { value: 'lagoon', label: chinese ? '深海青' : 'Lagoon' },
   ];
   let palette = $state('forest');
   let dark = $state(false);
+  let mode = $derived(dark ? 'dark' : 'light');
+  let selected = $derived(palettes.find(item => item.value === palette) ?? palettes[0]);
+  let picker: HTMLDivElement;
+  let trigger = $state<HTMLButtonElement | null>(null);
 
   function apply() {
     root.dataset.palette = palette;
@@ -44,13 +51,26 @@
 <svelte:window onpageshow={(event) => { if (event.persisted) restore(); }} />
 
 <div class="page-appearance" role="group" aria-label={chinese ? '外观设置' : 'Appearance'}>
-  <label for="theme-palette">{chinese ? '配色' : 'Palette'}</label>
-  <select id="theme-palette" value={palette} onchange={(event) => { palette = event.currentTarget.value; save(); }}>
-    {#each palettes as item (item.value)}
-      <option value={item.value}>{item.label}</option>
-    {/each}
-  </select>
-  <Button id="theme-mode" variant="outline" aria-pressed={dark} onclick={() => { dark = !dark; save(); }}>
+  <Button id="theme-palette" variant="outline" bind:ref={trigger} popovertarget="palette-picker">
+    <span class="palette-swatch" data-palette={palette} data-theme={mode} aria-hidden="true"></span>
+    {chinese ? '配色' : 'Palette'} · {selected.label}
+  </Button>
+  <div id="palette-picker" popover="auto" role="group" aria-label={chinese ? '选择配色' : 'Choose palette'} bind:this={picker}>
+    <div class="palette-options">
+      {#each palettes as item (item.value)}
+        <button type="button" aria-pressed={item.value === palette} onclick={() => {
+          palette = item.value;
+          save();
+          picker.hidePopover();
+          trigger?.focus();
+        }}>
+          <span class="palette-swatch" data-palette={item.value} data-theme={mode} aria-hidden="true"></span>
+          <span>{item.label}</span>
+        </button>
+      {/each}
+    </div>
+  </div>
+  <Button id="theme-mode" variant={dark ? 'default' : 'outline'} aria-pressed={dark} onclick={() => { dark = !dark; save(); }}>
     {chinese ? '深色模式' : 'Dark mode'}
   </Button>
 </div>

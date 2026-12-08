@@ -42,7 +42,7 @@ pnpm build
 
 The build regenerates `src/assets/app.css`, `app.js`, and `licenses.txt` in the template (not in `frontend/`). Commit these outputs and `frontend/pnpm-lock.yaml` when frontend changes need them. Zig serves the assets, tokens, and notices from `/assets/` on the same origin.
 
-The appearance bar offers Forest (the default), Neutral, Slate and Stone. The last three use [shadcn-svelte's official base colors](https://www.shadcn-svelte.com/docs/theming#base-colors); Portico adds blue accents to Slate and amber accents to Stone. Each palette has a light and dark mode. The browser remembers both choices. Without JavaScript, the example uses light Forest.
+The shared appearance bar previews each palette's sidebar, background, card and primary colors in the active light or dark mode. Forest is the default. Neutral, Slate and Stone start from [shadcn-svelte's base colors](https://www.shadcn-svelte.com/docs/theming#base-colors). Wisteria, Rose and Lagoon use tinted surfaces and matching accents, following the palette approach in [Radix Colors](https://www.radix-ui.com/colors/docs/palette-composition/composing-a-palette). The browser remembers both choices. Without JavaScript, the example uses light Forest.
 
 Edit `src/assets/tokens.css` to restyle both the SSR surface and Vega controls. Tailwind's semantic mappings in `frontend/src/app.tailwind.css` use these same variables, so changing token values only requires a Zig rebuild.
 
