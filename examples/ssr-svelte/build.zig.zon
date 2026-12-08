@@ -1,0 +1,8 @@
+.{
+    .name = .portico_ssr_svelte,
+    .version = "0.1.0",
+    .fingerprint = 0xc0e2b261a3c8ff17,
+    .minimum_zig_version = "0.17.1",
+    .dependencies = .{ .portico = .{ .path = "../.." } },
+    .paths = .{ "build.zig", "build.zig.zon", "src", "tests", "frontend", "README.md" },
+}

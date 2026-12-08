@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>日常工作台 · Portico</title>
+  <link rel="stylesheet" href="/assets/tokens.css">
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+  <div class="dashboard">
+    <aside class="dashboard-sidebar">
+      <a class="dashboard-brand" href="/workbench"><span aria-hidden="true">P</span><strong>Portico<span>工作台模板</span></strong></a>
+      <nav aria-label="工作台导航">
+        <a href="/workbench" aria-current="page">日常工作台</a>
+        <a class="dashboard-section-link" href="#activity">工作趋势</a>
+        <a class="dashboard-section-link" href="#tasks">今日待办</a>
+        <a class="dashboard-section-link" href="#schedule">今日安排</a>
+        <a class="dashboard-section-link" href="#goals">本周目标</a>
+      </nav>
+      <nav aria-label="模板资源">
+        <a href="/components">组件案例与源码</a>
+        <a href="/preview">Zig SSR 示例</a>
+      </nav>
+    </aside>
+    <main class="dashboard-main" id="overview">
+      <header class="dashboard-header">
+        <div>
+          <p class="eyebrow">概览 / 日常工作台</p>
+          <h1>个人日常工作台</h1>
+          <p class="lede">待办、日程与每周目标，一屏概览。</p>
+        </div>
+        <span class="dashboard-demo">演示数据</span>
+      </header>
+      <div id="daily-workbench"></div>
+      <noscript><p>启用 JavaScript 可操作工作台。<a class="gallery-link" href="/components">组件目录</a>与 <a class="gallery-link" href="/preview">SSR 示例</a>无需脚本。</p></noscript>
+    </main>
+  </div>
+  <script type="module" src="/assets/app.js"></script>
+</body>
+</html>

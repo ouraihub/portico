@@ -1,0 +1,43 @@
+/* Edit theme values here; only the Zig executable needs rebuilding. */
+:root {
+  color-scheme: light;
+  --canvas: #eef6ef;
+  --surface: #fff;
+  --ink: #152e22;
+  --subtle: #52655a;
+  --line: #c7d6cc;
+  --soft: #e4f0e7;
+  --primary: #1d6442;
+  --on-primary: #fff;
+  --focus: #368058;
+  --danger: #a62638;
+  --control-radius: .5rem;
+  --sidebar: var(--primary);
+  --on-sidebar: var(--on-primary);
+  --sidebar-hover: color-mix(in srgb, var(--on-sidebar) 18%, var(--sidebar));
+  --chart-1: var(--primary);
+  --chart-2: #3c935c;
+  --chart-3: #8bc69a;
+  --chart-4: #e29821;
+  --chart-5: #edc798;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #111b16;
+  --surface: #1c2a21;
+  --ink: #eef6ef;
+  --subtle: #b2c4b7;
+  --line: #53665a;
+  --soft: #283b2f;
+  --primary: #9cdfb2;
+  --on-primary: #122419;
+  --focus: var(--primary);
+  --danger: #ffb0bb;
+  --sidebar: #214733;
+  --on-sidebar: #eef6ef;
+  --chart-2: #53a975;
+  --chart-3: #649877;
+  --chart-4: #f2b856;
+  --chart-5: #cd9169;
+}

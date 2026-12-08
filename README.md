@@ -7,6 +7,20 @@ error-catalog checks are resolved at compile time where possible.
 The public application API is the `portico` module. The framework currently
 builds against Zig **0.17.1**.
 
+## Framework and application boundary
+
+| Portico provides | Your application provides |
+| --- | --- |
+| HTTP serving, connection lifecycle and graceful shutdown | Deployment settings and process startup |
+| Compile-time route checks, typed request extraction and dependency injection | URLs, handlers, services and data access |
+| Middleware, error catalogs, configuration and logging | Validation rules, authentication, authorization and storage |
+| JSON, HTML, redirects and explicitly registered embedded assets | Page markup, UI components, themes and browser interactions |
+
+`src/` and `pkg/` implement the framework; `examples/` contains runnable
+applications. The dashboard is an example, not a module you have to import.
+For instance, Portico can route a POST, bind its form and inject a service;
+only the application decides what that service does with the submitted data.
+
 ## Use Portico in another Zig project
 
 Add `.portico = .{ .path = "../portico" }` to your `build.zig.zon`
@@ -23,7 +37,8 @@ for an empty same-origin 303. Register static bytes explicitly with
 `portico.Embedded(mime, bytes).serve`; `EmbeddedWithCache` accepts a custom
 cache policy. Do not use the HTML escaper for URLs, scripts, or CSS.
 
-The [SSR + Svelte starter](templates/ssr-svelte/README.md) is optional.
+The optional [SSR + Svelte example](examples/ssr-svelte/README.md) includes a
+daily dashboard and a gallery with runnable components and their source.
 Only asset regeneration uses Node.js and pnpm. Use `zig build test-web` for
 the HTTP contracts and `zig build test-consumers` for isolated consumers.
 

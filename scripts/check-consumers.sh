@@ -12,10 +12,11 @@ mkdir "$tmp/api-only"
 cp tests/consumer/api-only/{build.zig,build.zig.zon,api_test.zig} "$tmp/api-only/"
 (cd "$tmp/api-only" && zig build test --summary all)
 
-if [[ ${1:-} == --with-template ]]; then
-    mkdir "$tmp/ssr-svelte"
-    # Template checks use generated files, never the dependency install tree.
-    tar -C "$root/templates/ssr-svelte" --exclude=node_modules --exclude=.zig-cache \
-        --exclude=zig-out -cf - . | tar -C "$tmp/ssr-svelte" -xf -
-    (cd "$tmp/ssr-svelte" && zig build test --summary all && zig build --summary all)
+if [[ ${1:-} == --with-ssr-example ]]; then
+    example="$tmp/portico/examples/ssr-svelte"
+    mkdir -p "$example"
+    # Preserve the example's relative path to Portico, with only prebuilt assets.
+    tar -C "$root/examples/ssr-svelte" --exclude=node_modules --exclude=.zig-cache \
+        --exclude=zig-out -cf - . | tar -C "$example" -xf -
+    (cd "$example" && zig build test --summary all && zig build --summary all)
 fi

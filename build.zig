@@ -206,7 +206,7 @@ pub fn build(b: *std.Build) void {
     const ce_step = b.step("test-compile-errors", "Assert expected compile errors");
     ce_step.dependOn(&compile_errors.step);
 
-    const consumers = b.addSystemCommand(&.{ "bash", "scripts/check-consumers.sh", "--with-template" });
+    const consumers = b.addSystemCommand(&.{ "bash", "scripts/check-consumers.sh", "--with-ssr-example" });
     b.step("test-consumers", "Test independent consumers against the core-only package")
         .dependOn(&consumers.step);
 
