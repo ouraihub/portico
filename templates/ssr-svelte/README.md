@@ -39,6 +39,38 @@ pnpm check
 pnpm build
 ```
 
-The build regenerates `src/assets/app.css`, `app.js`, and `licenses.txt` in the template (not in `frontend/`). Commit these outputs and `frontend/pnpm-lock.yaml` when frontend changes need them. The Vega Button and FieldDescription are vendored from the Portico users registry with their MIT license; no registry or generator CLI is needed. Zig serves the assets, tokens, and notices from `/assets/` on the same origin.
+The build regenerates `src/assets/app.css`, `app.js`, and `licenses.txt` in the template (not in `frontend/`). Commit these outputs and `frontend/pnpm-lock.yaml` when frontend changes need them. The starter ships only the Vega Button and FieldDescription used by the preview. Zig serves the assets, tokens, and notices from `/assets/` on the same origin.
 
 Edit values in `src/assets/tokens.css` to restyle both the SSR surface and Vega controls. Tailwind's semantic mappings in `frontend/src/app.tailwind.css` reference the root variables instead of embedding theme values, so a token-value change needs only a Zig rebuild. The template's optional theme switch sets `data-theme` on the root so the same variables are inherited across the document, including by components portaled to the body.
+
+## Add shadcn-svelte components on demand
+
+From the starter directory, run:
+
+```sh
+cd frontend
+pnpm install --frozen-lockfile
+pnpm dlx shadcn-svelte@1.8.2 add card
+```
+
+[`components.json`](frontend/components.json) already configures the Vega registry (the CLI default for Tailwind 4), the Tailwind input and the `$lib` aliases. **Use `add`, not `init` or `apply`**: the template already defines a shared theme. Check the generated sources in `frontend/src/lib/components/ui/` and any dependency or stylesheet diff before keeping it. If the CLI offers to overwrite an existing file, keep the existing version unless you explicitly intend to replace it. The starter includes `FieldDescription`, not the full `field` family.
+
+Import from the generated component entry in a Svelte component mounted by `frontend/src/main.ts`. For example, after adding `card`:
+
+```svelte
+<script lang="ts">
+  import * as Card from '$lib/components/ui/card/index.js';
+</script>
+
+<Card.Root>
+  <Card.Header>
+    <Card.Title>Preview details</Card.Title>
+  </Card.Header>
+  <Card.Content>Only the enhanced UI uses this component.</Card.Content>
+</Card.Root>
+```
+
+Keep palette values in `src/assets/tokens.css`. If a new component needs more semantic colors, map them to tokens in `frontend/src/app.tailwind.css`; do not copy a second theme or replace the `data-theme` dark variant. Review component-specific CSS imports and dependencies as part of adding it.
+
+From `frontend/`, run `pnpm check` and `pnpm build`, then rebuild Zig from the starter root (`cd ..` and `zig build run`). Commit the component sources, any `package.json` and `pnpm-lock.yaml` changes, and the regenerated assets. Leave primary content and form submission available in Zig when scripts are disabled. The CLI is only used to add components, not to build or run Zig.
+

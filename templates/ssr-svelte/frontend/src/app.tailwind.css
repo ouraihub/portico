@@ -5,6 +5,12 @@
 @theme inline {
   --color-background: var(--surface);
   --color-foreground: var(--ink);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--ink);
+  --color-accent: var(--soft);
+  --color-accent-foreground: var(--ink);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--on-primary);
   --color-muted: var(--soft);
