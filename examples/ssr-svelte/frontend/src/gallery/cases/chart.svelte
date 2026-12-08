@@ -18,3 +18,16 @@
     {/snippet}
   </BarChart>
 </Chart.Container>
+
+<details class="chart-data">
+  <summary>查看数据</summary>
+  <table>
+    <caption class="sr-only">本周请求数</caption>
+    <thead><tr><th scope="col">日期</th><th scope="col">请求数</th></tr></thead>
+    <tbody>
+      {#each data as row (row.day)}
+        <tr><th scope="row">{row.day}</th><td>{row.requests}</td></tr>
+      {/each}
+    </tbody>
+  </table>
+</details>

@@ -6,7 +6,8 @@
     border-radius: var(--control-radius);
     background: var(--surface);
   }
-  .gallery-directory > summary { padding: .625rem .875rem; cursor: pointer; font-weight: 650; }
+  .gallery-directory > summary { min-height: var(--form-control-height); padding: .625rem .875rem; cursor: pointer; font-weight: 650; }
+  .gallery-directory > summary span { float: inline-end; color: var(--subtle); font-weight: 400; }
   .gallery-directory-body { display: grid; gap: .5rem; padding: .75rem; }
   .gallery-directory-body > label { font-size: .875rem; font-weight: 650; }
   .gallery-count { color: var(--subtle); font-size: .8125rem; }
@@ -19,11 +20,13 @@
   }
   .gallery-directory nav { max-height: min(54vh, 32rem); overflow: auto; padding: .125rem; }
   .gallery-directory nav h2 { margin: .75rem .5rem .25rem; font-size: .8125rem; color: var(--subtle); }
-  .gallery-directory nav a { display: block; padding: .375rem .5rem; border-radius: var(--control-radius); }
-  .gallery-directory nav a:is(:hover, [aria-current]) { background: var(--soft); }
-  .gallery-directory nav a[aria-current] { color: var(--primary); font-weight: 650; }
+  .gallery-directory nav a { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 .5rem; min-height: var(--form-control-height); padding: .375rem .5rem; border-radius: var(--control-radius); }
+  .gallery-directory nav a span { color: var(--subtle); font-size: .75rem; }
+  .gallery-directory nav a:hover { text-decoration: underline; }
+  .gallery-directory nav a[aria-current] { background: var(--soft); color: var(--primary); font-weight: 650; }
   .gallery-detail > h2 { font-size: clamp(1.375rem, 4vw, 1.875rem); overflow-wrap: anywhere; }
   .gallery-detail > .lede { margin-block-start: .25rem; }
+  .gallery-chinese-name { margin-inline-end: .5rem; color: var(--ink); font-weight: 600; }
   .gallery-mode { display: flex; gap: .25rem; margin-block: 1rem .5rem; }
   .gallery-demo {
     min-width: 0;
@@ -33,19 +36,32 @@
     border-radius: var(--control-radius);
     background: var(--surface);
   }
+  .gallery-demo.unframed { min-height: 0; padding: 0; border: 0; background: transparent; }
   .gallery-install { margin-block-start: 1.5rem; }
   .gallery-install h3 { font-weight: 650; }
   .gallery-link { color: var(--primary); text-decoration: underline; text-underline-offset: .2em; }
   .gallery-intro { margin-block: 1rem; }
   .gallery-source { overflow: auto; max-height: 30rem; margin-block: .5rem; padding: .75rem; background: var(--soft); border-radius: var(--control-radius); font-size: .85rem; }
-  .gallery-code > :is(label, span) { margin-inline: .5rem; }
+  .gallery-source.wrapped { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .gallery-code-tools, .gallery-install-heading { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+  .gallery-filename { margin-inline-end: auto; color: var(--subtle); overflow-wrap: anywhere; }
+  .gallery-wrap { display: inline-flex; align-items: center; gap: .375rem; font-size: .875rem; }
+  .gallery-wrap input { accent-color: var(--primary); }
+  .gallery-install-heading { justify-content: space-between; margin-block-end: .25rem; }
   .gallery-fallback details { padding-block: .5rem; border-bottom: 1px solid var(--line); }
   .gallery-fallback li { margin-inline-start: 1rem; }
   .gallery-fallback summary { cursor: pointer; }
-  .gallery-layout :is(a, summary, #gallery-search):focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+  .gallery-layout :is(a, summary, pre, input):focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+  @media (max-width: 48rem) {
+    .gallery-page-heading { margin-block-end: .5rem; }
+    .gallery-layout { gap: .625rem; }
+    .gallery-mode { margin-block-start: .625rem; }
+    .gallery-mode button, .gallery-code-tools button, .gallery-install-heading button, .gallery-wrap, .gallery-demo .chart-data summary { min-height: var(--form-control-height); }
+  }
   @media (min-width: 66.0625rem) {
     .gallery-layout { grid-template-columns: 13rem minmax(0, 1fr); align-items: start; gap: 1.5rem; }
     .gallery-directory > summary { display: none; }
+    .gallery-directory nav a { min-height: 2.25rem; }
     .gallery-directory nav { max-height: 65vh; }
   }
 }

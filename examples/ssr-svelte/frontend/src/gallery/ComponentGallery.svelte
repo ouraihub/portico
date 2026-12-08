@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
   import { Button } from '$lib/components/ui/button/index.js';
-  import { groups, cases } from './catalog.js';
+  import { groups, cases, searchRank } from './catalog.js';
   import { listSourceFiles, loadExample, loadSource } from './examples.js';
 
   let active = $state(false);
@@ -9,25 +9,48 @@
   let query = $state('');
   let sourceMode = $state(false);
   let selectedFile = $state('');
+  let wrapSource = $state(true);
   let files = $derived(listSourceFiles(selected.id));
+  let sourceFile = $derived(selectedFile || files[0]);
+  let commands = $derived(selected.commands.join('\n'));
   let directory: HTMLDetailsElement;
+  let directoryList: HTMLElement;
   let heading: HTMLHeadingElement;
-  let copyStatus = $state('');
-  let search = $derived(query.trim().toLowerCase().replaceAll('-', ' ').split(/\s+/).filter(Boolean));
-  let results = $derived(groups.map(group => ({
-    ...group,
-    cases: group.cases.filter(item => search.every(word => `${item.name} ${item.description} ${group.name}`.toLowerCase().includes(word))),
-  })).filter(group => group.cases.length));
+  let copyStatus = $state<{ kind: 'source' | 'commands'; message: string }>();
+  let words = $derived(query.toLowerCase().trim().replaceAll('-', ' ').split(/\s+/).filter(Boolean));
+  let filtering = $derived(words.length > 0);
+  let matches = $derived.by(() => {
+    if (!filtering) return [];
+    return groups.flatMap(group => group.cases.flatMap(item => {
+      const rank = searchRank(item, group.name, words);
+      return rank === -1 ? [] : [{ item, rank }];
+    })).sort((a, b) => a.rank - b.rank).map(result => result.item);
+  });
+  let results = $derived(filtering ? [{ name: '搜索结果', cases: matches }] : groups);
   const wideLayout = matchMedia('(min-width: 66.0625rem)');
 
   onMount(() => {
     function syncDirectory() {
       directory.open = wideLayout.matches;
+      if (directory.open) void revealCurrent();
     }
     syncDirectory();
     wideLayout.addEventListener('change', syncDirectory);
     return () => wideLayout.removeEventListener('change', syncDirectory);
   });
+
+  async function revealCurrent() {
+    await tick();
+    if (!active || !directory.open) return;
+    const current = directoryList.querySelector('[aria-current]');
+    if (!current) return;
+
+    const item = current.getBoundingClientRect();
+    const list = directoryList.getBoundingClientRect();
+    if (item.top < list.top || item.bottom > list.top + directoryList.clientHeight) {
+      directoryList.scrollTop += item.top - list.top - (directoryList.clientHeight - item.height) / 2;
+    }
+  }
 
   function readLocation() {
     if (location.pathname !== '/components') return;
@@ -36,8 +59,10 @@
       selected = item;
       sourceMode = false;
       selectedFile = '';
-      copyStatus = '';
+      copyStatus = undefined;
     }
+    if (filtering && !matches.includes(item)) query = '';
+    void revealCurrent();
   }
 
   export function show(visible: boolean) {
@@ -45,9 +70,19 @@
     if (visible) readLocation();
   }
 
-  async function choose(event: MouseEvent, id: string) {
+  function choose(event: MouseEvent, id: string) {
     if (event.button !== 0 || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
     event.preventDefault();
+    void openCase(id);
+  }
+
+  function searchKey(event: KeyboardEvent) {
+    if (event.key !== 'Enter' || event.isComposing || matches.length !== 1) return;
+    event.preventDefault();
+    void openCase(matches[0].id);
+  }
+
+  async function openCase(id: string) {
     const hash = `#case-${id}`;
     if (location.hash !== hash) history.pushState(null, '', hash);
     readLocation();
@@ -56,12 +91,17 @@
     heading.focus();
   }
 
-  async function copy(code: string) {
+  async function copy(text: string, kind: 'source' | 'commands') {
+    const id = selected.id;
+    const file = sourceFile;
+    let message = '已复制';
     try {
-      await navigator.clipboard.writeText(code);
-      copyStatus = '已复制';
+      await navigator.clipboard.writeText(text);
     } catch {
-      copyStatus = '复制失败，请选中代码手动复制';
+      message = '复制失败，请手动选中后复制。';
+    }
+    if (id === selected.id && (kind === 'commands' || (sourceMode && file === sourceFile))) {
+      copyStatus = { kind, message };
     }
   }
 </script>
@@ -69,38 +109,41 @@
 <svelte:window onhashchange={readLocation} onpopstate={readLocation} />
 
 <div class="gallery-layout">
-  <details class="gallery-directory" bind:this={directory}>
-    <summary>选组件</summary>
+  <details class="gallery-directory" bind:this={directory} ontoggle={() => { if (directory.open) void revealCurrent(); }}>
+    <summary>选组件 <span>{selected.name}</span></summary>
     <div class="gallery-directory-body">
       <label for="gallery-search">搜索组件</label>
-      <p class="gallery-count">{results.reduce((count, group) => count + group.cases.length, 0)} 个组件</p>
-      <input id="gallery-search" type="search" bind:value={query} placeholder="例如 Select 或日期" />
-      <nav aria-label="组件目录">
+      <input id="gallery-search" type="search" bind:value={query} onkeydown={searchKey} placeholder="例如 Select 或复选框" />
+      <p class="gallery-count" role="status">{filtering ? matches.length : cases.length} 个组件</p>
+      <nav aria-label="组件目录" bind:this={directoryList}>
         {#each results as group (group.name)}
-          <h2>{group.name}</h2>
+          {#if !filtering}<h2>{group.name}</h2>{/if}
           <ul>
             {#each group.cases as item (item.id)}
-              <li><a href={'#case-' + item.id} aria-current={selected.id === item.id ? 'location' : undefined} onclick={(event) => choose(event, item.id)}>{item.name}</a></li>
+              <li>
+                <a href={'#case-' + item.id} aria-current={selected.id === item.id ? 'location' : undefined} onclick={(event) => choose(event, item.id)}>
+                  {item.name}{#if filtering}<span>{item.chineseName}</span>{/if}
+                </a>
+              </li>
             {/each}
           </ul>
-        {:else}
-          <p role="status">没有匹配的组件。</p>
         {/each}
+        {#if filtering && !matches.length}<p>没有匹配的组件。</p>{/if}
       </nav>
     </div>
   </details>
 
   <section class="gallery-detail" aria-labelledby="gallery-case-name">
     <h2 id="gallery-case-name" tabindex="-1" bind:this={heading}>{selected.name}</h2>
-    <p class="lede">{selected.description}</p>
+    <p class="lede"><span class="gallery-chinese-name">{selected.chineseName}</span>{selected.description}</p>
     <div class="gallery-mode" role="group" aria-label="案例视图">
       <Button variant={sourceMode ? 'ghost' : 'secondary'} aria-pressed={!sourceMode} onclick={() => sourceMode = false}>预览</Button>
-      <Button variant={sourceMode ? 'secondary' : 'ghost'} aria-pressed={sourceMode} onclick={() => { sourceMode = true; copyStatus = ''; }}>源码</Button>
+      <Button variant={sourceMode ? 'secondary' : 'ghost'} aria-pressed={sourceMode} onclick={() => { sourceMode = true; copyStatus = undefined; }}>源码</Button>
     </div>
 
     {#if active}
       {#key selected.id}
-        <div class="gallery-demo" id={'case-' + selected.id} hidden={sourceMode}>
+        <div class="gallery-demo" class:unframed={selected.id === 'card'} id={'case-' + selected.id} hidden={sourceMode}>
           {#await loadExample(selected.id)}
             <p role="status">加载案例…</p>
           {:then Example}
@@ -111,18 +154,24 @@
         </div>
         {#if sourceMode}
           <div class="gallery-code">
-            {#if files.length > 1}
-              <label for="gallery-source-file">源码文件</label>
-              <select id="gallery-source-file" value={selectedFile || files[0]} onchange={(event) => { selectedFile = event.currentTarget.value; copyStatus = ''; }}>
-                {#each files as file (file)}<option value={file}>{file.replace('./cases/', '')}</option>{/each}
-              </select>
-            {/if}
-            {#await loadSource(selectedFile || files[0])}
+            {#await loadSource(sourceFile)}
               <p role="status">加载源码…</p>
             {:then code}
-              <Button variant="outline" onclick={() => copy(code)}>复制源码</Button>
-              <span role="status">{copyStatus}</span>
-              <pre class="gallery-source"><code>{code.trim()}</code></pre>
+              <div class="gallery-code-tools">
+                {#if files.length > 1}
+                  <label for="gallery-source-file" class="sr-only">源码文件</label>
+                  <select id="gallery-source-file" value={sourceFile} onchange={(event) => { selectedFile = event.currentTarget.value; copyStatus = undefined; }}>
+                    {#each files as file (file)}<option value={file}>{file.replace('./cases/', '')}</option>{/each}
+                  </select>
+                {:else}
+                  <code class="gallery-filename">{sourceFile.replace('./cases/', '')}</code>
+                {/if}
+                <label class="gallery-wrap"><input type="checkbox" bind:checked={wrapSource} /> 自动换行</label>
+                <Button variant="outline" onclick={() => copy(code, 'source')}>复制源码</Button>
+              </div>
+              <span role="status">{copyStatus?.kind === 'source' ? copyStatus.message : ''}</span>
+              <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+              <pre class="gallery-source" class:wrapped={wrapSource} tabindex="0" aria-label={sourceFile.replace('./cases/', '')}><code>{code.trim()}</code></pre>
             {:catch}
               <p role="alert">源码加载失败，请刷新页面后重试。</p>
             {/await}
@@ -132,10 +181,14 @@
     {/if}
 
     <section class="gallery-install" aria-label="安装方式">
-      <h3>安装方式</h3>
-      {#if selected.commands.length}
+      <div class="gallery-install-heading">
+        <h3>安装方式</h3>
+        {#if commands}<Button variant="outline" onclick={() => copy(commands, 'commands')}>复制命令</Button>{/if}
+      </div>
+      {#if commands}
         <p class="lede">在项目的 <code>frontend/</code> 目录执行。</p>
-        <pre class="gallery-source"><code>{selected.commands.join('\n')}</code></pre>
+        <pre class="gallery-source"><code>{commands}</code></pre>
+        <span role="status">{copyStatus?.kind === 'commands' ? copyStatus.message : ''}</span>
       {:else}
         <p>在案例源码中复制 Tailwind CSS 工具类即可。</p>
       {/if}
