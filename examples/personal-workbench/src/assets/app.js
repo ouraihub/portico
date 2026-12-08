@@ -7604,73 +7604,83 @@ function yf(e = /* @__PURE__ */ new Date()) {
 	let t = String(e.getMonth() + 1).padStart(2, "0"), n = String(e.getDate()).padStart(2, "0");
 	return `${e.getFullYear()}-${t}-${n}`;
 }
-function bf() {
-	let e = yf(), t = e.slice(0, 7);
-	return {
-		tasks: [
-			{
-				id: "t1",
-				title: "整理品牌访谈要点",
-				project: "p1",
-				status: "进行中",
-				priority: "高",
-				dueDate: `${t}-12`
-			},
-			{
-				id: "t2",
-				title: "复核首页信息层级",
-				project: "p1",
-				status: "待验收",
-				priority: "普通"
-			},
-			{
-				id: "t3",
-				title: "完成品牌素材盘点",
-				project: "p1",
-				status: "已完成",
-				priority: "普通"
-			},
-			{
-				id: "t4",
-				title: "准备周五评审材料",
-				project: "p2",
-				status: "待办",
-				priority: "高",
-				urgent: !0,
-				dueDate: `${t}-15`
-			},
-			{
-				id: "t5",
-				title: "汇总试用反馈",
-				project: "p2",
-				status: "进行中",
-				priority: "普通",
-				urgent: !0,
-				dueDate: `${t}-20`
-			},
-			{
-				id: "t6",
-				title: "确认发布窗口",
-				project: "p2",
-				status: "已完成",
-				priority: "普通"
-			},
-			{
-				id: "t7",
-				title: "归档上周会议纪要",
-				project: "p3",
-				status: "已完成",
-				priority: "普通"
-			},
-			{
-				id: "t8",
-				title: "补齐资料标签",
-				project: "p3",
-				status: "待办",
-				priority: "普通",
-				dueDate: `${t}-28`
-			}
-		],
+var bf = {
+	t1: "12",
+	t2: "20",
+	t3: "22",
+	t4: "15",
+	t5: "20",
+	t6: "24",
+	t7: "25",
+	t8: "28"
+};
+function xf(e, t) {
+	let n = t.slice(0, 7);
+	for (let t of e) t.dueDate === void 0 && Object.hasOwn(bf, t.id) && (t.dueDate = `${n}-${bf[t.id]}`);
+}
+function Sf() {
+	let e = yf(), t = [
+		{
+			id: "t1",
+			title: "整理品牌访谈要点",
+			project: "p1",
+			status: "进行中",
+			priority: "高"
+		},
+		{
+			id: "t2",
+			title: "复核首页信息层级",
+			project: "p1",
+			status: "待验收",
+			priority: "普通"
+		},
+		{
+			id: "t3",
+			title: "完成品牌素材盘点",
+			project: "p1",
+			status: "已完成",
+			priority: "普通"
+		},
+		{
+			id: "t4",
+			title: "准备周五评审材料",
+			project: "p2",
+			status: "待办",
+			priority: "高",
+			urgent: !0
+		},
+		{
+			id: "t5",
+			title: "汇总试用反馈",
+			project: "p2",
+			status: "进行中",
+			priority: "普通",
+			urgent: !0
+		},
+		{
+			id: "t6",
+			title: "确认发布窗口",
+			project: "p2",
+			status: "已完成",
+			priority: "普通"
+		},
+		{
+			id: "t7",
+			title: "归档上周会议纪要",
+			project: "p3",
+			status: "已完成",
+			priority: "普通"
+		},
+		{
+			id: "t8",
+			title: "补齐资料标签",
+			project: "p3",
+			status: "待办",
+			priority: "普通"
+		}
+	];
+	return xf(t, e), {
+		tasks: t,
 		projects: [
 			{
 				id: "p1",
@@ -7768,18 +7778,18 @@ function bf() {
 		compact: !1
 	};
 }
-function xf() {
+function Cf() {
 	try {
 		let e = localStorage.getItem(vf);
 		if (e) {
 			let t = JSON.parse(e), n = yf();
 			for (let e of t.schedule) e.date ??= n;
-			return t;
+			return xf(t.tasks, n), t;
 		}
 	} catch {}
-	return bf();
+	return Sf();
 }
-function Sf(e, t) {
+function wf(e, t) {
 	let n = e.filter((e) => e.project === t), r = n.filter((e) => e.status === "已完成").length;
 	return {
 		total: n.length,
@@ -7788,8 +7798,8 @@ function Sf(e, t) {
 	};
 }
 // src/Overview.svelte
-var Cf = /* @__PURE__ */ W("<button type=\"button\"><i><!></i><span> </span><strong> </strong></button>"), wf = /* @__PURE__ */ W("<li><time> </time><span> </span></li>"), Tf = /* @__PURE__ */ W("<li>今天暂无安排。</li>"), Ef = /* @__PURE__ */ W("<li><div><span> </span><strong> </strong></div><progress max=\"100\"></progress></li>"), Df = /* @__PURE__ */ W("<li><div aria-hidden=\"true\"><i></i></div><span> </span><strong> </strong></li>"), Of = /* @__PURE__ */ W("<li><i aria-hidden=\"true\"></i><span> </span><strong> </strong></li>"), kf = /* @__PURE__ */ W("<div class=\"pw-stats\" aria-label=\"工作概况\"></div> <div class=\"pw-overview\"><section class=\"pw-card\" aria-labelledby=\"today-title\"><div class=\"pw-card-head\"><h2 id=\"today-title\">今日行动</h2><!></div> <ol class=\"pw-timeline\"></ol></section> <section class=\"pw-card\" aria-labelledby=\"projects-title\"><div class=\"pw-card-head\"><h2 id=\"projects-title\">项目进度</h2><!></div> <ul class=\"pw-progress-list\"></ul></section> <section class=\"pw-card\" aria-labelledby=\"task-chart-title\"><div class=\"pw-card-head\"><h2 id=\"task-chart-title\">任务状态分布</h2><!></div> <ul class=\"pw-bars\"></ul></section> <section class=\"pw-card\" aria-labelledby=\"time-chart-title\"><div class=\"pw-card-head\"><h2 id=\"time-chart-title\">时间投入</h2><span class=\"pw-muted\">示例计划</span></div> <div class=\"pw-time\"><div class=\"pw-donut\" aria-hidden=\"true\"><span><strong> </strong>小时</span></div> <ul class=\"pw-legend\"></ul></div></section></div> <section class=\"pw-card pw-quick\" aria-labelledby=\"quick-title\"><h2 id=\"quick-title\">快捷入口</h2> <div class=\"pw-actions\"><!> <!> <!></div></section>", 1);
-function Af(e, t) {
+var Tf = /* @__PURE__ */ W("<button type=\"button\"><i><!></i><span> </span><strong> </strong></button>"), Ef = /* @__PURE__ */ W("<li><time> </time><span> </span></li>"), Df = /* @__PURE__ */ W("<li>今天暂无安排。</li>"), Of = /* @__PURE__ */ W("<li><div><span> </span><strong> </strong></div><progress max=\"100\"></progress></li>"), kf = /* @__PURE__ */ W("<li><div aria-hidden=\"true\"><i></i></div><span> </span><strong> </strong></li>"), Af = /* @__PURE__ */ W("<li><i aria-hidden=\"true\"></i><span> </span><strong> </strong></li>"), jf = /* @__PURE__ */ W("<div class=\"pw-stats\" aria-label=\"工作概况\"></div> <div class=\"pw-overview\"><section class=\"pw-card\" aria-labelledby=\"today-title\"><div class=\"pw-card-head\"><h2 id=\"today-title\">今日行动</h2><!></div> <ol class=\"pw-timeline\"></ol></section> <section class=\"pw-card\" aria-labelledby=\"projects-title\"><div class=\"pw-card-head\"><h2 id=\"projects-title\">项目进度</h2><!></div> <ul class=\"pw-progress-list\"></ul></section> <section class=\"pw-card\" aria-labelledby=\"task-chart-title\"><div class=\"pw-card-head\"><h2 id=\"task-chart-title\">任务状态分布</h2><!></div> <ul class=\"pw-bars\"></ul></section> <section class=\"pw-card\" aria-labelledby=\"time-chart-title\"><div class=\"pw-card-head\"><h2 id=\"time-chart-title\">时间投入</h2><span class=\"pw-muted\">示例计划</span></div> <div class=\"pw-time\"><div class=\"pw-donut\" aria-hidden=\"true\"><span><strong> </strong>小时</span></div> <ul class=\"pw-legend\"></ul></div></section></div> <section class=\"pw-card pw-quick\" aria-labelledby=\"quick-title\"><h2 id=\"quick-title\">快捷入口</h2> <div class=\"pw-actions\"><!> <!> <!></div></section>", 1);
+function Mf(e, t) {
 	Xe(t, !0);
 	let n = /* @__PURE__ */ at(() => _f.map((e) => t.data.tasks.filter((t) => t.status === e).length)), r = /* @__PURE__ */ at(() => Math.max(...U(n), 1)), i = /* @__PURE__ */ at(() => t.today.slice(0, 5)), a = /* @__PURE__ */ at(() => [
 		{
@@ -7841,9 +7851,9 @@ function Af(e, t) {
 		let t = c;
 		return c += e.hours / s * 100, e.color + " " + t + "% " + c + "%";
 	}).join(", ");
-	var u = kf(), d = bn(u);
+	var u = jf(), d = bn(u);
 	Ba(d, 21, () => U(a), (e) => e.panel, (e, n) => {
-		var r = Cf(), i = L(r);
+		var r = Tf(), i = L(r);
 		qa(L(i), () => U(n).icon, (e, t) => {
 			t(e, {
 				size: 18,
@@ -7867,12 +7877,12 @@ function Af(e, t) {
 	}), N(m);
 	var h = z(m, 2);
 	Ba(h, 21, () => U(i), (e) => e.id, (e, t) => {
-		var n = wf(), r = L(n), i = R(r, !0), a = R(z(r), !0);
+		var n = Ef(), r = L(n), i = R(r, !0), a = R(z(r), !0);
 		N(n), B(() => {
 			q(r, "datetime", U(t).time), K(i, U(t).time), K(a, U(t).title);
 		}), G(e, n);
 	}, (e) => {
-		G(e, Tf());
+		G(e, Df());
 	}), N(h), N(p);
 	var g = z(p, 2), _ = L(g);
 	ff(z(L(_)), {
@@ -7886,8 +7896,8 @@ function Af(e, t) {
 	}), N(_);
 	var v = z(_, 2);
 	Ba(v, 21, () => t.data.projects.slice(0, 5), (e) => e.id, (e, n) => {
-		let r = /* @__PURE__ */ at(() => Sf(t.data.tasks, U(n).id));
-		var i = Ef(), a = L(i), o = L(a), s = R(o, !0), c = R(z(o));
+		let r = /* @__PURE__ */ at(() => wf(t.data.tasks, U(n).id));
+		var i = Of(), a = L(i), o = L(a), s = R(o, !0), c = R(z(o));
 		N(a);
 		var l = z(a);
 		N(i), B(() => {
@@ -7906,7 +7916,7 @@ function Af(e, t) {
 	}), N(b);
 	var x = z(b, 2);
 	Ba(x, 22, () => _f, (e) => e, (e, t, i) => {
-		var a = Df(), o = L(a), s = L(o);
+		var a = kf(), o = L(a), s = L(o);
 		let c;
 		N(o);
 		var l = z(o), u = R(l, !0), d = R(z(l));
@@ -7923,7 +7933,7 @@ function Af(e, t) {
 	P(), N(te), N(C);
 	var re = z(C, 2);
 	Ba(re, 21, () => o, (e) => e.title, (e, t) => {
-		var n = Of(), r = L(n);
+		var n = Af(), r = L(n);
 		let i;
 		var a = z(r), o = R(a, !0), s = R(z(a));
 		N(n), B(() => {
@@ -7960,7 +7970,7 @@ function Af(e, t) {
 }
 ea(["click"]);
 // node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/clipboard-check.svelte
-var jf = {
+var Nf = {
 	name: "clipboard-check",
 	size: 24,
 	node: [
@@ -7976,20 +7986,20 @@ var jf = {
 		["path", { d: "m9 14 2 2 4-4" }]
 	]
 };
-jf.node;
-var Mf = /* @__PURE__ */ new Set([
+Nf.node;
+var Pf = /* @__PURE__ */ new Set([
 	"$$slots",
 	"$$events",
 	"$$legacy"
 ]);
-function Nf(e, t) {
-	let n = /* @__PURE__ */ Mo(t, Mf);
+function Ff(e, t) {
+	let n = /* @__PURE__ */ Mo(t, Pf);
 	Go(e, Po(() => n, { get icon() {
-		return jf;
+		return Nf;
 	} }));
 }
 // node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/layout-grid.svelte
-var Pf = {
+var If = {
 	name: "layout-grid",
 	size: 24,
 	node: [
@@ -8023,38 +8033,38 @@ var Pf = {
 		}]
 	]
 };
-Pf.node;
-var Ff = /* @__PURE__ */ new Set([
+If.node;
+var Lf = /* @__PURE__ */ new Set([
 	"$$slots",
 	"$$events",
 	"$$legacy"
 ]);
-function If(e, t) {
-	let n = /* @__PURE__ */ Mo(t, Ff);
+function Rf(e, t) {
+	let n = /* @__PURE__ */ Mo(t, Lf);
 	Go(e, Po(() => n, { get icon() {
-		return Pf;
+		return If;
 	} }));
 }
 // node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/zap.svelte
-var Lf = {
+var zf = {
 	name: "zap",
 	size: 24,
 	node: [["path", { d: "M15.914 4a1.5 1.5 0 00-2.474-1.561l-9 9A1.5 1.5 0 005.5 14h4.002a.5.5 0 01.471.666L8.086 20a1.5 1.5 0 002.475 1.56l9-9A1.5 1.5 0 0018.5 10h-3.997a.5.5 0 01-.472-.667z" }]]
 };
-Lf.node;
-var Rf = /* @__PURE__ */ new Set([
+zf.node;
+var Bf = /* @__PURE__ */ new Set([
 	"$$slots",
 	"$$events",
 	"$$legacy"
 ]);
-function zf(e, t) {
-	let n = /* @__PURE__ */ Mo(t, Rf);
+function Vf(e, t) {
+	let n = /* @__PURE__ */ Mo(t, Bf);
 	Go(e, Po(() => n, { get icon() {
-		return Lf;
+		return zf;
 	} }));
 }
 // node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/trash.svelte
-var Bf = {
+var Hf = {
 	name: "trash",
 	size: 24,
 	node: [
@@ -8066,38 +8076,38 @@ var Bf = {
 	],
 	aliases: ["trash-2"]
 };
-Bf.node;
-var Vf = /* @__PURE__ */ new Set([
+Hf.node;
+var Uf = /* @__PURE__ */ new Set([
 	"$$slots",
 	"$$events",
 	"$$legacy"
 ]);
-function Hf(e, t) {
-	let n = /* @__PURE__ */ Mo(t, Vf);
+function Wf(e, t) {
+	let n = /* @__PURE__ */ Mo(t, Uf);
 	Go(e, Po(() => n, { get icon() {
-		return Bf;
+		return Hf;
 	} }));
 }
 // node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/chevron-right.svelte
-var Uf = {
+var Gf = {
 	name: "chevron-right",
 	size: 24,
 	node: [["path", { d: "m9 18 6-6-6-6" }]]
 };
-Uf.node;
-var Wf = /* @__PURE__ */ new Set([
+Gf.node;
+var Kf = /* @__PURE__ */ new Set([
 	"$$slots",
 	"$$events",
 	"$$legacy"
 ]);
-function Gf(e, t) {
-	let n = /* @__PURE__ */ Mo(t, Wf);
+function qf(e, t) {
+	let n = /* @__PURE__ */ Mo(t, Kf);
 	Go(e, Po(() => n, { get icon() {
-		return Uf;
+		return Gf;
 	} }));
 }
 // node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/lightbulb.svelte
-var Kf = {
+var Jf = {
 	name: "lightbulb",
 	size: 24,
 	node: [
@@ -8106,20 +8116,20 @@ var Kf = {
 		["path", { d: "M10 22h4" }]
 	]
 };
-Kf.node;
-var qf = /* @__PURE__ */ new Set([
+Jf.node;
+var Yf = /* @__PURE__ */ new Set([
 	"$$slots",
 	"$$events",
 	"$$legacy"
 ]);
-function Jf(e, t) {
-	let n = /* @__PURE__ */ Mo(t, qf);
+function Xf(e, t) {
+	let n = /* @__PURE__ */ Mo(t, Yf);
 	Go(e, Po(() => n, { get icon() {
-		return Kf;
+		return Jf;
 	} }));
 }
 // node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/circle-check.svelte
-var Yf = {
+var Zf = {
 	name: "circle-check",
 	size: 24,
 	node: [["circle", {
@@ -8129,20 +8139,20 @@ var Yf = {
 	}], ["path", { d: "m16 9-5.5 5.5L8 12" }]],
 	aliases: ["check-circle-2"]
 };
-Yf.node;
-var Xf = /* @__PURE__ */ new Set([
+Zf.node;
+var Qf = /* @__PURE__ */ new Set([
 	"$$slots",
 	"$$events",
 	"$$legacy"
 ]);
-function Zf(e, t) {
-	let n = /* @__PURE__ */ Mo(t, Xf);
+function $f(e, t) {
+	let n = /* @__PURE__ */ Mo(t, Qf);
 	Go(e, Po(() => n, { get icon() {
-		return Yf;
+		return Zf;
 	} }));
 }
 // node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/ellipsis.svelte
-var Qf = {
+var ep = {
 	name: "ellipsis",
 	size: 24,
 	node: [
@@ -8164,47 +8174,47 @@ var Qf = {
 	],
 	aliases: ["more-horizontal"]
 };
-Qf.node;
-var $f = /* @__PURE__ */ new Set([
+ep.node;
+var tp = /* @__PURE__ */ new Set([
 	"$$slots",
 	"$$events",
 	"$$legacy"
 ]);
-function ep(e, t) {
-	let n = /* @__PURE__ */ Mo(t, $f);
+function np(e, t) {
+	let n = /* @__PURE__ */ Mo(t, tp);
 	Go(e, Po(() => n, { get icon() {
-		return Qf;
+		return ep;
 	} }));
 }
 // src/QuadrantArt.svelte
-var tp = /* @__PURE__ */ da("<path d=\"M9 84 44 43a7 7 0 0 1 10 0l14 15 25-31a8 8 0 0 1 12 0l47 57Z\" fill=\"currentColor\" opacity=\".16\"></path><path d=\"m27 84 35-28a5 5 0 0 1 7 0l12 11 21-18a5 5 0 0 1 7 0l39 35Z\" fill=\"currentColor\" opacity=\".28\"></path><path d=\"m52 84 28-22a5 5 0 0 1 6 0l25 22Z\" fill=\"currentColor\" opacity=\".43\"></path><path d=\"M83 59V21m0 3c8-6 14 5 25 1l-5 10c-8 4-15-6-20-1\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linejoin=\"round\" opacity=\".67\"></path>", 1), np = /* @__PURE__ */ da("<path d=\"M20 46h25m-33 12h23m94-13h17m-12 14h18m-26 12h12\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" opacity=\".22\"></path><path d=\"m58 31-9 8m60-8 9 8M68 80l-6 9m36-9 6 9M83 19v9m-7-9h14\" stroke=\"currentColor\" stroke-width=\"5\" stroke-linecap=\"round\" opacity=\".63\"></path><circle cx=\"83\" cy=\"57\" r=\"30\" fill=\"currentColor\" opacity=\".15\"></circle><circle cx=\"83\" cy=\"57\" r=\"25\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"4\"></circle><path d=\"M83 43v15h13\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path>", 1), rp = /* @__PURE__ */ da("<path d=\"M63 31c-9-12 8-12 2-22m15 22c-9-12 8-12 2-22m15 22c-9-12 8-12 2-22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"4\" stroke-linecap=\"round\" opacity=\".29\"></path><ellipse cx=\"77\" cy=\"84\" rx=\"49\" ry=\"8\" fill=\"currentColor\" opacity=\".2\"></ellipse><path d=\"M108 50h8a11 11 0 0 1 0 22h-13\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"5\" opacity=\".58\"></path><path d=\"M48 43h65l-6 23a22 22 0 0 1-22 17H75a22 22 0 0 1-22-17Z\" fill=\"currentColor\" opacity=\".57\"></path><ellipse cx=\"80\" cy=\"43\" rx=\"32\" ry=\"7\" fill=\"currentColor\"></ellipse><path d=\"m57 53 4 13a15 15 0 0 0 11 11\" fill=\"none\" stroke=\"var(--surface)\" stroke-width=\"3\" stroke-linecap=\"round\" opacity=\".53\"></path>", 1), ip = /* @__PURE__ */ da("<g fill=\"currentColor\"><circle cx=\"41\" cy=\"45\" r=\"13\" opacity=\".43\"></circle><circle cx=\"119\" cy=\"45\" r=\"13\" opacity=\".43\"></circle><path d=\"M16 84v-5a24 24 0 0 1 44-13v18Zm128 0H99V66a24 24 0 0 1 45 13Z\" opacity=\".43\"></path><circle cx=\"80\" cy=\"35\" r=\"18\" opacity=\".68\"></circle><path d=\"M49 84v-5a31 31 0 0 1 62 0v5Z\" opacity=\".72\"></path></g>"), ap = /* @__PURE__ */ da("<svg viewBox=\"0 0 160 100\" aria-hidden=\"true\" focusable=\"false\"><ellipse cx=\"83\" cy=\"84\" rx=\"68\" ry=\"8\" fill=\"currentColor\" opacity=\".08\"></ellipse><!></svg>");
-function op(e, t) {
-	var n = ap(), r = z(L(n)), i = (e) => {
-		var t = tp();
+var rp = /* @__PURE__ */ da("<path d=\"M9 84 44 43a7 7 0 0 1 10 0l14 15 25-31a8 8 0 0 1 12 0l47 57Z\" fill=\"currentColor\" opacity=\".16\"></path><path d=\"m27 84 35-28a5 5 0 0 1 7 0l12 11 21-18a5 5 0 0 1 7 0l39 35Z\" fill=\"currentColor\" opacity=\".28\"></path><path d=\"m52 84 28-22a5 5 0 0 1 6 0l25 22Z\" fill=\"currentColor\" opacity=\".43\"></path><path d=\"M83 59V21m0 3c8-6 14 5 25 1l-5 10c-8 4-15-6-20-1\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linejoin=\"round\" opacity=\".67\"></path>", 1), ip = /* @__PURE__ */ da("<path d=\"M20 46h25m-33 12h23m94-13h17m-12 14h18m-26 12h12\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" opacity=\".22\"></path><path d=\"m58 31-9 8m60-8 9 8M68 80l-6 9m36-9 6 9M83 19v9m-7-9h14\" stroke=\"currentColor\" stroke-width=\"5\" stroke-linecap=\"round\" opacity=\".63\"></path><circle cx=\"83\" cy=\"57\" r=\"30\" fill=\"currentColor\" opacity=\".15\"></circle><circle cx=\"83\" cy=\"57\" r=\"25\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"4\"></circle><path d=\"M83 43v15h13\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path>", 1), ap = /* @__PURE__ */ da("<path d=\"M63 31c-9-12 8-12 2-22m15 22c-9-12 8-12 2-22m15 22c-9-12 8-12 2-22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"4\" stroke-linecap=\"round\" opacity=\".29\"></path><ellipse cx=\"77\" cy=\"84\" rx=\"49\" ry=\"8\" fill=\"currentColor\" opacity=\".2\"></ellipse><path d=\"M108 50h8a11 11 0 0 1 0 22h-13\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"5\" opacity=\".58\"></path><path d=\"M48 43h65l-6 23a22 22 0 0 1-22 17H75a22 22 0 0 1-22-17Z\" fill=\"currentColor\" opacity=\".57\"></path><ellipse cx=\"80\" cy=\"43\" rx=\"32\" ry=\"7\" fill=\"currentColor\"></ellipse><path d=\"m57 53 4 13a15 15 0 0 0 11 11\" fill=\"none\" stroke=\"var(--surface)\" stroke-width=\"3\" stroke-linecap=\"round\" opacity=\".53\"></path>", 1), op = /* @__PURE__ */ da("<g fill=\"currentColor\"><circle cx=\"41\" cy=\"45\" r=\"13\" opacity=\".43\"></circle><circle cx=\"119\" cy=\"45\" r=\"13\" opacity=\".43\"></circle><path d=\"M16 84v-5a24 24 0 0 1 44-13v18Zm128 0H99V66a24 24 0 0 1 45 13Z\" opacity=\".43\"></path><circle cx=\"80\" cy=\"35\" r=\"18\" opacity=\".68\"></circle><path d=\"M49 84v-5a31 31 0 0 1 62 0v5Z\" opacity=\".72\"></path></g>"), sp = /* @__PURE__ */ da("<svg viewBox=\"0 0 160 100\" aria-hidden=\"true\" focusable=\"false\"><ellipse cx=\"83\" cy=\"84\" rx=\"68\" ry=\"8\" fill=\"currentColor\" opacity=\".08\"></ellipse><!></svg>");
+function cp(e, t) {
+	var n = sp(), r = z(L(n)), i = (e) => {
+		var t = rp();
 		P(3), G(e, t);
 	}, a = (e) => {
-		var t = np();
+		var t = ip();
 		P(4), G(e, t);
 	}, o = (e) => {
-		var t = rp();
+		var t = ap();
 		P(5), G(e, t);
 	}, s = (e) => {
-		G(e, ip());
+		G(e, op());
 	};
 	xa(r, (e) => {
 		t.quadrant === "plan" ? e(i) : t.quadrant === "first" ? e(a, 1) : t.quadrant === "later" ? e(o, 2) : e(s, -1);
 	}), N(n), G(e, n);
 }
 // src/Tasks.svelte
-var sp = /* @__PURE__ */ W("<option> </option>"), cp = /* @__PURE__ */ W("<li class=\"pw-task\" tabindex=\"-1\"><span><strong> </strong><small> </small></span> <select></select></li>"), lp = /* @__PURE__ */ W("<button type=\"button\" role=\"tab\"><!> </button>"), up = /* @__PURE__ */ W("<li class=\"pw-muted\">暂无任务</li>"), dp = /* @__PURE__ */ W("<section class=\"pw-card\"><div class=\"pw-card-head\"><h2> </h2><span class=\"pw-muted\"> </span></div> <ul></ul></section>"), fp = /* @__PURE__ */ W("<div class=\"pw-board\"></div>"), pp = /* @__PURE__ */ W("<span class=\"pw-quadrant-count\"> </span>"), mp = /* @__PURE__ */ W("<small> </small>"), hp = /* @__PURE__ */ W("<time><!> </time>"), gp = /* @__PURE__ */ W("<li><label class=\"pw-matrix-complete\"><input type=\"checkbox\"/></label> <button type=\"button\" class=\"pw-matrix-row\" aria-haspopup=\"dialog\"><span class=\"pw-matrix-row-title\"> </span> <!> <!> <!></button></li>"), _p = /* @__PURE__ */ W("<span>当前没有紧急的重要任务</span>"), vp = /* @__PURE__ */ W("<span>可考虑分配给团队成员</span>"), yp = /* @__PURE__ */ W("<li class=\"pw-quadrant-empty\"><!> <strong>暂无任务</strong> <!> <!></li>"), bp = /* @__PURE__ */ W("<ul class=\"pw-quadrant-tasks\"></ul> <footer><button type=\"button\" class=\"pw-quadrant-add\"><!>添加任务</button></footer>", 1), xp = /* @__PURE__ */ W("<footer><span class=\"pw-quadrant-total\"> </span> <button type=\"button\" class=\"pw-view-all\">查看全部 <!></button></footer>"), Sp = /* @__PURE__ */ W("<section class=\"pw-quadrant\"><header><div class=\"pw-quadrant-heading\"><!> <h2 tabindex=\"-1\"> </h2> <p> </p></div> <p class=\"pw-quadrant-detail\"> </p> <div class=\"pw-quadrant-art\" aria-hidden=\"true\"><!></div> <!></header> <!></section>"), Cp = /* @__PURE__ */ W("<div class=\"pw-matrix-tools\"><p><!>重要且紧急的任务优先处理，重要但不紧急的任务制定计划。</p> <button type=\"button\"><!>重置视图</button></div>"), wp = /* @__PURE__ */ W("<p class=\"pw-task-detail-description\"> </p>"), Tp = /* @__PURE__ */ W("<li> </li>"), Ep = /* @__PURE__ */ W("<ul class=\"pw-task-tags\" aria-label=\"任务标签\"></ul>"), Dp = /* @__PURE__ */ W("<label class=\"pw-check\"><input type=\"checkbox\"/> </label>"), Op = /* @__PURE__ */ W("<fieldset class=\"pw-task-checklist\"><legend>任务清单（子任务）</legend> <!></fieldset>"), kp = /* @__PURE__ */ W("<button type=\"button\"> </button>"), Ap = /* @__PURE__ */ W("<div class=\"pw-form\"><h2 id=\"pw-matrix-task-title\"> </h2> <p class=\"pw-muted\"> </p> <!> <!> <!> <label>截止日期（可选） <input type=\"date\"/></label> <fieldset class=\"pw-matrix-move\"><legend>移至象限</legend> <!></fieldset> <button class=\"pw-matrix-close\" type=\"button\">关闭</button></div>"), jp = /* @__PURE__ */ W("<div class=\"pw-matrix\"><div class=\"pw-matrix-axis pw-matrix-x\" aria-hidden=\"true\"><strong>紧急程度</strong><span class=\"pw-axis-tag\">不紧急</span><i></i><span class=\"pw-axis-tag pw-axis-urgent\">紧急</span></div> <div class=\"pw-matrix-axis pw-matrix-y\" aria-hidden=\"true\"><span class=\"pw-axis-tag\">高</span><i></i><strong>重要程度</strong><i></i><span class=\"pw-axis-tag\">低</span></div> <div class=\"pw-matrix-grid\"></div></div> <!> <dialog class=\"pw-dialog\" aria-labelledby=\"pw-matrix-task-title\"><!></dialog>", 1), Mp = /* @__PURE__ */ W("<div class=\"pw-board-panel\"><div class=\"pw-board-toolbar\"><div class=\"pw-board-tabs\" role=\"tablist\" aria-label=\"任务看板视图\"></div> <a href=\"#tasks\"><!>我的任务</a> <a href=\"#schedule\"><!>日历视图</a> <div class=\"pw-board-actions\"><!></div></div> <!> <div role=\"tabpanel\" id=\"pw-panel-status\" aria-labelledby=\"pw-view-status\"><!></div> <div role=\"tabpanel\" id=\"pw-panel-matrix\" aria-labelledby=\"pw-view-matrix\"><!></div></div>"), Np = /* @__PURE__ */ W("<li class=\"pw-empty\">没有匹配的任务。</li>"), Pp = /* @__PURE__ */ W("<section class=\"pw-card\"><div class=\"pw-card-head\"><h2> </h2> <label class=\"pw-filter\">按状态筛选 <select><option>全部</option><option>待处理</option><!></select></label></div> <ul></ul></section>"), Fp = /* @__PURE__ */ W("<p class=\"sr-only\" role=\"status\"> </p> <!>", 1);
-function Ip(e, t) {
+var lp = /* @__PURE__ */ W("<option> </option>"), up = /* @__PURE__ */ W("<li class=\"pw-task\" tabindex=\"-1\"><span><strong> </strong><small> </small></span> <select></select></li>"), dp = /* @__PURE__ */ W("<button type=\"button\" role=\"tab\"><!> </button>"), fp = /* @__PURE__ */ W("<li class=\"pw-muted\">暂无任务</li>"), pp = /* @__PURE__ */ W("<section class=\"pw-card\"><div class=\"pw-card-head\"><h2> </h2><span class=\"pw-muted\"> </span></div> <ul></ul></section>"), mp = /* @__PURE__ */ W("<div class=\"pw-board\"></div>"), hp = /* @__PURE__ */ W("<span class=\"pw-quadrant-count\"> </span>"), gp = /* @__PURE__ */ W("<small> </small>"), _p = /* @__PURE__ */ W("<span class=\"sr-only\">截止日期：</span> <time> </time>", 1), vp = /* @__PURE__ */ W("<span>未设日期</span>"), yp = /* @__PURE__ */ W("<li><label class=\"pw-matrix-complete\"><input type=\"checkbox\"/></label> <button type=\"button\" class=\"pw-matrix-row\" aria-haspopup=\"dialog\"><span class=\"pw-matrix-row-title\"> </span> <!> <span class=\"pw-matrix-date\"><!> <!></span> <!></button></li>"), bp = /* @__PURE__ */ W("<span>当前没有紧急的重要任务</span>"), xp = /* @__PURE__ */ W("<span>可考虑分配给团队成员</span>"), Sp = /* @__PURE__ */ W("<li class=\"pw-quadrant-empty\"><!> <strong>暂无任务</strong> <!> <!></li>"), Cp = /* @__PURE__ */ W("<ul class=\"pw-quadrant-tasks\"></ul> <footer><button type=\"button\" class=\"pw-quadrant-add\"><!>添加任务</button></footer>", 1), wp = /* @__PURE__ */ W("<footer><span class=\"pw-quadrant-total\"> </span> <button type=\"button\" class=\"pw-view-all\">查看全部 <!></button></footer>"), Tp = /* @__PURE__ */ W("<section class=\"pw-quadrant\"><header><div class=\"pw-quadrant-heading\"><!> <h2 tabindex=\"-1\"> </h2> <p> </p></div> <p class=\"pw-quadrant-detail\"> </p> <div class=\"pw-quadrant-art\" aria-hidden=\"true\"><!></div> <!></header> <!></section>"), Ep = /* @__PURE__ */ W("<div class=\"pw-matrix-tools\"><p><!>重要且紧急的任务优先处理，重要但不紧急的任务制定计划。</p> <button type=\"button\"><!>重置视图</button></div>"), Dp = /* @__PURE__ */ W("<p class=\"pw-task-detail-description\"> </p>"), Op = /* @__PURE__ */ W("<li> </li>"), kp = /* @__PURE__ */ W("<ul class=\"pw-task-tags\" aria-label=\"任务标签\"></ul>"), Ap = /* @__PURE__ */ W("<label class=\"pw-check\"><input type=\"checkbox\"/> </label>"), jp = /* @__PURE__ */ W("<fieldset class=\"pw-task-checklist\"><legend>任务清单（子任务）</legend> <!></fieldset>"), Mp = /* @__PURE__ */ W("<button type=\"button\"> </button>"), Np = /* @__PURE__ */ W("<div class=\"pw-form\"><h2 id=\"pw-matrix-task-title\"> </h2> <p class=\"pw-muted\"> </p> <!> <!> <!> <label>截止日期（可选） <input type=\"date\"/></label> <fieldset class=\"pw-matrix-move\"><legend>移至象限</legend> <!></fieldset> <button class=\"pw-matrix-close\" type=\"button\">关闭</button></div>"), Pp = /* @__PURE__ */ W("<div class=\"pw-matrix\"><div class=\"pw-matrix-axis pw-matrix-x\" aria-hidden=\"true\"><strong>紧急程度</strong><span class=\"pw-axis-tag\">不紧急</span><i></i><span class=\"pw-axis-tag pw-axis-urgent\">紧急</span></div> <div class=\"pw-matrix-axis pw-matrix-y\" aria-hidden=\"true\"><span class=\"pw-axis-tag\">高</span><i></i><strong>重要程度</strong><i></i><span class=\"pw-axis-tag\">低</span></div> <div class=\"pw-matrix-grid\"></div></div> <!> <dialog class=\"pw-dialog\" aria-labelledby=\"pw-matrix-task-title\"><!></dialog>", 1), Fp = /* @__PURE__ */ W("<div class=\"pw-board-panel\"><div class=\"pw-board-toolbar\"><div class=\"pw-board-tabs\" role=\"tablist\" aria-label=\"任务看板视图\"></div> <a href=\"#tasks\"><!>我的任务</a> <a href=\"#schedule\"><!>日历视图</a> <div class=\"pw-board-actions\"><!></div></div> <!> <div role=\"tabpanel\" id=\"pw-panel-status\" aria-labelledby=\"pw-view-status\"><!></div> <div role=\"tabpanel\" id=\"pw-panel-matrix\" aria-labelledby=\"pw-view-matrix\"><!></div></div>"), Ip = /* @__PURE__ */ W("<li class=\"pw-empty\">没有匹配的任务。</li>"), Lp = /* @__PURE__ */ W("<section class=\"pw-card\"><div class=\"pw-card-head\"><h2> </h2> <label class=\"pw-filter\">按状态筛选 <select><option>全部</option><option>待处理</option><!></select></label></div> <ul></ul></section>"), Rp = /* @__PURE__ */ W("<p class=\"sr-only\" role=\"status\"> </p> <!>", 1);
+function zp(e, t) {
 	Xe(t, !0);
 	let n = (e, n = f) => {
-		var r = cp(), i = L(r), a = L(i), o = R(a, !0), s = R(z(a));
+		var r = up(), i = L(r), a = L(i), o = R(a, !0), s = R(z(a));
 		N(i);
 		var c = z(i, 2);
 		Ba(c, 20, () => _f, (e) => e, (e, t) => {
-			var n = sp(), r = R(n, !0), i = {};
+			var n = lp(), r = R(n, !0), i = {};
 			B(() => {
 				K(r, t), i !== (i = t) && (n.value = (n.__value = i) ?? "");
 			}), G(e, n);
@@ -8222,11 +8232,11 @@ function Ip(e, t) {
 	}, r = [{
 		id: "status",
 		label: "任务看板",
-		icon: Nf
+		icon: Ff
 	}, {
 		id: "matrix",
 		label: "重要·紧急矩阵",
-		icon: If
+		icon: Rf
 	}], i = [
 		{
 			id: "plan",
@@ -8242,7 +8252,7 @@ function Ip(e, t) {
 			title: "① 立即做",
 			label: "重要 · 紧急",
 			detail: "优先处理，尽快完成",
-			icon: zf,
+			icon: Vf,
 			priority: "高",
 			urgent: !0
 		},
@@ -8251,7 +8261,7 @@ function Ip(e, t) {
 			title: "④ 减少做",
 			label: "不重要 · 不紧急",
 			detail: "适当精简，减少投入",
-			icon: Hf,
+			icon: Wf,
 			priority: "普通",
 			urgent: !1
 		},
@@ -8323,10 +8333,10 @@ function Ip(e, t) {
 			statusBeforeCompletion: n
 		}), I(m, `${e.title}已完成`);
 	}
-	var C = Fp(), w = bn(C), te = R(w, !0), ne = z(w, 2), re = (e) => {
-		var a = Mp(), o = L(a), _ = L(o);
+	var C = Rp(), w = bn(C), te = R(w, !0), ne = z(w, 2), re = (e) => {
+		var a = Fp(), o = L(a), _ = L(o);
 		Ba(_, 21, () => r, (e) => e.id, (e, t) => {
-			var n = lp(), r = L(n);
+			var n = dp(), r = L(n);
 			qa(r, () => U(t).icon, (e, t) => {
 				t(e, {
 					size: 19,
@@ -8339,7 +8349,7 @@ function Ip(e, t) {
 			}), $i("click", n, () => I(s, U(t).id, !0)), $i("keydown", n, g), G(e, n);
 		}), N(_);
 		var C = z(_, 2);
-		Nf(L(C), {
+		Ff(L(C), {
 			size: 18,
 			"aria-hidden": "true"
 		}), P(), N(C);
@@ -8358,16 +8368,16 @@ function Ip(e, t) {
 			t.searchResults && e(re);
 		});
 		var ie = z(ne, 2), ae = L(ie), oe = (e) => {
-			var t = fp();
+			var t = mp();
 			Ba(t, 20, () => _f, (e) => e, (e, t) => {
 				let r = /* @__PURE__ */ at(() => U(h).filter((e) => e.status === t));
-				var i = dp(), a = L(i), o = L(a), s = R(o, !0), c = R(z(o));
+				var i = pp(), a = L(i), o = L(a), s = R(o, !0), c = R(z(o));
 				N(a);
 				var l = z(a, 2);
 				Ba(l, 21, () => U(r), (e) => e.id, (e, t) => {
 					n(e, () => U(t));
 				}, (e) => {
-					G(e, up());
+					G(e, fp());
 				}), N(l), N(i), B(() => {
 					K(s, t), K(c, `${U(r).length ?? ""} 项`);
 				}), G(e, i);
@@ -8379,10 +8389,10 @@ function Ip(e, t) {
 		var T = z(ie, 2);
 		let E;
 		var se = L(T), ce = (e) => {
-			var n = jp(), r = bn(n), a = z(L(r), 4);
+			var n = Pp(), r = bn(n), a = z(L(r), 4);
 			Ba(a, 21, () => i, (e) => e.id, (e, n) => {
 				let r = /* @__PURE__ */ at(() => t.tasks.filter((e) => v(e, U(n))));
-				var i = Sp(), a = L(i), o = L(a), s = L(o);
+				var i = Tp(), a = L(i), o = L(a), s = L(o);
 				qa(s, () => U(n).icon, (e, t) => {
 					t(e, {
 						class: "pw-quadrant-icon",
@@ -8392,57 +8402,59 @@ function Ip(e, t) {
 				var u = z(s, 2), d = R(u, !0), f = R(z(u, 2), !0);
 				N(o);
 				var p = z(o, 2), m = R(p, !0), h = z(p, 2);
-				op(L(h), { get quadrant() {
+				cp(L(h), { get quadrant() {
 					return U(n).id;
 				} }), N(h);
 				var g = z(h, 2), _ = (e) => {
-					var t = pp(), n = R(t);
+					var t = hp(), n = R(t);
 					B(() => K(n, `${U(r).length ?? ""} 项`)), G(e, t);
 				};
 				xa(g, (e) => {
 					U(l) && e(_);
 				}), N(a);
 				var b = z(a, 2), S = (e) => {
-					var i = bp(), a = bn(i);
+					var i = Cp(), a = bn(i);
 					Ba(a, 21, () => U(r), (e) => e.id, (e, r) => {
 						let i = /* @__PURE__ */ at(() => t.projects.find((e) => e.id === U(r).project));
-						var a = gp();
+						var a = yp();
 						let o;
 						var s = L(a), l = L(s);
 						go(l), N(s);
 						var u = z(s, 2), d = L(u), f = R(d, !0), p = z(d, 2), m = (e) => {
-							var t = mp(), n = R(t, !0);
+							var t = gp(), n = R(t, !0);
 							B(() => K(n, U(r).tags?.[0] ?? U(i)?.name)), G(e, t);
 						};
 						xa(p, (e) => {
 							(U(r).tags?.length || U(i)) && e(m);
 						});
-						var h = z(p, 2), g = (e) => {
-							var t = hp(), n = L(t);
-							ls(n, {
-								size: 14,
-								"aria-hidden": "true"
-							});
-							var i = z(n, 1, !0);
-							N(t), B((e) => {
-								q(t, "datetime", U(r).dueDate), q(t, "title", U(r).dueDate), K(i, e);
+						var h = z(p, 2), g = L(h);
+						ls(g, {
+							size: 16,
+							"aria-hidden": "true"
+						});
+						var _ = z(g, 2), v = (e) => {
+							var t = _p(), n = z(bn(t), 2), i = R(n, !0);
+							B((e) => {
+								q(n, "datetime", U(r).dueDate), q(n, "title", U(r).dueDate), K(i, e);
 							}, [() => c.format(/* @__PURE__ */ new Date(U(r).dueDate + "T12:00"))]), G(e, t);
+						}, y = (e) => {
+							G(e, vp());
 						};
-						xa(h, (e) => {
-							U(r).dueDate && e(g);
-						}), ep(z(h, 2), {
+						xa(_, (e) => {
+							U(r).dueDate ? e(v) : e(y, -1);
+						}), N(h), np(z(h, 2), {
 							size: 16,
 							"aria-hidden": "true"
 						}), N(u), N(a), B(() => {
-							q(a, "id", "pw-item-" + U(r).id), o = Xa(a, 1, "", null, o, { completed: U(r).status === "已完成" }), vo(l, U(r).status === "已完成"), q(l, "aria-label", (U(r).status === "已完成" ? "取消完成 " : "完成 ") + U(r).title), q(u, "aria-label", "查看任务 " + U(r).title), K(f, U(r).title);
+							q(a, "id", "pw-item-" + U(r).id), o = Xa(a, 1, "", null, o, { completed: U(r).status === "已完成" }), vo(l, U(r).status === "已完成"), q(l, "aria-label", (U(r).status === "已完成" ? "取消完成 " : "完成 ") + U(r).title), q(u, "aria-label", "查看任务 " + U(r).title), q(u, "aria-describedby", "pw-due-" + U(r).id), K(f, U(r).title), q(h, "id", "pw-due-" + U(r).id);
 						}), $i("change", l, () => ee(U(r))), $i("click", u, ({ currentTarget: e }) => x(U(r), U(n), e)), G(e, a);
 					}, (e) => {
-						var t = yp(), r = L(t), i = (e) => {
-							op(e, { get quadrant() {
+						var t = Sp(), r = L(t), i = (e) => {
+							cp(e, { get quadrant() {
 								return U(n).id;
 							} });
 						}, a = (e) => {
-							Zf(e, {
+							$f(e, {
 								size: 34,
 								"aria-hidden": "true"
 							});
@@ -8451,13 +8463,13 @@ function Ip(e, t) {
 							U(n).id === "urgent" ? e(i) : e(a, -1);
 						});
 						var o = z(r, 4), s = (e) => {
-							G(e, _p());
+							G(e, bp());
 						};
 						xa(o, (e) => {
 							U(n).id === "first" && e(s);
 						});
 						var c = z(o, 2), l = (e) => {
-							G(e, vp());
+							G(e, xp());
 						};
 						xa(c, (e) => {
 							U(n).id === "urgent" && e(l);
@@ -8471,8 +8483,8 @@ function Ip(e, t) {
 						q(a, "id", "pw-quadrant-tasks-" + U(n).id), q(s, "aria-label", "添加任务到" + U(n).title);
 					}), $i("click", s, ({ currentTarget: e }) => t.createTask(U(n), e)), G(e, i);
 				}, C = (e) => {
-					var t = xp(), i = L(t), a = R(i), o = z(i, 2);
-					Gf(z(L(o)), {
+					var t = wp(), i = L(t), a = R(i), o = z(i, 2);
+					qf(z(L(o)), {
 						size: 14,
 						"aria-hidden": "true"
 					}), N(o), N(t), B(() => {
@@ -8486,8 +8498,8 @@ function Ip(e, t) {
 				}), G(e, i);
 			}), N(a), N(r);
 			var o = z(r, 2), s = (e) => {
-				var t = Cp(), n = L(t);
-				Jf(L(n), {
+				var t = Ep(), n = L(t);
+				Xf(L(n), {
 					size: 17,
 					"aria-hidden": "true"
 				}), P(), N(n);
@@ -8501,17 +8513,17 @@ function Ip(e, t) {
 				U(l) && e(s);
 			});
 			var f = z(o, 2), h = L(f), g = (e) => {
-				var n = Ap(), r = L(n), a = R(r, !0), o = z(r, 2), s = R(o), c = z(o, 2), l = (e) => {
-					var t = wp(), n = R(t, !0);
+				var n = Np(), r = L(n), a = R(r, !0), o = z(r, 2), s = R(o), c = z(o, 2), l = (e) => {
+					var t = Dp(), n = R(t, !0);
 					B(() => K(n, U(d).description)), G(e, t);
 				};
 				xa(c, (e) => {
 					U(d).description && e(l);
 				});
 				var f = z(c, 2), h = (e) => {
-					var t = Ep();
+					var t = kp();
 					Ba(t, 20, () => U(d).tags, (e) => e, (e, t) => {
-						var n = Tp(), r = R(n, !0);
+						var n = Op(), r = R(n, !0);
 						B(() => K(r, t)), G(e, n);
 					}), N(t), G(e, t);
 				};
@@ -8519,9 +8531,9 @@ function Ip(e, t) {
 					U(d).tags?.length && e(h);
 				});
 				var g = z(f, 2), _ = (e) => {
-					var n = Op();
+					var n = jp();
 					Ba(z(L(n), 2), 17, () => U(d).subtasks, Ma, (e, n, r) => {
-						var i = Dp(), a = L(i);
+						var i = Ap(), a = L(i);
 						go(a);
 						var o = z(a, 1, !0);
 						N(i), B(() => {
@@ -8544,7 +8556,7 @@ function Ip(e, t) {
 				var b = z(v, 2);
 				Ba(z(L(b), 2), 17, () => i, (e) => e.id, (e, t) => {
 					var n = pa(), r = bn(n), i = (e) => {
-						var n = kp(), r = R(n, !0);
+						var n = Mp(), r = R(n, !0);
 						B(() => K(r, U(t).label)), $i("click", n, () => S(U(t))), G(e, n);
 					};
 					xa(r, (e) => {
@@ -8555,7 +8567,7 @@ function Ip(e, t) {
 				N(n), B((e) => {
 					K(a, U(d).title), K(s, `${e ?? ""} · ${U(d).status ?? ""}`), _o(y, U(d).dueDate ?? "");
 				}, [() => t.projects.find((e) => e.id === U(d)?.project)?.name ?? "无关联项目"]), $i("change", y, ({ currentTarget: e }) => {
-					U(d) && (t.update(U(d).id, { dueDate: e.value || void 0 }), I(m, `${U(d).title}的截止日期已更新`));
+					U(d) && (t.update(U(d).id, { dueDate: e.value || null }), I(m, `${U(d).title}的截止日期已更新`));
 				}), $i("click", x, () => U(u)?.close()), G(e, n);
 			};
 			xa(h, (e) => {
@@ -8568,11 +8580,11 @@ function Ip(e, t) {
 			q(ie, "hidden", U(s) !== "status" || !!t.searchResults), q(T, "hidden", U(s) !== "matrix" || !!t.searchResults), E = Xa(T, 1, "", null, E, { expanded: U(l) !== void 0 });
 		}), G(e, a);
 	}, ie = (e) => {
-		var t = Pp(), r = L(t), i = L(r), s = R(i, !0), c = z(i, 2), l = z(L(c)), u = L(l);
+		var t = Lp(), r = L(t), i = L(r), s = R(i, !0), c = z(i, 2), l = z(L(c)), u = L(l);
 		u.value = u.__value = "";
 		var d = z(u);
 		d.value = d.__value = "pending", Ba(z(d), 16, () => _f, (e) => e, (e, t) => {
-			var n = sp(), r = R(n, !0), i = {};
+			var n = lp(), r = R(n, !0), i = {};
 			B(() => {
 				K(r, t), i !== (i = t) && (n.value = (n.__value = i) ?? "");
 			}), G(e, n);
@@ -8581,7 +8593,7 @@ function Ip(e, t) {
 		Ba(f, 21, () => U(h), (e) => e.id, (e, t) => {
 			n(e, () => U(t));
 		}, (e) => {
-			G(e, Np());
+			G(e, Ip());
 		}), N(f), N(t), B(() => K(s, a() === "pending" ? "待处理任务" : "全部任务")), io(l, a), G(e, t);
 	};
 	xa(ne, (e) => {
@@ -8594,7 +8606,7 @@ ea([
 	"keydown"
 ]);
 // node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/circle-plus.svelte
-var Lp = {
+var Bp = {
 	name: "circle-plus",
 	size: 24,
 	node: [
@@ -8608,24 +8620,6 @@ var Lp = {
 	],
 	aliases: ["plus-circle"]
 };
-Lp.node;
-var Rp = /* @__PURE__ */ new Set([
-	"$$slots",
-	"$$events",
-	"$$legacy"
-]);
-function zp(e, t) {
-	let n = /* @__PURE__ */ Mo(t, Rp);
-	Go(e, Po(() => n, { get icon() {
-		return Lp;
-	} }));
-}
-// node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/x.svelte
-var Bp = {
-	name: "x",
-	size: 24,
-	node: [["path", { d: "M18 6 6 18" }], ["path", { d: "m6 6 12 12" }]]
-};
 Bp.node;
 var Vp = /* @__PURE__ */ new Set([
 	"$$slots",
@@ -8638,11 +8632,11 @@ function Hp(e, t) {
 		return Bp;
 	} }));
 }
-// node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/star.svelte
+// node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/x.svelte
 var Up = {
-	name: "star",
+	name: "x",
 	size: 24,
-	node: [["path", { d: "M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z" }]]
+	node: [["path", { d: "M18 6 6 18" }], ["path", { d: "m6 6 12 12" }]]
 };
 Up.node;
 var Wp = /* @__PURE__ */ new Set([
@@ -8656,11 +8650,11 @@ function Gp(e, t) {
 		return Up;
 	} }));
 }
-// node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/check.svelte
+// node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/star.svelte
 var Kp = {
-	name: "check",
+	name: "star",
 	size: 24,
-	node: [["path", { d: "M20 6 9 17l-5-5" }]]
+	node: [["path", { d: "M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z" }]]
 };
 Kp.node;
 var qp = /* @__PURE__ */ new Set([
@@ -8674,11 +8668,11 @@ function Jp(e, t) {
 		return Kp;
 	} }));
 }
-// node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/chevron-down.svelte
+// node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/check.svelte
 var Yp = {
-	name: "chevron-down",
+	name: "check",
 	size: 24,
-	node: [["path", { d: "m6 9 6 6 6-6" }]]
+	node: [["path", { d: "M20 6 9 17l-5-5" }]]
 };
 Yp.node;
 var Xp = /* @__PURE__ */ new Set([
@@ -8692,16 +8686,11 @@ function Zp(e, t) {
 		return Yp;
 	} }));
 }
-// node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/tag.svelte
+// node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/chevron-down.svelte
 var Qp = {
-	name: "tag",
+	name: "chevron-down",
 	size: 24,
-	node: [["path", { d: "M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" }], ["circle", {
-		cx: "7.5",
-		cy: "7.5",
-		r: ".5",
-		fill: "currentColor"
-	}]]
+	node: [["path", { d: "m6 9 6 6 6-6" }]]
 };
 Qp.node;
 var $p = /* @__PURE__ */ new Set([
@@ -8715,9 +8704,32 @@ function em(e, t) {
 		return Qp;
 	} }));
 }
+// node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/tag.svelte
+var tm = {
+	name: "tag",
+	size: 24,
+	node: [["path", { d: "M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" }], ["circle", {
+		cx: "7.5",
+		cy: "7.5",
+		r: ".5",
+		fill: "currentColor"
+	}]]
+};
+tm.node;
+var nm = /* @__PURE__ */ new Set([
+	"$$slots",
+	"$$events",
+	"$$legacy"
+]);
+function rm(e, t) {
+	let n = /* @__PURE__ */ Mo(t, nm);
+	Go(e, Po(() => n, { get icon() {
+		return tm;
+	} }));
+}
 // src/TaskCreateForm.svelte
-var tm = /* @__PURE__ */ W("<button type=\"button\"> </button>"), nm = /* @__PURE__ */ W("<li><span> </span><button type=\"button\"><!></button></li>"), rm = /* @__PURE__ */ W("<ul class=\"pw-task-subtasks\"></ul>"), im = /* @__PURE__ */ W("<option> </option>"), am = /* @__PURE__ */ W("<form class=\"pw-task-form\"><header><h2 id=\"pw-task-drawer-title\"><!>添加任务</h2> <button type=\"button\" class=\"pw-task-drawer-close\" aria-label=\"关闭\"><!></button></header> <div class=\"pw-task-form-body\"><label class=\"pw-task-field\"><span>任务标题 <span class=\"pw-task-required\" aria-hidden=\"true\">*</span></span> <input name=\"title\" placeholder=\"请输入任务标题…\" required=\"\" pattern=\".*\\S.*\"/> <span class=\"pw-task-counter\"> </span></label> <label class=\"pw-task-field pw-task-description\"><span>任务描述</span> <textarea name=\"description\" placeholder=\"请输入任务描述（可选）…\" rows=\"4\"></textarea> <span class=\"pw-task-counter\"> </span></label> <fieldset class=\"pw-task-dimensions\"><legend>重要性 &amp; 紧急性</legend> <div class=\"pw-task-segment\" role=\"group\" aria-labelledby=\"pw-task-importance\"><span id=\"pw-task-importance\"><!>重要性</span> <div><label><input type=\"radio\" name=\"priority\" value=\"高\"/><span>高</span></label> <label><input type=\"radio\" name=\"priority\" value=\"普通\"/><span>低</span></label></div></div> <div class=\"pw-task-segment\" role=\"group\" aria-labelledby=\"pw-task-urgency\"><span id=\"pw-task-urgency\"><!>紧急程度</span> <div><label><input type=\"radio\" name=\"urgent\" value=\"yes\"/><span>紧急</span></label> <label><input type=\"radio\" name=\"urgent\" value=\"no\"/><span>不紧急</span></label></div></div></fieldset> <label class=\"pw-task-field\"><span>截止日期</span><span class=\"pw-task-field-icon\"><!><input name=\"dueDate\" type=\"date\"/></span></label> <div class=\"pw-task-field\"><label for=\"pw-task-tag\">任务标签</label> <div class=\"pw-task-field-icon\"><!> <input id=\"pw-task-tag\" placeholder=\"添加标签…\" maxlength=\"24\"/></div> <div class=\"pw-task-tags\"><!> <!></div></div> <div class=\"pw-task-field\"><label for=\"pw-task-subtask\">任务清单（子任务）</label> <!> <div class=\"pw-task-subtask-input\"><input id=\"pw-task-subtask\" placeholder=\"添加子任务…\" maxlength=\"80\"/><button type=\"button\" aria-label=\"添加子任务\"><!></button></div></div> <details class=\"pw-task-options\"><summary>更多选项 <!></summary> <label class=\"pw-task-field\"><span>关联项目</span><select name=\"project\"><option>无关联项目</option><!></select></label></details></div> <footer><button type=\"button\">取消</button> <button type=\"submit\"><!>保存任务</button></footer></form>");
-function om(e, t) {
+var im = /* @__PURE__ */ W("<button type=\"button\"> </button>"), am = /* @__PURE__ */ W("<li><span> </span><button type=\"button\"><!></button></li>"), om = /* @__PURE__ */ W("<ul class=\"pw-task-subtasks\"></ul>"), sm = /* @__PURE__ */ W("<option> </option>"), cm = /* @__PURE__ */ W("<form class=\"pw-task-form\"><header><h2 id=\"pw-task-drawer-title\"><!>添加任务</h2> <button type=\"button\" class=\"pw-task-drawer-close\" aria-label=\"关闭\"><!></button></header> <div class=\"pw-task-form-body\"><label class=\"pw-task-field\"><span>任务标题 <span class=\"pw-task-required\" aria-hidden=\"true\">*</span></span> <input name=\"title\" placeholder=\"请输入任务标题…\" required=\"\" pattern=\".*\\S.*\"/> <span class=\"pw-task-counter\"> </span></label> <label class=\"pw-task-field pw-task-description\"><span>任务描述</span> <textarea name=\"description\" placeholder=\"请输入任务描述（可选）…\" rows=\"4\"></textarea> <span class=\"pw-task-counter\"> </span></label> <fieldset class=\"pw-task-dimensions\"><legend>重要性 &amp; 紧急性</legend> <div class=\"pw-task-segment\" role=\"group\" aria-labelledby=\"pw-task-importance\"><span id=\"pw-task-importance\"><!>重要性</span> <div><label><input type=\"radio\" name=\"priority\" value=\"高\"/><span>高</span></label> <label><input type=\"radio\" name=\"priority\" value=\"普通\"/><span>低</span></label></div></div> <div class=\"pw-task-segment\" role=\"group\" aria-labelledby=\"pw-task-urgency\"><span id=\"pw-task-urgency\"><!>紧急程度</span> <div><label><input type=\"radio\" name=\"urgent\" value=\"yes\"/><span>紧急</span></label> <label><input type=\"radio\" name=\"urgent\" value=\"no\"/><span>不紧急</span></label></div></div></fieldset> <label class=\"pw-task-field\"><span>截止日期</span><span class=\"pw-task-field-icon\"><!><input name=\"dueDate\" type=\"date\"/></span></label> <div class=\"pw-task-field\"><label for=\"pw-task-tag\">任务标签</label> <div class=\"pw-task-field-icon\"><!> <input id=\"pw-task-tag\" placeholder=\"添加标签…\" maxlength=\"24\"/></div> <div class=\"pw-task-tags\"><!> <!></div></div> <div class=\"pw-task-field\"><label for=\"pw-task-subtask\">任务清单（子任务）</label> <!> <div class=\"pw-task-subtask-input\"><input id=\"pw-task-subtask\" placeholder=\"添加子任务…\" maxlength=\"80\"/><button type=\"button\" aria-label=\"添加子任务\"><!></button></div></div> <details class=\"pw-task-options\"><summary>更多选项 <!></summary> <label class=\"pw-task-field\"><span>关联项目</span><select name=\"project\"><option>无关联项目</option><!></select></label></details></div> <footer><button type=\"button\">取消</button> <button type=\"submit\"><!>保存任务</button></footer></form>");
+function lm(e, t) {
 	Xe(t, !0);
 	let n = [
 		"技术",
@@ -8752,13 +8764,13 @@ function om(e, t) {
 			})) : void 0
 		});
 	}
-	var f = am(), p = L(f), m = L(p);
-	zp(L(m), {
+	var f = cm(), p = L(f), m = L(p);
+	Hp(L(m), {
 		size: 32,
 		"aria-hidden": "true"
 	}), P(), N(m);
 	var h = z(m, 2);
-	Hp(L(h), {
+	Gp(L(h), {
 		size: 22,
 		"aria-hidden": "true"
 	}), N(h), N(p);
@@ -8771,7 +8783,7 @@ function om(e, t) {
 	var S = R(z(x, 2));
 	N(b);
 	var ee = z(b, 2), C = z(L(ee), 2), w = L(C);
-	Gp(L(w), {
+	Jp(L(w), {
 		size: 18,
 		"aria-hidden": "true"
 	}), P(), N(w);
@@ -8780,7 +8792,7 @@ function om(e, t) {
 	var ie = z(ne, 2), ae = L(ie);
 	go(ae), P(), N(ie), N(te), N(C);
 	var oe = z(C, 2), T = L(oe);
-	zf(L(T), {
+	Vf(L(T), {
 		size: 18,
 		"aria-hidden": "true"
 	}), P(), N(T);
@@ -8794,7 +8806,7 @@ function om(e, t) {
 		"aria-hidden": "true"
 	}), P(), N(de), N(ue);
 	var fe = z(ue, 2), O = z(L(fe), 2), k = L(O);
-	em(k, {
+	rm(k, {
 		size: 18,
 		"aria-hidden": "true"
 	});
@@ -8802,23 +8814,23 @@ function om(e, t) {
 	go(pe), N(O);
 	var me = z(O, 2), A = L(me);
 	Ba(A, 16, () => n, (e) => e, (e, t) => {
-		var n = tm(), r = R(n, !0);
+		var n = im(), r = R(n, !0);
 		B((e) => {
 			q(n, "aria-pressed", e), K(r, t);
 		}, [() => U(a).includes(t)]), $i("click", n, () => {
 			U(a).includes(t) ? I(a, U(a).filter((e) => e !== t), !0) : l(t);
 		}), G(e, n);
 	}), Ba(z(A, 2), 16, () => U(a).filter((e) => !n.includes(e)), (e) => e, (e, t) => {
-		var n = tm(), r = R(n);
+		var n = im(), r = R(n);
 		B(() => {
 			q(n, "aria-label", "移除标签 " + t), K(r, `${t ?? ""} ×`);
 		}), $i("click", n, () => I(a, U(a).filter((e) => e !== t), !0)), G(e, n);
 	}), N(me), N(fe);
 	var he = z(fe, 2), ge = z(L(he), 2), _e = (e) => {
-		var t = rm();
+		var t = om();
 		Ba(t, 21, () => s, Ma, (e, t, n) => {
-			var r = nm(), i = L(r), a = R(i, !0), o = z(i);
-			Hp(L(o), {
+			var r = am(), i = L(r), a = R(i, !0), o = z(i);
+			Gp(L(o), {
 				size: 16,
 				"aria-hidden": "true"
 			}), N(o), N(r), B(() => {
@@ -8832,24 +8844,24 @@ function om(e, t) {
 	var j = z(ge, 2), ve = L(j);
 	go(ve);
 	var M = z(ve);
-	zp(L(M), {
+	Hp(L(M), {
 		size: 18,
 		"aria-hidden": "true"
 	}), N(M), N(j), N(he);
 	var ye = z(he, 2), be = L(ye);
-	Zp(z(L(be)), {
+	em(z(L(be)), {
 		size: 16,
 		"aria-hidden": "true"
 	}), N(be);
 	var xe = z(be, 2), Se = z(L(xe)), Ce = L(Se);
 	Ce.value = Ce.__value = "", Ba(z(Ce), 17, () => t.projects, (e) => e.id, (e, t) => {
-		var n = im(), r = R(n, !0), i = {};
+		var n = sm(), r = R(n, !0), i = {};
 		B(() => {
 			K(r, U(t).name), i !== (i = U(t).id) && (n.value = (n.__value = i) ?? "");
 		}), G(e, n);
 	}), N(Se), N(xe), N(ye), N(g);
 	var we = z(g, 2), Te = L(we), Ee = z(Te, 2);
-	Jp(L(Ee), {
+	Zp(L(Ee), {
 		size: 18,
 		"aria-hidden": "true"
 	}), P(), N(Ee), N(we), N(f), B((e) => {
@@ -8866,13 +8878,13 @@ function om(e, t) {
 }
 ea(["click", "keydown"]);
 // src/PersonalWorkbench.svelte
-var sm = /* @__PURE__ */ W("<a><!><span> </span></a>"), cm = /* @__PURE__ */ W("<!>新建任务", 1), lm = /* @__PURE__ */ W("<div class=\"pw-search\"><!><input type=\"search\" aria-label=\"搜索工作台\" placeholder=\"搜索任务…\"/></div> <!> <!>", 1), um = /* @__PURE__ */ W("<li><button><strong> </strong><small> </small></button></li>"), dm = /* @__PURE__ */ W("<li class=\"pw-empty\">没有找到匹配项目。</li>"), fm = /* @__PURE__ */ W("<section class=\"pw-card pw-search-results\" aria-label=\"搜索结果\"><ul class=\"pw-records\"></ul></section>"), pm = /* @__PURE__ */ W("<p> <span>· 示例数据</span></p>"), mm = /* @__PURE__ */ W("<!> ", 1), hm = /* @__PURE__ */ W("<header class=\"pw-top\"><div class=\"pw-search\"><!><input type=\"search\" aria-label=\"搜索工作台\" placeholder=\"搜索任务、项目和资料\"/></div> <!></header> <div class=\"pw-heading\"><div><h1 tabindex=\"-1\"> </h1><!></div> <!></div>", 1), gm = /* @__PURE__ */ W("<h1 class=\"sr-only\" tabindex=\"-1\">任务看板</h1>"), _m = /* @__PURE__ */ W("<p class=\"pw-feedback\" role=\"status\"> </p>"), vm = /* @__PURE__ */ W("<p role=\"status\" class=\"pw-muted\">浏览器存储不可用，刷新后会恢复演示数据。</p>"), ym = /* @__PURE__ */ W("<section tabindex=\"-1\" class=\"pw-card\"><h2> </h2><p class=\"pw-muted\"> </p><div class=\"pw-card-head\"><span> </span><strong> </strong></div><progress max=\"100\"></progress></section>"), bm = /* @__PURE__ */ W("<div class=\"pw-projects\"></div>"), xm = /* @__PURE__ */ W("<li tabindex=\"-1\"><time> </time><span> </span></li>"), Sm = /* @__PURE__ */ W("<li>暂无日程。</li>"), Cm = /* @__PURE__ */ W("<section class=\"pw-card\"><h2>日程时间线</h2><ol class=\"pw-timeline pw-schedule\"></ol></section>"), wm = /* @__PURE__ */ W("<p> </p>"), Tm = /* @__PURE__ */ W("<li tabindex=\"-1\"><strong> </strong><!></li>"), Em = /* @__PURE__ */ W("<li class=\"pw-empty\"> </li>"), Dm = /* @__PURE__ */ W("<section class=\"pw-card\"><h2> </h2><ul class=\"pw-records\"></ul></section>"), Om = /* @__PURE__ */ W("<form class=\"pw-card pw-form\"><h2>显示偏好</h2> <label>显示名称<input name=\"displayName\" required=\"\" maxlength=\"24\" pattern=\".*\\S.*\"/></label> <label class=\"pw-check\"><input type=\"checkbox\" name=\"compact\"/> 紧凑布局</label> <!></form>"), km = /* @__PURE__ */ W("<label>日期<input name=\"date\" type=\"date\" required=\"\"/></label> <label>时间<input name=\"time\" type=\"time\" required=\"\"/></label>", 1), Am = /* @__PURE__ */ W("<label> <textarea name=\"detail\" maxlength=\"500\" rows=\"3\"></textarea></label>"), jm = /* @__PURE__ */ W("<div><aside class=\"pw-sidebar\"><a class=\"pw-brand\" href=\"#today\"><span><!></span>个人工作台</a> <button class=\"pw-menu\" type=\"button\" aria-label=\"工作台菜单\" aria-haspopup=\"dialog\" aria-controls=\"pw-menu-drawer\"><!> 菜单</button> <nav class=\"pw-nav pw-nav-desktop\" aria-label=\"工作台菜单\"><!></nav></aside> <main class=\"pw-main\"><!> <!> <!> <!></main></div> <dialog class=\"pw-menu-drawer\" id=\"pw-menu-drawer\" aria-labelledby=\"pw-menu-title\"><div class=\"pw-card-head\"><h2 id=\"pw-menu-title\">工作台菜单</h2><button type=\"button\">关闭</button></div> <nav class=\"pw-nav\" aria-label=\"工作台菜单\"><!></nav></dialog> <dialog class=\"pw-task-drawer\" aria-labelledby=\"pw-task-drawer-title\"><!></dialog> <dialog class=\"pw-dialog\" aria-labelledby=\"pw-dialog-title\"><form class=\"pw-form\"><h2 id=\"pw-dialog-title\"> </h2> <label> <input name=\"title\" required=\"\" maxlength=\"80\" pattern=\".*\\S.*\"/></label> <!> <div class=\"pw-actions\"><!><!></div></form></dialog>", 1);
-function Mm(e, t) {
+var um = /* @__PURE__ */ W("<a><!><span> </span></a>"), dm = /* @__PURE__ */ W("<!>新建任务", 1), fm = /* @__PURE__ */ W("<div class=\"pw-search\"><!><input type=\"search\" aria-label=\"搜索工作台\" placeholder=\"搜索任务…\"/></div> <!> <!>", 1), pm = /* @__PURE__ */ W("<li><button><strong> </strong><small> </small></button></li>"), mm = /* @__PURE__ */ W("<li class=\"pw-empty\">没有找到匹配项目。</li>"), hm = /* @__PURE__ */ W("<section class=\"pw-card pw-search-results\" aria-label=\"搜索结果\"><ul class=\"pw-records\"></ul></section>"), gm = /* @__PURE__ */ W("<p> <span>· 示例数据</span></p>"), _m = /* @__PURE__ */ W("<!> ", 1), vm = /* @__PURE__ */ W("<header class=\"pw-top\"><div class=\"pw-search\"><!><input type=\"search\" aria-label=\"搜索工作台\" placeholder=\"搜索任务、项目和资料\"/></div> <!></header> <div class=\"pw-heading\"><div><h1 tabindex=\"-1\"> </h1><!></div> <!></div>", 1), ym = /* @__PURE__ */ W("<h1 class=\"sr-only\" tabindex=\"-1\">任务看板</h1>"), bm = /* @__PURE__ */ W("<p class=\"pw-feedback\" role=\"status\"> </p>"), xm = /* @__PURE__ */ W("<p role=\"status\" class=\"pw-muted\">浏览器存储不可用，刷新后会恢复演示数据。</p>"), Sm = /* @__PURE__ */ W("<section tabindex=\"-1\" class=\"pw-card\"><h2> </h2><p class=\"pw-muted\"> </p><div class=\"pw-card-head\"><span> </span><strong> </strong></div><progress max=\"100\"></progress></section>"), Cm = /* @__PURE__ */ W("<div class=\"pw-projects\"></div>"), wm = /* @__PURE__ */ W("<li tabindex=\"-1\"><time> </time><span> </span></li>"), Tm = /* @__PURE__ */ W("<li>暂无日程。</li>"), Em = /* @__PURE__ */ W("<section class=\"pw-card\"><h2>日程时间线</h2><ol class=\"pw-timeline pw-schedule\"></ol></section>"), Dm = /* @__PURE__ */ W("<p> </p>"), Om = /* @__PURE__ */ W("<li tabindex=\"-1\"><strong> </strong><!></li>"), km = /* @__PURE__ */ W("<li class=\"pw-empty\"> </li>"), Am = /* @__PURE__ */ W("<section class=\"pw-card\"><h2> </h2><ul class=\"pw-records\"></ul></section>"), jm = /* @__PURE__ */ W("<form class=\"pw-card pw-form\"><h2>显示偏好</h2> <label>显示名称<input name=\"displayName\" required=\"\" maxlength=\"24\" pattern=\".*\\S.*\"/></label> <label class=\"pw-check\"><input type=\"checkbox\" name=\"compact\"/> 紧凑布局</label> <!></form>"), Mm = /* @__PURE__ */ W("<label>日期<input name=\"date\" type=\"date\" required=\"\"/></label> <label>时间<input name=\"time\" type=\"time\" required=\"\"/></label>", 1), Nm = /* @__PURE__ */ W("<label> <textarea name=\"detail\" maxlength=\"500\" rows=\"3\"></textarea></label>"), Pm = /* @__PURE__ */ W("<div><aside class=\"pw-sidebar\"><a class=\"pw-brand\" href=\"#today\"><span><!></span>个人工作台</a> <button class=\"pw-menu\" type=\"button\" aria-label=\"工作台菜单\" aria-haspopup=\"dialog\" aria-controls=\"pw-menu-drawer\"><!> 菜单</button> <nav class=\"pw-nav pw-nav-desktop\" aria-label=\"工作台菜单\"><!></nav></aside> <main class=\"pw-main\"><!> <!> <!> <!></main></div> <dialog class=\"pw-menu-drawer\" id=\"pw-menu-drawer\" aria-labelledby=\"pw-menu-title\"><div class=\"pw-card-head\"><h2 id=\"pw-menu-title\">工作台菜单</h2><button type=\"button\">关闭</button></div> <nav class=\"pw-nav\" aria-label=\"工作台菜单\"><!></nav></dialog> <dialog class=\"pw-task-drawer\" aria-labelledby=\"pw-task-drawer-title\"><!></dialog> <dialog class=\"pw-dialog\" aria-labelledby=\"pw-dialog-title\"><form class=\"pw-form\"><h2 id=\"pw-dialog-title\"> </h2> <label> <input name=\"title\" required=\"\" maxlength=\"80\" pattern=\".*\\S.*\"/></label> <!> <div class=\"pw-actions\"><!><!></div></form></dialog>", 1);
+function Fm(e, t) {
 	Xe(t, !0);
 	let n = (e) => {
 		var t = pa();
 		Ba(bn(t), 17, () => a, (e) => e.id, (e, t) => {
-			var n = sm(), r = L(n);
+			var n = um(), r = L(n);
 			qa(r, () => U(t).icon, (e, t) => {
 				t(e, {
 					size: 18,
@@ -8885,7 +8897,7 @@ function Mm(e, t) {
 			}), $i("click", n, (e) => de(e, U(t).id)), G(e, n);
 		}), G(e, t);
 	}, r = (e) => {
-		var t = lm(), n = bn(t), r = L(n);
+		var t = fm(), n = bn(t), r = L(n);
 		ws(r, {
 			size: 17,
 			"aria-hidden": "true"
@@ -8896,7 +8908,7 @@ function Mm(e, t) {
 		gf(a, {}), ff(z(a, 2), {
 			onclick: () => fe("tasks"),
 			children: (e, t) => {
-				var n = cm();
+				var n = dm();
 				As(bn(n), {
 					size: 16,
 					"aria-hidden": "true"
@@ -8905,14 +8917,14 @@ function Mm(e, t) {
 			$$slots: { default: !0 }
 		}), wo(i, () => U(C), (e) => I(C, e)), G(e, t);
 	}, i = (e) => {
-		var t = fm(), n = L(t);
+		var t = hm(), n = L(t);
 		Ba(n, 21, () => U(te), (e) => e.panel + e.id, (e, t) => {
-			var n = um(), r = L(n), i = L(r), o = R(i, !0), s = R(z(i));
+			var n = pm(), r = L(n), i = L(r), o = R(i, !0), s = R(z(i));
 			N(r), N(n), B((e) => {
 				K(o, U(t).label), K(s, `${e ?? ""} · ${U(t).detail ?? ""}`);
 			}, [() => a.find((e) => e.id === U(t).panel)?.name]), $i("click", r, () => ue(U(t).panel, { itemId: U(t).id })), G(e, n);
 		}, (e) => {
-			G(e, dm());
+			G(e, mm());
 		}), N(n), N(t), G(e, t);
 	}, a = [
 		{
@@ -8998,7 +9010,7 @@ function Mm(e, t) {
 	function c() {
 		return a.find((e) => "#" + e.id === location.hash.split("?")[0])?.id ?? "today";
 	}
-	let l = "#tasks?status=pending", u = new Intl.DateTimeFormat("zh-CN", { dateStyle: "full" }), d = /* @__PURE__ */ F(cn(yf())), f = /* @__PURE__ */ at(() => u.format(/* @__PURE__ */ new Date(U(d) + "T12:00"))), p = cn(xf()), m = /* @__PURE__ */ F(cn(c())), h = /* @__PURE__ */ F(cn(location.hash === l ? "pending" : "")), g = /* @__PURE__ */ at(() => p.schedule.filter((e) => e.date === U(d))), _ = /* @__PURE__ */ at(() => a.find((e) => e.id === U(m))), v = /* @__PURE__ */ at(() => U(m) === "today" || U(m) === "board" ? "tasks" : U(m) in o ? U(m) : null), y = /* @__PURE__ */ at(() => U(m) in s ? U(m) : null), b = /* @__PURE__ */ F(void 0), x, S, ee = /* @__PURE__ */ F(!1), C = /* @__PURE__ */ F(""), w = /* @__PURE__ */ at(() => U(C).trim().toLowerCase()), te = /* @__PURE__ */ at(() => U(w) ? [
+	let l = "#tasks?status=pending", u = new Intl.DateTimeFormat("zh-CN", { dateStyle: "full" }), d = /* @__PURE__ */ F(cn(yf())), f = /* @__PURE__ */ at(() => u.format(/* @__PURE__ */ new Date(U(d) + "T12:00"))), p = cn(Cf()), m = /* @__PURE__ */ F(cn(c())), h = /* @__PURE__ */ F(cn(location.hash === l ? "pending" : "")), g = /* @__PURE__ */ at(() => p.schedule.filter((e) => e.date === U(d))), _ = /* @__PURE__ */ at(() => a.find((e) => e.id === U(m))), v = /* @__PURE__ */ at(() => U(m) === "today" || U(m) === "board" ? "tasks" : U(m) in o ? U(m) : null), y = /* @__PURE__ */ at(() => U(m) in s ? U(m) : null), b = /* @__PURE__ */ F(void 0), x, S, ee = /* @__PURE__ */ F(!1), C = /* @__PURE__ */ F(""), w = /* @__PURE__ */ at(() => U(C).trim().toLowerCase()), te = /* @__PURE__ */ at(() => U(w) ? [
 		...p.tasks.map((e) => ({
 			panel: "tasks",
 			id: e.id,
@@ -9097,7 +9109,7 @@ function Mm(e, t) {
 		let n = p.tasks.find((t) => t.id === e);
 		n && Object.assign(n, t);
 	}
-	var me = jm();
+	var me = Pm();
 	Qi("popstate", dn, le), Qi("hashchange", dn, le), Qi("focus", dn, ce), Qi("resize", dn, D);
 	var A = bn(me);
 	let he;
@@ -9119,7 +9131,7 @@ function Mm(e, t) {
 			a[5],
 			a[9]
 		], (e) => e.id, (e, t) => {
-			var n = sm(), r = L(n);
+			var n = um(), r = L(n);
 			qa(r, () => U(t).icon, (e, t) => {
 				t(e, {
 					size: 22,
@@ -9138,7 +9150,7 @@ function Mm(e, t) {
 		U(m) === "board" ? e(be) : e(xe, -1);
 	}), N(M), N(ge);
 	var Se = z(ge, 2), Ce = L(Se), we = (e) => {
-		var t = hm(), n = bn(t), r = L(n), i = L(r);
+		var t = vm(), n = bn(t), r = L(n), i = L(r);
 		ws(i, {
 			size: 17,
 			"aria-hidden": "true"
@@ -9148,7 +9160,7 @@ function Mm(e, t) {
 		var s = z(n, 2), c = L(s), l = L(c), u = R(l, !0);
 		Oo(l, (e) => I(b, e), () => U(b));
 		var d = z(l), h = (e) => {
-			var t = pm(), n = L(t);
+			var t = gm(), n = L(t);
 			P(), N(t), B(() => K(n, `${p.name ?? ""} · ${U(f) ?? ""} `)), G(e, t);
 		};
 		xa(d, (e) => {
@@ -9169,7 +9181,7 @@ function Mm(e, t) {
 					U(v) && fe(U(v));
 				},
 				children: (e, t) => {
-					var n = mm(), r = bn(n);
+					var n = _m(), r = bn(n);
 					As(r, {
 						size: 16,
 						"aria-hidden": "true"
@@ -9184,21 +9196,21 @@ function Mm(e, t) {
 			U(w) ? e(y) : U(v) && e(x, 1);
 		}), N(s), B(() => K(u, U(w) ? "搜索结果" : U(_).name)), wo(a, () => U(C), (e) => I(C, e)), G(e, t);
 	}, Te = (e) => {
-		var t = gm();
+		var t = ym();
 		Oo(t, (e) => I(b, e), () => U(b)), G(e, t);
 	};
 	xa(Ce, (e) => {
 		U(m) === "board" ? e(Te, -1) : e(we);
 	});
 	var Ee = z(Ce, 2), De = (e) => {
-		var t = _m(), n = R(t, !0);
+		var t = bm(), n = R(t, !0);
 		B(() => K(n, U(E))), G(e, t);
 	};
 	xa(Ee, (e) => {
 		U(E) && e(De);
 	});
 	var Oe = z(Ee, 2), ke = (e) => {
-		G(e, vm());
+		G(e, xm());
 	};
 	xa(Oe, (e) => {
 		U(se) || e(ke);
@@ -9206,7 +9218,7 @@ function Mm(e, t) {
 	var Ae = z(Oe, 2), je = (e) => {
 		{
 			let t = /* @__PURE__ */ at(() => U(m) === "board"), n = /* @__PURE__ */ at(() => U(w) ? i : void 0);
-			Ip(e, {
+			zp(e, {
 				get tasks() {
 					return p.tasks;
 				},
@@ -9237,7 +9249,7 @@ function Mm(e, t) {
 	}, Me = (e) => {
 		i(e);
 	}, Ne = (e) => {
-		Af(e, {
+		Mf(e, {
 			get data() {
 				return p;
 			},
@@ -9247,10 +9259,10 @@ function Mm(e, t) {
 			open: ue
 		});
 	}, Pe = (e) => {
-		var t = bm();
+		var t = Cm();
 		Ba(t, 21, () => p.projects, (e) => e.id, (e, t) => {
-			let n = /* @__PURE__ */ at(() => Sf(p.tasks, U(t).id));
-			var r = ym(), i = L(r), a = R(i, !0), o = z(i), s = R(o, !0), c = z(o), l = L(c), u = R(l), d = R(z(l));
+			let n = /* @__PURE__ */ at(() => wf(p.tasks, U(t).id));
+			var r = Sm(), i = L(r), a = R(i, !0), o = z(i), s = R(o, !0), c = z(o), l = L(c), u = R(l), d = R(z(l));
 			N(c);
 			var f = z(c);
 			N(r), B(() => {
@@ -9258,20 +9270,20 @@ function Mm(e, t) {
 			}), G(e, r);
 		}), N(t), G(e, t);
 	}, Fe = (e) => {
-		var t = Cm(), n = z(L(t));
+		var t = Em(), n = z(L(t));
 		Ba(n, 21, () => p.schedule, (e) => e.id, (e, t) => {
-			var n = xm(), r = L(n), i = R(r), a = R(z(r), !0);
+			var n = wm(), r = L(n), i = R(r), a = R(z(r), !0);
 			N(n), B(() => {
 				q(n, "id", "pw-item-" + U(t).id), q(r, "datetime", U(t).date + "T" + U(t).time), K(i, `${U(t).date ?? ""} ${U(t).time ?? ""}`), K(a, U(t).title);
 			}), G(e, n);
 		}, (e) => {
-			G(e, Sm());
+			G(e, Tm());
 		}), N(n), N(t), G(e, t);
 	}, Ie = (e) => {
-		var t = Dm(), n = L(t), r = R(n, !0), i = z(n);
+		var t = Am(), n = L(t), r = R(n, !0), i = z(n);
 		Ba(i, 21, () => p[U(y)], (e) => e.id, (e, t) => {
-			var n = Tm(), r = L(n), i = R(r, !0), a = z(r), o = (e) => {
-				var n = wm(), r = R(n, !0);
+			var n = Om(), r = L(n), i = R(r, !0), a = z(r), o = (e) => {
+				var n = Dm(), r = R(n, !0);
 				B(() => K(r, U(t).detail)), G(e, n);
 			};
 			xa(a, (e) => {
@@ -9280,11 +9292,11 @@ function Mm(e, t) {
 				q(n, "id", "pw-item-" + U(t).id), K(i, U(t).title);
 			}), G(e, n);
 		}, (e) => {
-			var t = Em(), n = R(t, !0);
+			var t = km(), n = R(t, !0);
 			B(() => K(n, s[U(y)].empty)), G(e, t);
 		}), N(i), N(t), B(() => K(r, s[U(y)].heading)), G(e, t);
 	}, Le = (e) => {
-		var t = Om(), n = z(L(t), 2), r = z(L(n));
+		var t = jm(), n = z(L(t), 2), r = z(L(n));
 		go(r), N(n);
 		var i = z(n, 2), a = L(i);
 		go(a), P(), N(i), ff(z(i, 2), {
@@ -9310,7 +9322,7 @@ function Mm(e, t) {
 	n(L(Ve)), N(Ve), N(Re), Oo(Re, (e) => x = e, () => x);
 	var He = z(Re, 2);
 	Ca(L(He), () => U(oe), (e) => {
-		om(e, {
+		lm(e, {
 			get projects() {
 				return p.projects;
 			},
@@ -9324,10 +9336,10 @@ function Mm(e, t) {
 	var Ue = z(He, 2), We = L(Ue), Ge = L(We), Ke = R(Ge, !0), qe = z(Ge, 2), Je = L(qe, !0);
 	P(), N(qe);
 	var Ye = z(qe, 2), Qe = (e) => {
-		var t = km();
+		var t = Mm();
 		P(2), G(e, t);
 	}, $e = (e) => {
-		var t = Am(), n = L(t, !0);
+		var t = Nm(), n = L(t, !0);
 		P(), N(t), B(() => K(n, U(T) === "projects" ? "项目说明" : s[U(T)].detail)), G(e, t);
 	};
 	xa(Ye, (e) => {
@@ -9358,5 +9370,5 @@ function Mm(e, t) {
 }
 ea(["click"]);
 // src/main.ts
-var Nm = document.querySelector("#personal-workbench");
-Nm && (Nm.replaceChildren(), ga(Mm, { target: Nm }));
+var Im = document.querySelector("#personal-workbench");
+Im && (Im.replaceChildren(), ga(Fm, { target: Im }));

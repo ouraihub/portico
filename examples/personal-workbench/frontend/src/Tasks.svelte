@@ -194,16 +194,21 @@
                           onchange={() => toggleComplete(task)} />
                       </label>
                       <button type="button" class="pw-matrix-row" aria-haspopup="dialog" aria-label={'查看任务 ' + task.title}
+                        aria-describedby={'pw-due-' + task.id}
                         onclick={({ currentTarget }) => openTask(task, quadrant, currentTarget)}>
                         <span class="pw-matrix-row-title">{task.title}</span>
                         {#if task.tags?.length || project}
                           <small>{task.tags?.[0] ?? project?.name}</small>
                         {/if}
-                        {#if task.dueDate}
-                          <time datetime={task.dueDate} title={task.dueDate}>
-                            <CalendarDays size={14} aria-hidden="true" />{dueDateFormat.format(new Date(task.dueDate + 'T12:00'))}
-                          </time>
-                        {/if}
+                        <span class="pw-matrix-date" id={'pw-due-' + task.id}>
+                          <CalendarDays size={16} aria-hidden="true" />
+                          {#if task.dueDate}
+                            <span class="sr-only">截止日期：</span>
+                            <time datetime={task.dueDate} title={task.dueDate}>{dueDateFormat.format(new Date(task.dueDate + 'T12:00'))}</time>
+                          {:else}
+                            <span>未设日期</span>
+                          {/if}
+                        </span>
                         <Ellipsis size={16} aria-hidden="true" />
                       </button>
                     </li>
@@ -261,7 +266,7 @@
             <label>截止日期（可选）
               <input type="date" value={selectedTask.dueDate ?? ''} onchange={({ currentTarget }) => {
                 if (!selectedTask) return;
-                update(selectedTask.id, { dueDate: currentTarget.value || undefined });
+                update(selectedTask.id, { dueDate: currentTarget.value || null });
                 announcement = `${selectedTask.title}的截止日期已更新`;
               }} />
             </label>

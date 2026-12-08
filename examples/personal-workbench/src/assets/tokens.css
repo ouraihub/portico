@@ -40,6 +40,7 @@
   --matrix-rail-width: 8.5rem;
   --matrix-drawer-width: clamp(21rem, 27vw, 25.75rem);
   --matrix-search-width: 13rem;
+  --matrix-date-width: 6.5em;
   --matrix-nav-height: 5rem;
   --quadrant-empty-height: 8rem;
   --matrix-toolbar-height: 4.75rem;
