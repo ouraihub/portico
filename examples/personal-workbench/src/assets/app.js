@@ -8006,8 +8006,8 @@ function Pf(e, t) {
 	} }));
 }
 // src/Tasks.svelte
-var Ff = /* @__PURE__ */ W("<option> </option>"), If = /* @__PURE__ */ W("<li class=\"pw-task\" tabindex=\"-1\"><span><strong> </strong><small> </small></span> <select></select></li>"), Lf = /* @__PURE__ */ W("<button type=\"button\" role=\"tab\"> </button>"), Rf = /* @__PURE__ */ W("<li class=\"pw-muted\">暂无任务</li>"), zf = /* @__PURE__ */ W("<section class=\"pw-card\"><div class=\"pw-card-head\"><h2> </h2><span class=\"pw-muted\"> </span></div> <ul></ul></section>"), Bf = /* @__PURE__ */ W("<div class=\"pw-board\"></div>"), Vf = /* @__PURE__ */ W("<li><button type=\"button\" class=\"pw-matrix-task\" aria-haspopup=\"dialog\"> </button></li>"), Hf = /* @__PURE__ */ W("<button type=\"button\"> </button>"), Uf = /* @__PURE__ */ W("<section class=\"pw-quadrant\"><header><div><h2> </h2> <p> </p> <p class=\"pw-quadrant-detail\"> </p></div> <!></header> <ul class=\"pw-quadrant-tasks\"></ul> <footer><span> </span> <!></footer></section>"), Wf = /* @__PURE__ */ W("<div class=\"pw-form\"><h2 id=\"pw-matrix-task-title\"> </h2> <p class=\"pw-muted\"> </p> <fieldset class=\"pw-matrix-move\"><legend>移至象限</legend> <!></fieldset> <button class=\"pw-matrix-close\" type=\"button\">关闭</button></div>"), Gf = /* @__PURE__ */ W("<div class=\"pw-matrix\"><div class=\"pw-matrix-axis pw-matrix-x\" aria-hidden=\"true\"><strong>紧急程度</strong><span class=\"pw-axis-tag\">不紧急</span><i></i><span class=\"pw-axis-tag pw-axis-urgent\">紧急</span></div> <div class=\"pw-matrix-axis pw-matrix-y\" aria-hidden=\"true\"><span class=\"pw-axis-tag\">高</span><i></i><strong>重要程度</strong><i></i><span class=\"pw-axis-tag\">低</span></div> <div class=\"pw-matrix-grid\"></div></div> <dialog class=\"pw-dialog\" aria-labelledby=\"pw-matrix-task-title\"><!></dialog>", 1), Kf = /* @__PURE__ */ W("<div class=\"pw-board-tabs\" role=\"tablist\" aria-label=\"任务看板视图\"></div> <div role=\"tabpanel\" id=\"pw-panel-status\" aria-labelledby=\"pw-view-status\"><!></div> <div role=\"tabpanel\" id=\"pw-panel-matrix\" aria-labelledby=\"pw-view-matrix\"><!></div>", 1), qf = /* @__PURE__ */ W("<li class=\"pw-empty\">没有匹配的任务。</li>"), Jf = /* @__PURE__ */ W("<section class=\"pw-card\"><div class=\"pw-card-head\"><h2> </h2> <label class=\"pw-filter\">按状态筛选 <select><option>全部</option><option>待处理</option><!></select></label></div> <ul></ul></section>"), Yf = /* @__PURE__ */ W("<p class=\"sr-only\" role=\"status\"> </p> <!>", 1);
-function Xf(e, t) {
+var Ff = /* @__PURE__ */ W("<option> </option>"), If = /* @__PURE__ */ W("<li class=\"pw-task\" tabindex=\"-1\"><span><strong> </strong><small> </small></span> <select></select></li>"), Lf = /* @__PURE__ */ W("<button type=\"button\" role=\"tab\"> </button>"), Rf = /* @__PURE__ */ W("<li class=\"pw-muted\">暂无任务</li>"), zf = /* @__PURE__ */ W("<section class=\"pw-card\"><div class=\"pw-card-head\"><h2> </h2><span class=\"pw-muted\"> </span></div> <ul></ul></section>"), Bf = /* @__PURE__ */ W("<div class=\"pw-board\"></div>"), Vf = /* @__PURE__ */ W("<small> </small>"), Hf = /* @__PURE__ */ W("<li><button type=\"button\" class=\"pw-matrix-task\" aria-haspopup=\"dialog\"> <!></button></li>"), Uf = /* @__PURE__ */ W("<section class=\"pw-quadrant\"><header><div><h2> </h2> <p> </p> <p class=\"pw-quadrant-detail\"> </p></div> <!></header> <ul class=\"pw-quadrant-tasks\"></ul> <footer><span> </span> <button type=\"button\"> </button></footer></section>"), Wf = /* @__PURE__ */ W("<button type=\"button\"> </button>"), Gf = /* @__PURE__ */ W("<div class=\"pw-form\"><h2 id=\"pw-matrix-task-title\"> </h2> <p class=\"pw-muted\"> </p> <fieldset class=\"pw-matrix-move\"><legend>移至象限</legend> <!></fieldset> <button class=\"pw-matrix-close\" type=\"button\">关闭</button></div>"), Kf = /* @__PURE__ */ W("<div class=\"pw-matrix\"><div class=\"pw-matrix-axis pw-matrix-x\" aria-hidden=\"true\"><strong>紧急程度</strong><span class=\"pw-axis-tag\">不紧急</span><i></i><span class=\"pw-axis-tag pw-axis-urgent\">紧急</span></div> <div class=\"pw-matrix-axis pw-matrix-y\" aria-hidden=\"true\"><span class=\"pw-axis-tag\">高</span><i></i><strong>重要程度</strong><i></i><span class=\"pw-axis-tag\">低</span></div> <div class=\"pw-matrix-grid\"></div></div> <dialog class=\"pw-dialog\" aria-labelledby=\"pw-matrix-task-title\"><!></dialog>", 1), qf = /* @__PURE__ */ W("<div class=\"pw-board-tabs\" role=\"tablist\" aria-label=\"任务看板视图\"></div> <div role=\"tabpanel\" id=\"pw-panel-status\" aria-labelledby=\"pw-view-status\"><!></div> <div role=\"tabpanel\" id=\"pw-panel-matrix\" aria-labelledby=\"pw-view-matrix\"><!></div>", 1), Jf = /* @__PURE__ */ W("<li class=\"pw-empty\">没有匹配的任务。</li>"), Yf = /* @__PURE__ */ W("<section class=\"pw-card\"><div class=\"pw-card-head\"><h2> </h2> <label class=\"pw-filter\">按状态筛选 <select><option>全部</option><option>待处理</option><!></select></label></div> <ul></ul></section>"), Xf = /* @__PURE__ */ W("<p class=\"sr-only\" role=\"status\"> </p> <!>", 1);
+function Zf(e, t) {
 	Ze(t, !0);
 	let n = (e, n = f) => {
 		var r = If(), i = L(r), a = L(i), o = R(a, !0), s = R(z(a));
@@ -8105,8 +8105,8 @@ function Xf(e, t) {
 			urgent: e.urgent
 		}, e.label));
 	}
-	var b = Yf(), x = vn(b), S = R(x, !0), ee = z(x, 2), C = (e) => {
-		var a = Kf(), o = vn(a);
+	var b = Xf(), x = vn(b), S = R(x, !0), ee = z(x, 2), C = (e) => {
+		var a = qf(), o = vn(a);
 		Fa(o, 21, () => r, (e) => e.id, (e, t) => {
 			var n = Lf(), r = R(n, !0);
 			B(() => {
@@ -8133,7 +8133,7 @@ function Xf(e, t) {
 			U(s) === "status" && e(g);
 		}), N(f);
 		var b = z(f, 2), x = L(b), S = (e) => {
-			var n = Gf(), r = vn(n), a = z(L(r), 4);
+			var n = Kf(), r = vn(n), a = z(L(r), 4);
 			Fa(a, 21, () => i, (e) => e.id, (e, n) => {
 				let r = /* @__PURE__ */ ot(() => t.tasks.filter((e) => _(e, U(n))));
 				var i = Uf(), a = L(i), o = L(a), s = L(o), l = R(s, !0), u = z(s, 2), d = R(u, !0), f = R(z(u, 2), !0);
@@ -8145,29 +8145,34 @@ function Xf(e, t) {
 					});
 				}), N(a);
 				var p = z(a, 2);
-				Fa(p, 21, () => c[U(n).id] ? U(r) : U(r).slice(-3), (e) => e.id, (e, t) => {
-					var r = Vf(), i = L(r), a = R(i, !0);
-					N(r), B(() => {
-						q(r, "id", "pw-item-" + U(t).id), K(a, U(t).title);
-					}), Xi("click", i, ({ currentTarget: e }) => v(U(t), U(n), e)), G(e, r);
+				Fa(p, 21, () => c[U(n).id] ? U(r) : U(r).slice(-3), (e) => e.id, (e, r) => {
+					var i = Hf(), a = L(i), o = L(a), s = z(o), l = (e) => {
+						var n = Vf(), i = R(n);
+						B((e) => K(i, `${e ?? ""} · ${U(r).status ?? ""}`), [() => t.projects.find((e) => e.id === U(r).project)?.name ?? "无关联项目"]), G(e, n);
+					};
+					va(s, (e) => {
+						c[U(n).id] && e(l);
+					}), N(a), N(i), B(() => {
+						q(i, "id", "pw-item-" + U(r).id), K(o, `${U(r).title ?? ""} `);
+					}), Xi("click", a, ({ currentTarget: e }) => v(U(r), U(n), e)), G(e, i);
+				}, (e) => {
+					var t = ua(), r = vn(t), i = (e) => {
+						G(e, Rf());
+					};
+					va(r, (e) => {
+						c[U(n).id] && e(i);
+					}), G(e, t);
 				}), N(p);
-				var m = z(p, 2), h = L(m), g = R(h), y = z(h, 2), b = (e) => {
-					var t = Hf(), r = R(t, !0);
-					B((e) => {
-						q(t, "aria-label", (c[U(n).id] ? "收起" : "看全部") + U(n).title + "的任务"), q(t, "aria-expanded", e), q(t, "aria-controls", "pw-quadrant-tasks-" + U(n).id), K(r, c[U(n).id] ? "收起" : "看全部");
-					}, [() => !!c[U(n).id]]), Xi("click", t, () => c[U(n).id] = !c[U(n).id]), G(e, t);
-				};
-				va(y, (e) => {
-					U(r).length > 3 && e(b);
-				}), N(m), N(i), B(() => {
-					q(i, "data-quadrant", U(n).id), q(i, "aria-labelledby", "pw-quadrant-" + U(n).id), q(s, "id", "pw-quadrant-" + U(n).id), K(l, U(n).title), K(d, U(n).label), K(f, U(n).detail), q(p, "id", "pw-quadrant-tasks-" + U(n).id), K(g, `${U(r).length ?? ""} 项任务`);
-				}), G(e, i);
+				var m = z(p, 2), h = L(m), g = R(h), y = z(h, 2), b = R(y, !0);
+				N(m), N(i), B((e) => {
+					q(i, "data-quadrant", U(n).id), q(i, "aria-labelledby", "pw-quadrant-" + U(n).id), q(s, "id", "pw-quadrant-" + U(n).id), K(l, U(n).title), K(d, U(n).label), K(f, U(n).detail), q(p, "id", "pw-quadrant-tasks-" + U(n).id), K(g, `${U(r).length ?? ""} 项任务`), q(y, "aria-label", (c[U(n).id] ? "收起" : "查看全部") + U(n).title + "的任务"), q(y, "aria-expanded", e), q(y, "aria-controls", "pw-quadrant-tasks-" + U(n).id), K(b, c[U(n).id] ? "收起" : "查看全部");
+				}, [() => !!c[U(n).id]]), Xi("click", y, () => c[U(n).id] = !c[U(n).id]), G(e, i);
 			}), N(a), N(r);
 			var o = z(r, 2), s = L(o), f = (e) => {
-				var n = Wf(), r = L(n), a = R(r, !0), o = z(r, 2), s = R(o), c = z(o, 2);
+				var n = Gf(), r = L(n), a = R(r, !0), o = z(r, 2), s = R(o), c = z(o, 2);
 				Fa(z(L(c), 2), 17, () => i, (e) => e.id, (e, t) => {
 					var n = ua(), r = vn(n), i = (e) => {
-						var n = Hf(), r = R(n, !0);
+						var n = Wf(), r = R(n, !0);
 						B(() => K(r, U(t).label)), Xi("click", n, () => y(U(t))), G(e, n);
 					};
 					va(r, (e) => {
@@ -8189,7 +8194,7 @@ function Xf(e, t) {
 			q(f, "hidden", U(s) !== "status"), q(b, "hidden", U(s) !== "matrix");
 		}), G(e, a);
 	}, w = (e) => {
-		var t = Jf(), r = L(t), i = L(r), s = R(i, !0), c = z(i, 2), l = z(L(c)), u = L(l);
+		var t = Yf(), r = L(t), i = L(r), s = R(i, !0), c = z(i, 2), l = z(L(c)), u = L(l);
 		u.value = u.__value = "";
 		var d = z(u);
 		d.value = d.__value = "pending", Fa(z(d), 16, () => ff, (e) => e, (e, t) => {
@@ -8202,7 +8207,7 @@ function Xf(e, t) {
 		Fa(f, 21, () => U(m), (e) => e.id, (e, t) => {
 			n(e, () => U(t));
 		}, (e) => {
-			G(e, qf());
+			G(e, Jf());
 		}), N(f), N(t), B(() => K(s, a() === "pending" ? "待处理任务" : "全部任务")), $a(l, a), G(e, t);
 	};
 	va(ee, (e) => {
@@ -8215,13 +8220,13 @@ Zi([
 	"keydown"
 ]);
 // src/PersonalWorkbench.svelte
-var Zf = /* @__PURE__ */ W("<a><!><span> </span></a>"), Qf = /* @__PURE__ */ W("<p> <span>· 示例数据</span></p>"), $f = /* @__PURE__ */ W("<!> ", 1), ep = /* @__PURE__ */ W("<p class=\"pw-feedback\" role=\"status\"> </p>"), tp = /* @__PURE__ */ W("<p role=\"status\" class=\"pw-muted\">浏览器存储不可用，刷新后会恢复演示数据。</p>"), np = /* @__PURE__ */ W("<li><button><strong> </strong><small> </small></button></li>"), rp = /* @__PURE__ */ W("<li class=\"pw-empty\">没有找到匹配项目。</li>"), ip = /* @__PURE__ */ W("<section class=\"pw-card\"><ul class=\"pw-records\"></ul></section>"), ap = /* @__PURE__ */ W("<section tabindex=\"-1\" class=\"pw-card\"><h2> </h2><p class=\"pw-muted\"> </p><div class=\"pw-card-head\"><span> </span><strong> </strong></div><progress max=\"100\"></progress></section>"), op = /* @__PURE__ */ W("<div class=\"pw-projects\"></div>"), sp = /* @__PURE__ */ W("<li tabindex=\"-1\"><time> </time><span> </span></li>"), cp = /* @__PURE__ */ W("<li>暂无日程。</li>"), lp = /* @__PURE__ */ W("<section class=\"pw-card\"><h2>日程时间线</h2><ol class=\"pw-timeline pw-schedule\"></ol></section>"), up = /* @__PURE__ */ W("<p> </p>"), dp = /* @__PURE__ */ W("<li tabindex=\"-1\"><strong> </strong><!></li>"), fp = /* @__PURE__ */ W("<li class=\"pw-empty\"> </li>"), pp = /* @__PURE__ */ W("<section class=\"pw-card\"><h2> </h2><ul class=\"pw-records\"></ul></section>"), mp = /* @__PURE__ */ W("<form class=\"pw-card pw-form\"><h2>显示偏好</h2> <label>显示名称<input name=\"displayName\" required=\"\" maxlength=\"24\" pattern=\".*\\S.*\"/></label> <label class=\"pw-check\"><input type=\"checkbox\" name=\"compact\"/> 紧凑布局</label> <!></form>"), hp = /* @__PURE__ */ W("<option> </option>"), gp = /* @__PURE__ */ W("<label>关联项目<select name=\"project\"><option>无关联项目</option><!></select></label> <label>重要程度<select name=\"priority\"><option>不重要</option><option>重要</option></select></label> <label>紧急程度<select name=\"urgent\"><option>不紧急</option><option>紧急</option></select></label>", 1), _p = /* @__PURE__ */ W("<label>日期<input name=\"date\" type=\"date\" required=\"\"/></label> <label>时间<input name=\"time\" type=\"time\" required=\"\"/></label>", 1), vp = /* @__PURE__ */ W("<label> <textarea name=\"detail\" maxlength=\"500\" rows=\"3\"></textarea></label>"), yp = /* @__PURE__ */ W("<div><aside class=\"pw-sidebar\"><a class=\"pw-brand\" href=\"#today\"><span><!></span>个人工作台</a> <button class=\"pw-menu\" type=\"button\" aria-label=\"工作台菜单\" aria-haspopup=\"dialog\" aria-controls=\"pw-menu-drawer\"><!> 菜单</button> <nav class=\"pw-nav pw-nav-desktop\" aria-label=\"工作台菜单\"><!></nav></aside> <main class=\"pw-main\"><header class=\"pw-top\"><div class=\"pw-search\"><!><input type=\"search\" aria-label=\"搜索工作台\" placeholder=\"搜索任务、项目和资料\"/></div> <!></header> <div class=\"pw-heading\"><div><h1 tabindex=\"-1\"> </h1><!></div> <!></div> <!> <!> <!></main></div> <dialog class=\"pw-menu-drawer\" id=\"pw-menu-drawer\" aria-labelledby=\"pw-menu-title\"><div class=\"pw-card-head\"><h2 id=\"pw-menu-title\">工作台菜单</h2><button type=\"button\">关闭</button></div> <nav class=\"pw-nav\" aria-label=\"工作台菜单\"><!></nav></dialog> <dialog class=\"pw-dialog\" aria-labelledby=\"pw-dialog-title\"><form class=\"pw-form\"><h2 id=\"pw-dialog-title\"> </h2> <label> <input name=\"title\" required=\"\" maxlength=\"80\" pattern=\".*\\S.*\"/></label> <!> <div class=\"pw-actions\"><!><!></div></form></dialog>", 1);
-function bp(e, t) {
+var Qf = /* @__PURE__ */ W("<a><!><span> </span></a>"), $f = /* @__PURE__ */ W("<p> <span>· 示例数据</span></p>"), ep = /* @__PURE__ */ W("<!> ", 1), tp = /* @__PURE__ */ W("<p class=\"pw-feedback\" role=\"status\"> </p>"), np = /* @__PURE__ */ W("<p role=\"status\" class=\"pw-muted\">浏览器存储不可用，刷新后会恢复演示数据。</p>"), rp = /* @__PURE__ */ W("<li><button><strong> </strong><small> </small></button></li>"), ip = /* @__PURE__ */ W("<li class=\"pw-empty\">没有找到匹配项目。</li>"), ap = /* @__PURE__ */ W("<section class=\"pw-card\"><ul class=\"pw-records\"></ul></section>"), op = /* @__PURE__ */ W("<section tabindex=\"-1\" class=\"pw-card\"><h2> </h2><p class=\"pw-muted\"> </p><div class=\"pw-card-head\"><span> </span><strong> </strong></div><progress max=\"100\"></progress></section>"), sp = /* @__PURE__ */ W("<div class=\"pw-projects\"></div>"), cp = /* @__PURE__ */ W("<li tabindex=\"-1\"><time> </time><span> </span></li>"), lp = /* @__PURE__ */ W("<li>暂无日程。</li>"), up = /* @__PURE__ */ W("<section class=\"pw-card\"><h2>日程时间线</h2><ol class=\"pw-timeline pw-schedule\"></ol></section>"), dp = /* @__PURE__ */ W("<p> </p>"), fp = /* @__PURE__ */ W("<li tabindex=\"-1\"><strong> </strong><!></li>"), pp = /* @__PURE__ */ W("<li class=\"pw-empty\"> </li>"), mp = /* @__PURE__ */ W("<section class=\"pw-card\"><h2> </h2><ul class=\"pw-records\"></ul></section>"), hp = /* @__PURE__ */ W("<form class=\"pw-card pw-form\"><h2>显示偏好</h2> <label>显示名称<input name=\"displayName\" required=\"\" maxlength=\"24\" pattern=\".*\\S.*\"/></label> <label class=\"pw-check\"><input type=\"checkbox\" name=\"compact\"/> 紧凑布局</label> <!></form>"), gp = /* @__PURE__ */ W("<option> </option>"), _p = /* @__PURE__ */ W("<label>关联项目<select name=\"project\"><option>无关联项目</option><!></select></label> <label>重要程度<select name=\"priority\"><option>不重要</option><option>重要</option></select></label> <label>紧急程度<select name=\"urgent\"><option>不紧急</option><option>紧急</option></select></label>", 1), vp = /* @__PURE__ */ W("<label>日期<input name=\"date\" type=\"date\" required=\"\"/></label> <label>时间<input name=\"time\" type=\"time\" required=\"\"/></label>", 1), yp = /* @__PURE__ */ W("<label> <textarea name=\"detail\" maxlength=\"500\" rows=\"3\"></textarea></label>"), bp = /* @__PURE__ */ W("<div><aside class=\"pw-sidebar\"><a class=\"pw-brand\" href=\"#today\"><span><!></span>个人工作台</a> <button class=\"pw-menu\" type=\"button\" aria-label=\"工作台菜单\" aria-haspopup=\"dialog\" aria-controls=\"pw-menu-drawer\"><!> 菜单</button> <nav class=\"pw-nav pw-nav-desktop\" aria-label=\"工作台菜单\"><!></nav></aside> <main class=\"pw-main\"><header class=\"pw-top\"><div class=\"pw-search\"><!><input type=\"search\" aria-label=\"搜索工作台\" placeholder=\"搜索任务、项目和资料\"/></div> <!></header> <div class=\"pw-heading\"><div><h1 tabindex=\"-1\"> </h1><!></div> <!></div> <!> <!> <!></main></div> <dialog class=\"pw-menu-drawer\" id=\"pw-menu-drawer\" aria-labelledby=\"pw-menu-title\"><div class=\"pw-card-head\"><h2 id=\"pw-menu-title\">工作台菜单</h2><button type=\"button\">关闭</button></div> <nav class=\"pw-nav\" aria-label=\"工作台菜单\"><!></nav></dialog> <dialog class=\"pw-dialog\" aria-labelledby=\"pw-dialog-title\"><form class=\"pw-form\"><h2 id=\"pw-dialog-title\"> </h2> <label> <input name=\"title\" required=\"\" maxlength=\"80\" pattern=\".*\\S.*\"/></label> <!> <div class=\"pw-actions\"><!><!></div></form></dialog>", 1);
+function xp(e, t) {
 	Ze(t, !0);
 	let n = (e) => {
 		var t = ua();
 		Fa(vn(t), 17, () => r, (e) => e.id, (e, t) => {
-			var n = Zf(), r = L(n);
+			var n = Qf(), r = L(n);
 			Ha(r, () => U(t).icon, (e, t) => {
 				t(e, {
 					size: 18,
@@ -8412,7 +8417,7 @@ function bp(e, t) {
 		let n = d.tasks.find((t) => t.id === e);
 		n && Object.assign(n, t);
 	}
-	var ue = yp();
+	var ue = bp();
 	Yi("popstate", ln, oe), Yi("hashchange", ln, oe), Yi("focus", ln, ie), Yi("resize", ln, ae);
 	var de = vn(ue);
 	let fe;
@@ -8438,7 +8443,7 @@ function bp(e, t) {
 	var ve = z(he, 2), M = L(ve), ye = L(M), be = R(ye, !0);
 	Co(ye, (e) => v = e, () => v);
 	var Se = z(ye), Ce = (e) => {
-		var t = Qf(), n = L(t);
+		var t = $f(), n = L(t);
 		xe(), N(t), B(() => K(n, `${d.name ?? ""} · ${U(u) ?? ""} `)), G(e, t);
 	};
 	va(Se, (e) => {
@@ -8459,7 +8464,7 @@ function bp(e, t) {
 				U(g) && ce(U(g));
 			},
 			children: (e, t) => {
-				var n = $f(), r = vn(n);
+				var n = ep(), r = vn(n);
 				Ts(r, {
 					size: 16,
 					"aria-hidden": "true"
@@ -8474,27 +8479,27 @@ function bp(e, t) {
 		U(ee) ? e(Te) : U(g) && e(Ee, 1);
 	}), N(ve);
 	var De = z(ve, 2), Oe = (e) => {
-		var t = ep(), n = R(t, !0);
+		var t = tp(), n = R(t, !0);
 		B(() => K(n, U(ne))), G(e, t);
 	};
 	va(De, (e) => {
 		U(ne) && e(Oe);
 	});
 	var ke = z(De, 2), Ae = (e) => {
-		G(e, tp());
+		G(e, np());
 	};
 	va(ke, (e) => {
 		U(re) || e(Ae);
 	});
 	var je = z(ke, 2), Me = (e) => {
-		var t = ip(), n = L(t);
+		var t = ap(), n = L(t);
 		Fa(n, 21, () => U(C), (e) => e.panel + e.id, (e, t) => {
-			var n = np(), i = L(n), a = L(i), o = R(a, !0), s = R(z(a));
+			var n = rp(), i = L(n), a = L(i), o = R(a, !0), s = R(z(a));
 			N(i), N(n), B((e) => {
 				K(o, U(t).label), K(s, `${e ?? ""} · ${U(t).detail ?? ""}`);
 			}, [() => r.find((e) => e.id === U(t).panel)?.name]), Xi("click", i, () => T(U(t).panel, { itemId: U(t).id })), G(e, n);
 		}, (e) => {
-			G(e, rp());
+			G(e, ip());
 		}), N(n), N(t), G(e, t);
 	}, Ne = (e) => {
 		Tf(e, {
@@ -8509,7 +8514,7 @@ function bp(e, t) {
 	}, Pe = (e) => {
 		{
 			let t = /* @__PURE__ */ ot(() => U(f) === "board");
-			Xf(e, {
+			Zf(e, {
 				get tasks() {
 					return d.tasks;
 				},
@@ -8529,10 +8534,10 @@ function bp(e, t) {
 			});
 		}
 	}, Fe = (e) => {
-		var t = op();
+		var t = sp();
 		Fa(t, 21, () => d.projects, (e) => e.id, (e, t) => {
 			let n = /* @__PURE__ */ ot(() => _f(d.tasks, U(t).id));
-			var r = ap(), i = L(r), a = R(i, !0), o = z(i), s = R(o, !0), c = z(o), l = L(c), u = R(l), f = R(z(l));
+			var r = op(), i = L(r), a = R(i, !0), o = z(i), s = R(o, !0), c = z(o), l = L(c), u = R(l), f = R(z(l));
 			N(c);
 			var p = z(c);
 			N(r), B(() => {
@@ -8540,20 +8545,20 @@ function bp(e, t) {
 			}), G(e, r);
 		}), N(t), G(e, t);
 	}, Ie = (e) => {
-		var t = lp(), n = z(L(t));
+		var t = up(), n = z(L(t));
 		Fa(n, 21, () => d.schedule, (e) => e.id, (e, t) => {
-			var n = sp(), r = L(n), i = R(r), a = R(z(r), !0);
+			var n = cp(), r = L(n), i = R(r), a = R(z(r), !0);
 			N(n), B(() => {
 				q(n, "id", "pw-item-" + U(t).id), q(r, "datetime", U(t).date + "T" + U(t).time), K(i, `${U(t).date ?? ""} ${U(t).time ?? ""}`), K(a, U(t).title);
 			}), G(e, n);
 		}, (e) => {
-			G(e, cp());
+			G(e, lp());
 		}), N(n), N(t), G(e, t);
 	}, Le = (e) => {
-		var t = pp(), n = L(t), r = R(n, !0), i = z(n);
+		var t = mp(), n = L(t), r = R(n, !0), i = z(n);
 		Fa(i, 21, () => d[U(_)], (e) => e.id, (e, t) => {
-			var n = dp(), r = L(n), i = R(r, !0), a = z(r), o = (e) => {
-				var n = up(), r = R(n, !0);
+			var n = fp(), r = L(n), i = R(r, !0), a = z(r), o = (e) => {
+				var n = dp(), r = R(n, !0);
 				B(() => K(r, U(t).detail)), G(e, n);
 			};
 			va(a, (e) => {
@@ -8562,11 +8567,11 @@ function bp(e, t) {
 				q(n, "id", "pw-item-" + U(t).id), K(i, U(t).title);
 			}), G(e, n);
 		}, (e) => {
-			var t = fp(), n = R(t, !0);
+			var t = pp(), n = R(t, !0);
 			B(() => K(n, a[U(_)].empty)), G(e, t);
 		}), N(i), N(t), B(() => K(r, a[U(_)].heading)), G(e, t);
 	}, Re = (e) => {
-		var t = mp(), n = z(L(t), 2), r = z(L(n));
+		var t = hp(), n = z(L(t), 2), r = z(L(n));
 		uo(r), N(n);
 		var i = z(n, 2), a = L(i);
 		uo(a), xe(), N(i), sf(z(i, 2), {
@@ -8593,9 +8598,9 @@ function bp(e, t) {
 	var Ue = z(ze, 2), We = L(Ue), Ge = L(We), Ke = R(Ge, !0), qe = z(Ge, 2), Je = L(qe, !0);
 	xe(), N(qe);
 	var Ye = z(qe, 2), Xe = (e) => {
-		var t = gp(), n = vn(t), r = z(L(n)), i = L(r);
+		var t = _p(), n = vn(t), r = z(L(n)), i = L(r);
 		i.value = i.__value = "", Fa(z(i), 17, () => d.projects, (e) => e.id, (e, t) => {
-			var n = hp(), r = R(n, !0), i = {};
+			var n = gp(), r = R(n, !0), i = {};
 			B(() => {
 				K(r, U(t).name), i !== (i = U(t).id) && (n.value = (n.__value = i) ?? "");
 			}), G(e, n);
@@ -8609,10 +8614,10 @@ function bp(e, t) {
 		var p = z(f);
 		p.value = p.__value = "yes", N(u), N(l), G(e, t);
 	}, $e = (e) => {
-		var t = _p();
+		var t = vp();
 		xe(2), G(e, t);
 	}, et = (e) => {
-		var t = vp(), n = L(t, !0);
+		var t = yp(), n = L(t, !0);
 		xe(), N(t), B(() => K(n, U(te) === "projects" ? "项目说明" : a[U(te)].detail)), G(e, t);
 	};
 	va(Ye, (e) => {
@@ -8640,5 +8645,5 @@ function bp(e, t) {
 }
 Zi(["click"]);
 // src/main.ts
-var xp = document.querySelector("#personal-workbench");
-xp && (xp.replaceChildren(), pa(bp, { target: xp }));
+var Sp = document.querySelector("#personal-workbench");
+Sp && (Sp.replaceChildren(), pa(xp, { target: Sp }));

@@ -139,17 +139,22 @@
               <ul class="pw-quadrant-tasks" id={'pw-quadrant-tasks-' + quadrant.id}>
                 {#each (expanded[quadrant.id] ? group : group.slice(-previewCount)) as task (task.id)}
                   <li id={'pw-item-' + task.id}>
-                    <button type="button" class="pw-matrix-task" aria-haspopup="dialog" onclick={({ currentTarget }) => openTask(task, quadrant, currentTarget)}>{task.title}</button>
+                    <button type="button" class="pw-matrix-task" aria-haspopup="dialog" onclick={({ currentTarget }) => openTask(task, quadrant, currentTarget)}>
+                      {task.title}
+                      {#if expanded[quadrant.id]}
+                        <small>{projects.find(project => project.id === task.project)?.name ?? '无关联项目'} · {task.status}</small>
+                      {/if}
+                    </button>
                   </li>
+                {:else}
+                  {#if expanded[quadrant.id]}<li class="pw-muted">暂无任务</li>{/if}
                 {/each}
               </ul>
               <footer>
                 <span>{group.length} 项任务</span>
-                {#if group.length > previewCount}
-                  <button type="button" aria-label={(expanded[quadrant.id] ? '收起' : '看全部') + quadrant.title + '的任务'}
-                    aria-expanded={Boolean(expanded[quadrant.id])} aria-controls={'pw-quadrant-tasks-' + quadrant.id}
-                    onclick={() => expanded[quadrant.id] = !expanded[quadrant.id]}>{expanded[quadrant.id] ? '收起' : '看全部'}</button>
-                {/if}
+                <button type="button" aria-label={(expanded[quadrant.id] ? '收起' : '查看全部') + quadrant.title + '的任务'}
+                  aria-expanded={Boolean(expanded[quadrant.id])} aria-controls={'pw-quadrant-tasks-' + quadrant.id}
+                  onclick={() => expanded[quadrant.id] = !expanded[quadrant.id]}>{expanded[quadrant.id] ? '收起' : '查看全部'}</button>
               </footer>
             </section>
           {/each}
