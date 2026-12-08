@@ -17,7 +17,7 @@
   import AppearanceControls from './AppearanceControls.svelte';
   import Overview from './Overview.svelte';
   import Tasks from './Tasks.svelte';
-  import { localDate, projectProgress, restoreData, storageKey, type Status } from './model.js';
+  import { localDate, projectProgress, restoreData, storageKey, type Status, type Task } from './model.js';
 
   const panels = [
     { id: 'today', name: '今日工作台', icon: House },
@@ -139,7 +139,10 @@
     const detail = String(form.get('detail') ?? '').trim();
     if (!title) return;
     const id = crypto.randomUUID();
-    if (kind === 'tasks') data.tasks.push({ id, title, project: String(form.get('project') ?? ''), status: '待办', priority: form.get('priority') === '高' ? '高' : '普通' });
+    if (kind === 'tasks') data.tasks.push({
+      id, title, project: String(form.get('project') ?? ''), status: '待办',
+      priority: form.get('priority') === '高' ? '高' : '普通', urgent: form.get('urgent') === 'yes',
+    });
     else if (kind === 'projects') data.projects.push({ id, name: title, detail });
     else if (kind === 'schedule') {
       data.schedule.push({ id, date: String(form.get('date')), time: String(form.get('time')), title });
@@ -149,9 +152,9 @@
     feedback = '已保存：' + title;
   }
 
-  function update(id: string, status: Status) {
+  function update(id: string, change: Partial<Pick<Task, 'status' | 'priority' | 'urgent'>>) {
     const task = data.tasks.find(item => item.id === id);
-    if (task) task.status = status;
+    if (task) Object.assign(task, change);
   }
 </script>
 
@@ -244,7 +247,8 @@
     <label>{kind === 'people' ? '姓名' : '名称'}<input name="title" required maxlength="80" pattern=".*\S.*" /></label>
     {#if kind === 'tasks'}
       <label>关联项目<select name="project"><option value="">无关联项目</option>{#each data.projects as project (project.id)}<option value={project.id}>{project.name}</option>{/each}</select></label>
-      <label>优先级<select name="priority"><option>普通</option><option>高</option></select></label>
+      <label>重要程度<select name="priority"><option value="普通">不重要</option><option value="高">重要</option></select></label>
+      <label>紧急程度<select name="urgent"><option value="no">不紧急</option><option value="yes">紧急</option></select></label>
     {:else if kind === 'schedule'}
       <label>日期<input name="date" type="date" required /></label>
       <label>时间<input name="time" type="time" required /></label>

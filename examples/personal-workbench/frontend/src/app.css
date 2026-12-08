@@ -154,6 +154,20 @@ body { background: var(--canvas); color: var(--ink); }
   .pw-records small, .pw-records p, .pw-task small { display: block; color: var(--subtle); font-size: var(--text-small); }
   .pw-task { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .375rem var(--space-3); }
   .pw-task strong { font-size: var(--text-label); }
+  .pw-board-tabs { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block-end: var(--pw-space); border-bottom: 1px solid var(--line); }
+  .pw-board-tabs button { min-height: var(--form-control-height); padding-inline: var(--space-3); border-bottom: 2px solid transparent; color: var(--subtle); font-size: var(--text-label); white-space: nowrap; }
+  .pw-board-tabs button[aria-selected=true] { border-color: var(--primary); color: var(--primary); font-weight: 750; }
+  .pw-matrix { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2); }
+  .pw-matrix-x, .pw-matrix-y { color: var(--subtle); font-size: var(--text-label); font-weight: 650; }
+  .pw-matrix-x { grid-column: 2; justify-self: end; }
+  .pw-matrix-y { display: grid; align-content: start; justify-items: center; }
+  .pw-matrix-y span { writing-mode: vertical-rl; }
+  .pw-matrix-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; border: 1px solid var(--line); border-radius: var(--panel-radius); overflow: clip; background: var(--line); }
+  .pw-quadrant { min-width: 0; min-height: 9rem; padding: min(var(--pw-space), 3vw); background: var(--surface); overflow-wrap: anywhere; }
+  .pw-quadrant.first { background: var(--soft); }
+  .pw-quadrant h2 { font-size: var(--text-label); font-weight: 750; }
+  .pw-quadrant .pw-card-head { column-gap: var(--space-2); }
+  .pw-quadrant .pw-task select { min-width: 0; }
   .pw-empty { padding: var(--space-3) 0; color: var(--subtle); }
   .pw-filter { display: flex; align-items: center; gap: var(--space-2); color: var(--subtle); font-size: var(--text-small); }
   .pw-feedback { margin-block-end: var(--pw-space); color: var(--primary); }
