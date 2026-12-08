@@ -81,11 +81,11 @@ forms still work.
 
 Theme values live in `examples/users/src/view/styles/tokens.css`, separate
 from the Tailwind component styles. After changing only tokens, rebuild with
-Zig. After changing Tailwind classes or the dialog, run `npm ci` and
-`npm run build` in that directory, then rebuild with Zig. The browser bundle
-uses shadcn-svelte's Vega AlertDialog and Button; the server does not require
-Node.js or a CDN. With scripts disabled, Delete still opens the confirmation
-page. The dialog and page share `tokens.css`.
+Zig. After changing Tailwind classes or components, run `npm ci` and
+`npm run build` in that directory, then rebuild with Zig. The Vega Table,
+registration fields and AlertDialog share `tokens.css`. The list and form
+work without scripts; Delete then opens the confirmation page. Running the
+server does not require Node.js or a CDN.
 
 Configuration can be overridden without editing the ZON file:
 

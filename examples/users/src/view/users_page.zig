@@ -9,8 +9,8 @@ pub const assets = struct {
     pub const stylesheet = @embedFile("styles/users.css");
     pub const tokens = @embedFile("styles/tokens.css");
     pub const theme_script = @embedFile("styles/theme.js");
-    pub const delete_dialog = @embedFile("styles/generated/delete-dialog.js");
-    pub const delete_dialog_licenses = @embedFile("styles/dialog/ui/LICENSE") ++
+    pub const components = @embedFile("styles/generated/users-components.js");
+    pub const component_licenses = @embedFile("styles/dialog/ui/LICENSE") ++
         "\n" ++ @embedFile("styles/generated/licenses.md");
 };
 pub const RegistrationForm = registration.Form;
@@ -47,7 +47,7 @@ pub fn render(w: anytype, props: List) !void {
     try html.numbers(w, "<span class=\"badge\">共 {d} 位用户 · 第 {d} 页</span></div>", .{ page.total, page.page });
     if (page.records.len != 0) {
         try w.append(
-            \\<table class="records" aria-labelledby="list-heading"><thead><tr>
+            \\<table id="users-table" class="records" aria-labelledby="list-heading"><thead><tr>
             \\<th scope="col">ID</th><th scope="col">姓名</th><th scope="col">邮箱</th>
             \\<th scope="col">操作</th>
             \\</tr></thead><tbody>
@@ -66,10 +66,8 @@ pub fn render(w: anytype, props: List) !void {
     try w.append("</section>");
     try registration.render(w, props.form);
     try w.append("</div>");
-    if (page.records.len != 0) try w.append(
-        \\<div id="delete-dialog"></div>
-        \\<script type="module" src="/users/assets/delete-dialog.js"></script>
-    );
+    if (page.records.len != 0) try w.append("<div id=\"delete-dialog\"></div>");
+    try w.append("<script type=\"module\" src=\"/users/assets/users-components.js\"></script>");
     try html.end(w);
 }
 

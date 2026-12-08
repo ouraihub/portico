@@ -16,7 +16,7 @@ pub fn render(w: anytype, form: Form) !void {
         \\  <h2 id="register-heading" class="card-title">注册用户</h2>
         \\  <p class="card-copy">为演示环境添加一个用户账号。</p>
         \\</div>
-        \\<form class="flex flex-col gap-4 px-5 pb-5" action="/users" method="post">
+        \\<form id="users-registration" class="flex flex-col gap-4 px-5 pb-5" action="/users" method="post">
     );
     if (form.name_error != null or form.email_error != null or form.password_error != null) {
         try w.append("<p class=\"rounded-control bg-danger-subtle px-3 py-2 text-sm text-danger\" role=\"alert\">提交失败，请修改下列字段。</p>");
