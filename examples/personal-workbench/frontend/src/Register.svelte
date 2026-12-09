@@ -1,0 +1,140 @@
+<script lang="ts">
+  import Eye from '@lucide/svelte/icons/eye';
+  import EyeOff from '@lucide/svelte/icons/eye-off';
+  import Lock from '@lucide/svelte/icons/lock';
+  import Mail from '@lucide/svelte/icons/mail';
+  import UserRound from '@lucide/svelte/icons/user-round';
+  import TaskAvatar from './TaskAvatar.svelte';
+
+  let { switchTo }: { switchTo: (page: 'login' | 'workbench') => void } = $props();
+
+  let name = $state('');
+  let email = $state('');
+  let password = $state('');
+  let confirm = $state('');
+  let showPassword = $state(false);
+  let showConfirm = $state(false);
+  let agreed = $state(false);
+  let error = $state('');
+  let loading = $state(false);
+
+  function submit(event: SubmitEvent) {
+    event.preventDefault();
+    if (!name.trim()) { error = '请输入用户名'; return; }
+    if (!email.trim()) { error = '请输入邮箱地址'; return; }
+    if (password.length < 8) { error = '密码至少 8 个字符'; return; }
+    if (password !== confirm) { error = '两次输入的密码不一致'; return; }
+    if (!agreed) { error = '请先同意用户协议和隐私政策'; return; }
+    loading = true;
+    error = '';
+    setTimeout(() => { loading = false; switchTo('workbench'); }, 600);
+  }
+</script>
+
+<div class="auth-page">
+  <div class="auth-brand">
+    <div class="auth-brand-top">
+      <span class="auth-logo" style="width:4.5rem;height:4.5rem"><TaskAvatar /></span>
+      <h1>AutoOwl</h1>
+      <p>开启高效的工作之旅</p>
+    </div>
+    <div class="auth-illustration auth-illustration-register" aria-hidden="true">
+      <svg viewBox="0 0 320 260" fill="none">
+        <!-- Platform steps -->
+        <path d="M80 200 160 230 240 200 160 185Z" fill="color-mix(in srgb, var(--matrix-accent), #fff 82%)" opacity=".5"/>
+        <path d="M90 190 160 215 230 190 160 178Z" fill="color-mix(in srgb, var(--matrix-accent), #fff 76%)" opacity=".6"/>
+        <path d="M100 180 160 200 220 180 160 170Z" fill="color-mix(in srgb, var(--matrix-accent), #fff 70%)" opacity=".7"/>
+        <!-- Owl sitting on platform -->
+        <g transform="translate(120, 80) scale(1.2)">
+          <circle cx="32" cy="33" r="30" fill="color-mix(in srgb, var(--matrix-accent), #fff 50%)"/>
+          <path d="m12 22-1-18 17 9a29 29 0 0 1 9 0l17-9-2 19c8 15 2 35-20 35S4 39 12 22Z" fill="color-mix(in srgb, var(--matrix-accent), #fff 30%)"/>
+          <path d="M12 36c0-15 16-20 20-8 5-12 20-7 20 8 0 14-10 20-20 20S12 50 12 36Z" fill="color-mix(in srgb, var(--matrix-accent), #fff 65%)"/>
+          <circle cx="23" cy="33" r="10" fill="var(--surface)"/><circle cx="42" cy="33" r="10" fill="var(--surface)"/>
+          <circle cx="24" cy="34" r="4.5" fill="color-mix(in srgb, var(--matrix-accent), #fff 10%)"/>
+          <circle cx="41" cy="34" r="4.5" fill="color-mix(in srgb, var(--matrix-accent), #fff 10%)"/>
+          <path d="m26 42 6-4 6 4-6 7Z" fill="color-mix(in srgb, var(--matrix-accent), #fff 40%)"/>
+          <!-- Feet -->
+          <path d="M22 64c-2 0-4-1-4-2h12c0 1-2 2-4 2ZM38 64c-2 0-4-1-4-2h12c0 1-2 2-4 2Z" fill="color-mix(in srgb, var(--matrix-accent), #fff 40%)"/>
+        </g>
+        <!-- Sparkles -->
+        <g fill="color-mix(in srgb, var(--matrix-accent), #fff 40%)">
+          <path d="M230 70l3-8 3 8 8 3-8 3-3 8-3-8-8-3Z" opacity=".8"/>
+          <path d="M250 100l2-5 2 5 5 2-5 2-2 5-2-5-5-2Z" opacity=".6"/>
+          <path d="M80 90l2-6 2 6 6 2-6 2-2 6-2-6-6-2Z" opacity=".5"/>
+        </g>
+        <!-- Trees -->
+        <g opacity=".6">
+          <ellipse cx="30" cy="210" rx="10" ry="28" fill="color-mix(in srgb, var(--matrix-accent), #fff 50%)"/>
+          <rect x="28" y="210" width="4" height="18" rx="2" fill="color-mix(in srgb, var(--matrix-accent), #fff 40%)"/>
+          <ellipse cx="285" cy="215" rx="8" ry="20" fill="color-mix(in srgb, var(--matrix-accent), #fff 50%)"/>
+          <rect x="283" y="215" width="4" height="14" rx="2" fill="color-mix(in srgb, var(--matrix-accent), #fff 40%)"/>
+          <ellipse cx="55" cy="220" rx="6" ry="15" fill="color-mix(in srgb, var(--matrix-accent), #fff 55%)"/>
+          <rect x="53" y="220" width="4" height="10" rx="2" fill="color-mix(in srgb, var(--matrix-accent), #fff 45%)"/>
+        </g>
+        <!-- Small cubes -->
+        <rect x="260" y="220" width="10" height="10" rx="2" fill="color-mix(in srgb, var(--matrix-accent), #fff 65%)" transform="rotate(15 265 225)" opacity=".5"/>
+        <rect x="50" y="230" width="8" height="8" rx="2" fill="color-mix(in srgb, var(--matrix-accent), #fff 65%)" transform="rotate(-10 54 234)" opacity=".4"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="auth-form-area">
+    <form class="auth-form" onsubmit={submit}>
+      <h2>注册账号</h2>
+      <p class="auth-subtitle">创建您的 AutoOwl 账号</p>
+
+      {#if error}<p class="auth-error" role="alert">{error}</p>{/if}
+
+      <label class="auth-field">
+        <span class="auth-field-icon"><UserRound size={18} aria-hidden="true" /></span>
+        <input type="text" name="name" placeholder="请输入用户名" autocomplete="name" bind:value={name} required />
+      </label>
+
+      <label class="auth-field">
+        <span class="auth-field-icon"><Mail size={18} aria-hidden="true" /></span>
+        <input type="email" name="email" placeholder="请输入邮箱地址" autocomplete="email" bind:value={email} required />
+      </label>
+
+      <label class="auth-field">
+        <span class="auth-field-icon"><Lock size={18} aria-hidden="true" /></span>
+        <input type={showPassword ? 'text' : 'password'} name="password" placeholder="请输入密码" autocomplete="new-password" bind:value={password} required minlength="8" />
+        <button type="button" class="auth-eye" aria-label={showPassword ? '隐藏密码' : '显示密码'} onclick={() => showPassword = !showPassword}>
+          {#if showPassword}<EyeOff size={18} aria-hidden="true" />{:else}<Eye size={18} aria-hidden="true" />{/if}
+        </button>
+      </label>
+
+      <label class="auth-field">
+        <span class="auth-field-icon"><Lock size={18} aria-hidden="true" /></span>
+        <input type={showConfirm ? 'text' : 'password'} name="confirm" placeholder="请再次输入密码" autocomplete="new-password" bind:value={confirm} required />
+        <button type="button" class="auth-eye" aria-label={showConfirm ? '隐藏密码' : '显示密码'} onclick={() => showConfirm = !showConfirm}>
+          {#if showConfirm}<EyeOff size={18} aria-hidden="true" />{:else}<Eye size={18} aria-hidden="true" />{/if}
+        </button>
+      </label>
+
+      <label class="auth-check auth-terms">
+        <input type="checkbox" bind:checked={agreed} />
+        我已阅读并同意 <a href="#terms" class="auth-link" onclick={(e) => e.preventDefault()}>《用户协议》</a>和<a href="#privacy" class="auth-link" onclick={(e) => e.preventDefault()}>《隐私政策》</a>
+      </label>
+
+      <button type="submit" class="auth-submit" disabled={loading || !agreed}>
+        {loading ? '注册中…' : '注册'}
+      </button>
+
+      <div class="auth-divider"><span>或使用以下方式注册</span></div>
+
+      <div class="auth-social">
+        <button type="button" class="auth-social-btn" aria-label="Apple 注册">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M17.05 20.28c-.98.95-2.05.88-3.08.4-1.09-.5-2.08-.48-3.24 0-1.44.62-2.2.44-3.06-.4C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09ZM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25Z"/></svg>
+        </button>
+        <button type="button" class="auth-social-btn" aria-label="Google 注册">
+          <svg viewBox="0 0 24 24" width="20" height="20"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.76h3.56c2.08-1.92 3.28-4.74 3.28-8.09Z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.56-2.76c-.98.66-2.23 1.06-3.72 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23Z" fill="#34A853"/><path d="M5.84 14.11a6.8 6.8 0 0 1 0-4.22V7.05H2.18a11 11 0 0 0 0 9.9l3.66-2.84Z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.05l3.66 2.84c.87-2.6 3.3-4.51 6.16-4.51Z" fill="#EA4335"/></svg>
+        </button>
+        <button type="button" class="auth-social-btn" aria-label="更多方式">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.178 8c5.096 0 5.096 8 0 8-5.095 0-7.133-8-12.739-8-4.585 0-4.585 8 0 8 5.606 0 7.644-8 12.739-8Z"/></svg>
+        </button>
+      </div>
+
+      <p class="auth-switch">已有账号？<button type="button" class="auth-link" onclick={() => switchTo('login')}>立即登录</button></p>
+    </form>
+  </div>
+</div>

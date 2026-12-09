@@ -5,6 +5,7 @@
 @import "./calendar-schedule.css";
 @import "./workspace-records.css";
 @import "./workspace-preferences.css";
+@import "./auth.css";
 @source "./";
 @custom-variant dark (&:where([data-theme="dark"] *));
 
