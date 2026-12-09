@@ -10,28 +10,31 @@
   import { t, type LocalizedMessage } from './locale.js';
   let { switchTo }: { switchTo: (page: 'login' | 'workbench') => void } = $props();
 
-  let name = $state('');
-  let email = $state('');
-  let password = $state('');
-  let confirm = $state('');
   let showPassword = $state(false);
   let showConfirm = $state(false);
-  let agreed = $state(false);
   let error = $state<LocalizedMessage>();
   let loading = $state(false);
   let feedback = $state<LocalizedMessage>();
 
-  async function submit(event: SubmitEvent) {
+  async function submit(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
     event.preventDefault();
-    if (!name.trim()) { error = choose => choose('请输入用户名', 'Enter a username'); return; }
-    if (!email.trim()) { error = choose => choose('请输入邮箱地址', 'Enter your email address'); return; }
+    if (loading) return;
+    const fields = new FormData(event.currentTarget);
+    const name = String(fields.get('name') ?? '').trim();
+    const email = String(fields.get('email') ?? '').trim();
+    const password = String(fields.get('password') ?? '');
+    const confirm = String(fields.get('confirm') ?? '');
+    if (!name) { error = choose => choose('请输入用户名', 'Enter a username'); return; }
     if (password.length < 8) { error = choose => choose('密码至少 8 个字符', 'Password must be at least 8 characters'); return; }
     if (password !== confirm) { error = choose => choose('两次输入的密码不一致', 'Passwords do not match'); return; }
-    if (!agreed) { error = choose => choose('请先同意用户协议和隐私政策', 'Please agree to the Terms of Service and Privacy Policy'); return; }
+    if (!fields.has('agreed')) { error = choose => choose('请先同意用户协议和隐私政策', 'Please agree to the Terms of Service and Privacy Policy'); return; }
     loading = true;
     error = undefined;
     feedback = undefined;
-    try { await api.register({ email: email.trim(), name: name.trim(), password }); switchTo('workbench'); }
+    try {
+      await api.register({ email, name, password });
+      switchTo('workbench');
+    }
     catch (cause) { error = choose => errorMessage(cause, choose); }
     finally { loading = false; }
   }
@@ -46,19 +49,19 @@
       <p class="auth-subtitle">{$t('创建您的 AutoOwl 账号', 'Create your AutoOwl account')}</p>
       {#if error}<p class="auth-error" role="alert">{error($t)}</p>{/if}
       {#if feedback}<p class="auth-feedback" role="status">{feedback($t)}</p>{/if}
-      <label class="auth-field"><span class="auth-field-icon"><UserRound size={18} aria-hidden="true" /></span><input type="text" name="name" aria-label={$t('用户名', 'Username')} placeholder={$t('请输入用户名', 'Enter your username')} autocomplete="username" bind:value={name} required /></label>
-      <label class="auth-field"><span class="auth-field-icon"><Mail size={18} aria-hidden="true" /></span><input type="email" name="email" aria-label={$t('邮箱地址', 'Email address')} placeholder={$t('请输入邮箱地址', 'Enter your email address')} autocomplete="email" bind:value={email} required /></label>
+      <label class="auth-field"><span class="auth-field-icon"><UserRound size={18} aria-hidden="true" /></span><input type="text" name="name" aria-label={$t('用户名', 'Username')} placeholder={$t('请输入用户名', 'Enter your username')} autocomplete="nickname" required /></label>
+      <label class="auth-field"><span class="auth-field-icon"><Mail size={18} aria-hidden="true" /></span><input type="email" name="email" aria-label={$t('邮箱地址', 'Email address')} placeholder={$t('请输入邮箱地址', 'Enter your email address')} autocomplete="username" required /></label>
       <label class="auth-field">
         <span class="auth-field-icon"><Lock size={18} aria-hidden="true" /></span>
-        <input type={showPassword ? 'text' : 'password'} name="password" aria-label={$t('密码', 'Password')} placeholder={$t('请输入密码', 'Enter your password')} autocomplete="new-password" bind:value={password} required minlength="8" />
+        <input type={showPassword ? 'text' : 'password'} name="password" aria-label={$t('密码', 'Password')} placeholder={$t('请输入密码', 'Enter your password')} autocomplete="new-password" required minlength="8" />
         <button type="button" class="auth-eye" aria-label={showPassword ? $t('隐藏密码', 'Hide password') : $t('显示密码', 'Show password')} onclick={() => showPassword = !showPassword}>{#if showPassword}<EyeOff size={18} aria-hidden="true" />{:else}<Eye size={18} aria-hidden="true" />{/if}</button>
       </label>
       <label class="auth-field">
         <span class="auth-field-icon"><Lock size={18} aria-hidden="true" /></span>
-        <input type={showConfirm ? 'text' : 'password'} name="confirm" aria-label={$t('确认密码', 'Confirm password')} placeholder={$t('请再次输入密码', 'Enter your password again')} autocomplete="new-password" bind:value={confirm} required minlength="8" />
+        <input type={showConfirm ? 'text' : 'password'} name="confirm" aria-label={$t('确认密码', 'Confirm password')} placeholder={$t('请再次输入密码', 'Enter your password again')} autocomplete="new-password" required minlength="8" />
         <button type="button" class="auth-eye" aria-label={showConfirm ? $t('隐藏密码', 'Hide password') : $t('显示密码', 'Show password')} onclick={() => showConfirm = !showConfirm}>{#if showConfirm}<EyeOff size={18} aria-hidden="true" />{:else}<Eye size={18} aria-hidden="true" />{/if}</button>
       </label>
-      <label class="auth-check auth-terms"><input type="checkbox" bind:checked={agreed} /><span>{$t('我已阅读并同意', 'I have read and agree to the')} <button type="button" class="auth-link" onclick={() => feedback = choose => choose('用户协议暂未提供', 'Terms of Service are not available yet')}>{$t('《用户协议》', 'Terms of Service')}</button> {$t('和', 'and')} <button type="button" class="auth-link" onclick={() => feedback = choose => choose('隐私政策暂未提供', 'Privacy Policy is not available yet')}>{$t('《隐私政策》', 'Privacy Policy')}</button></span></label>
+      <label class="auth-check auth-terms"><input type="checkbox" name="agreed" /><span>{$t('我已阅读并同意', 'I have read and agree to the')} <button type="button" class="auth-link" onclick={() => feedback = choose => choose('用户协议暂未提供', 'Terms of Service are not available yet')}>{$t('《用户协议》', 'Terms of Service')}</button> {$t('和', 'and')} <button type="button" class="auth-link" onclick={() => feedback = choose => choose('隐私政策暂未提供', 'Privacy Policy is not available yet')}>{$t('《隐私政策》', 'Privacy Policy')}</button></span></label>
       <button type="submit" class="auth-submit" disabled={loading}>{loading ? $t('注册中…', 'Signing up…') : $t('注册', 'Sign up')}</button>
       <div class="auth-divider"><span>{$t('或使用以下方式注册', 'Or sign up with')}</span></div>
       <div class="auth-social">

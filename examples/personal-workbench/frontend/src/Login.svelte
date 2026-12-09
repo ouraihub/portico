@@ -9,21 +9,25 @@
   import { t, type LocalizedMessage } from './locale.js';
   let { switchTo }: { switchTo: (page: 'register' | 'workbench') => void } = $props();
 
-  let email = $state('');
-  let password = $state('');
   let showPassword = $state(false);
-  let remember = $state(false);
   let error = $state<LocalizedMessage>();
   let loading = $state(false);
   let feedback = $state<LocalizedMessage>();
 
-  async function submit(event: SubmitEvent) {
+  async function submit(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
     event.preventDefault();
-    if (!email.trim() || !password) { error = choose => choose('请填写邮箱和密码', 'Enter your email and password'); return; }
+    if (loading) return;
+    const fields = new FormData(event.currentTarget);
+    const email = String(fields.get('email') ?? '').trim();
+    const password = String(fields.get('password') ?? '');
+    const remember = fields.has('remember');
     loading = true;
     error = undefined;
     feedback = undefined;
-    try { await api.login({ email: email.trim(), password, remember }); switchTo('workbench'); }
+    try {
+      await api.login({ email, password, remember });
+      switchTo('workbench');
+    }
     catch (cause) { error = choose => errorMessage(cause, choose); }
     finally { loading = false; }
   }
@@ -38,14 +42,14 @@
       <p class="auth-subtitle">{$t('登录您的 AutoOwl 账号', 'Sign in to your AutoOwl account')}</p>
       {#if error}<p class="auth-error" role="alert">{error($t)}</p>{/if}
       {#if feedback}<p class="auth-feedback" role="status">{feedback($t)}</p>{/if}
-      <label class="auth-field"><span class="auth-field-icon"><Mail size={18} aria-hidden="true" /></span><input type="email" name="email" aria-label={$t('邮箱地址', 'Email address')} placeholder={$t('请输入邮箱地址', 'Enter your email address')} autocomplete="email" bind:value={email} required /></label>
+      <label class="auth-field"><span class="auth-field-icon"><Mail size={18} aria-hidden="true" /></span><input type="email" name="email" aria-label={$t('注册邮箱', 'Account email')} placeholder={$t('请输入注册时使用的邮箱', 'Enter your account email')} autocomplete="username" required /></label>
       <label class="auth-field">
         <span class="auth-field-icon"><Lock size={18} aria-hidden="true" /></span>
-        <input type={showPassword ? 'text' : 'password'} name="password" aria-label={$t('密码', 'Password')} placeholder={$t('请输入密码', 'Enter your password')} autocomplete="current-password" bind:value={password} required />
+        <input type={showPassword ? 'text' : 'password'} name="password" aria-label={$t('密码', 'Password')} placeholder={$t('请输入密码', 'Enter your password')} autocomplete="current-password" required />
         <button type="button" class="auth-eye" aria-label={showPassword ? $t('隐藏密码', 'Hide password') : $t('显示密码', 'Show password')} onclick={() => showPassword = !showPassword}>{#if showPassword}<EyeOff size={18} aria-hidden="true" />{:else}<Eye size={18} aria-hidden="true" />{/if}</button>
       </label>
       <div class="auth-options">
-        <label class="auth-check"><input type="checkbox" bind:checked={remember} /> {$t('记住登录', 'Remember me')}</label>
+        <label class="auth-check"><input type="checkbox" name="remember" /> {$t('记住登录', 'Remember me')}</label>
         <button type="button" class="auth-link" onclick={() => feedback = choose => choose('找回密码暂未接入', 'Password recovery is not available yet')}>{$t('忘记密码？', 'Forgot password?')}</button>
       </div>
       <button type="submit" class="auth-submit" disabled={loading}>{loading ? $t('登录中…', 'Signing in…') : $t('登录', 'Sign in')}</button>

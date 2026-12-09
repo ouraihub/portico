@@ -3495,104 +3495,99 @@ function qs(e, t) {
 	return e instanceof Gs ? e.status === 401 && e.path === "/api/auth/login" ? t("邮箱或密码错误。", "Incorrect email or password.") : e.status === 409 && e.path === "/api/auth/register" ? t("该邮箱已注册。", "This email address is already registered.") : t(...Ks[e.status] ?? ["请求失败，请稍后重试。", "The request failed. Please try again."]) : t("操作失败，请稍后重试。", "The operation failed. Please try again.");
 }
 // src/Login.svelte
-var Js = /* @__PURE__ */ W("<p class=\"auth-error\" role=\"alert\"> </p>"), Ys = /* @__PURE__ */ W("<p class=\"auth-feedback\" role=\"status\"> </p>"), Xs = /* @__PURE__ */ W("<div class=\"auth-page\"><div class=\"auth-layout\"><!> <div class=\"auth-form-area\"><div class=\"auth-language\"><!></div> <form class=\"auth-card\"><h2> </h2> <p class=\"auth-subtitle\"> </p> <!> <!> <label class=\"auth-field\"><span class=\"auth-field-icon\"><!></span><input type=\"email\" name=\"email\" autocomplete=\"email\" required=\"\"/></label> <label class=\"auth-field\"><span class=\"auth-field-icon\"><!></span> <input name=\"password\" autocomplete=\"current-password\" required=\"\"/> <button type=\"button\" class=\"auth-eye\"><!></button></label> <div class=\"auth-options\"><label class=\"auth-check\"><input type=\"checkbox\"/> </label> <button type=\"button\" class=\"auth-link\"> </button></div> <button type=\"submit\" class=\"auth-submit\"> </button> <div class=\"auth-divider\"><span> </span></div> <div class=\"auth-social\"><button type=\"button\" class=\"auth-social-btn\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"currentColor\"><path d=\"M17.05 20.28c-.98.95-2.05.88-3.08.4-1.09-.5-2.08-.48-3.24 0-1.44.62-2.2.44-3.06-.4C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09ZM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25Z\"></path></svg></button> <button type=\"button\" class=\"auth-social-btn\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\"><path d=\"M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1Z\" fill=\"#4285F4\"></path><path d=\"M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23Z\" fill=\"#34A853\"></path><path d=\"M5.84 14.09A6.68 6.68 0 0 1 5.5 12c0-.72.12-1.42.35-2.09V7.07H2.18A11.96 11.96 0 0 0 1 12c0 1.94.46 3.77 1.18 5.07l3.66-2.98Z\" fill=\"#FBBC05\"></path><path d=\"M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53Z\" fill=\"#EA4335\"></path></svg></button> <button type=\"button\" class=\"auth-social-btn\"><svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M18.178 8c5.096 0 5.096 8 0 8-5.095 0-7.133-8-12.739-8-4.585 0-4.585 8 0 8 5.606 0 7.644-8 12.739-8Z\"></path></svg></button></div> <p class=\"auth-switch\"> <button type=\"button\" class=\"auth-link\"> </button></p></form></div></div></div>");
+var Js = /* @__PURE__ */ W("<p class=\"auth-error\" role=\"alert\"> </p>"), Ys = /* @__PURE__ */ W("<p class=\"auth-feedback\" role=\"status\"> </p>"), Xs = /* @__PURE__ */ W("<div class=\"auth-page\"><div class=\"auth-layout\"><!> <div class=\"auth-form-area\"><div class=\"auth-language\"><!></div> <form class=\"auth-card\"><h2> </h2> <p class=\"auth-subtitle\"> </p> <!> <!> <label class=\"auth-field\"><span class=\"auth-field-icon\"><!></span><input type=\"email\" name=\"email\" autocomplete=\"username\" required=\"\"/></label> <label class=\"auth-field\"><span class=\"auth-field-icon\"><!></span> <input name=\"password\" autocomplete=\"current-password\" required=\"\"/> <button type=\"button\" class=\"auth-eye\"><!></button></label> <div class=\"auth-options\"><label class=\"auth-check\"><input type=\"checkbox\" name=\"remember\"/> </label> <button type=\"button\" class=\"auth-link\"> </button></div> <button type=\"submit\" class=\"auth-submit\"> </button> <div class=\"auth-divider\"><span> </span></div> <div class=\"auth-social\"><button type=\"button\" class=\"auth-social-btn\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"currentColor\"><path d=\"M17.05 20.28c-.98.95-2.05.88-3.08.4-1.09-.5-2.08-.48-3.24 0-1.44.62-2.2.44-3.06-.4C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09ZM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25Z\"></path></svg></button> <button type=\"button\" class=\"auth-social-btn\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\"><path d=\"M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1Z\" fill=\"#4285F4\"></path><path d=\"M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23Z\" fill=\"#34A853\"></path><path d=\"M5.84 14.09A6.68 6.68 0 0 1 5.5 12c0-.72.12-1.42.35-2.09V7.07H2.18A11.96 11.96 0 0 0 1 12c0 1.94.46 3.77 1.18 5.07l3.66-2.98Z\" fill=\"#FBBC05\"></path><path d=\"M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53Z\" fill=\"#EA4335\"></path></svg></button> <button type=\"button\" class=\"auth-social-btn\"><svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M18.178 8c5.096 0 5.096 8 0 8-5.095 0-7.133-8-12.739-8-4.585 0-4.585 8 0 8 5.606 0 7.644-8 12.739-8Z\"></path></svg></button></div> <p class=\"auth-switch\"> <button type=\"button\" class=\"auth-link\"> </button></p></form></div></div></div>");
 function Zs(e, t) {
 	$e(t, !0);
-	let n = () => qo(Es, "$t", r), [r, i] = Jo(), a = /* @__PURE__ */ I(""), o = /* @__PURE__ */ I(""), s = /* @__PURE__ */ I(!1), c = /* @__PURE__ */ I(!1), l = /* @__PURE__ */ I(void 0), u = /* @__PURE__ */ I(!1), d = /* @__PURE__ */ I(void 0);
-	async function f(e) {
-		if (e.preventDefault(), !H(a).trim() || !H(o)) L(l, (e) => e("请填写邮箱和密码", "Enter your email and password"));
-		else {
-			L(u, !0), L(l, void 0), L(d, void 0);
-			try {
-				await Ws.login({
-					email: H(a).trim(),
-					password: H(o),
-					remember: H(c)
-				}), t.switchTo("workbench");
-			} catch (e) {
-				L(l, (t) => qs(e, t));
-			} finally {
-				L(u, !1);
-			}
+	let n = () => qo(Es, "$t", r), [r, i] = Jo(), a = /* @__PURE__ */ I(!1), o = /* @__PURE__ */ I(void 0), s = /* @__PURE__ */ I(!1), c = /* @__PURE__ */ I(void 0);
+	async function l(e) {
+		if (e.preventDefault(), H(s)) return;
+		let n = new FormData(e.currentTarget), r = String(n.get("email") ?? "").trim(), i = String(n.get("password") ?? ""), a = n.has("remember");
+		L(s, !0), L(o, void 0), L(c, void 0);
+		try {
+			await Ws.login({
+				email: r,
+				password: i,
+				remember: a
+			}), t.switchTo("workbench");
+		} catch (e) {
+			L(o, (t) => qs(e, t));
+		} finally {
+			L(s, !1);
 		}
 	}
-	var p = Xs(), m = R(p), h = R(m);
-	Rs(h, {});
-	var g = B(h, 2), _ = R(g);
-	Bs(R(_), {}), P(_);
-	var v = B(_, 2), y = R(v), b = z(y, !0), x = B(y, 2), S = z(x, !0), C = B(x, 2), w = (e) => {
+	var u = Xs(), d = R(u), f = R(d);
+	Rs(f, {});
+	var p = B(f, 2), m = R(p);
+	Bs(R(m), {}), P(m);
+	var h = B(m, 2), g = R(h), _ = z(g, !0), v = B(g, 2), y = z(v, !0), b = B(v, 2), x = (e) => {
 		var t = Js(), r = z(t, !0);
-		V((e) => K(r, e), [() => H(l)(n())]), G(e, t);
+		V((e) => K(r, e), [() => H(o)(n())]), G(e, t);
 	};
-	q(C, (e) => {
-		H(l) && e(w);
+	q(b, (e) => {
+		H(o) && e(x);
 	});
-	var T = B(C, 2), E = (e) => {
+	var S = B(b, 2), C = (e) => {
 		var t = Ys(), r = z(t, !0);
-		V((e) => K(r, e), [() => H(d)(n())]), G(e, t);
+		V((e) => K(r, e), [() => H(c)(n())]), G(e, t);
 	};
-	q(T, (e) => {
-		H(d) && e(E);
+	q(S, (e) => {
+		H(c) && e(C);
 	});
-	var ee = B(T, 2), te = R(ee);
-	xs(R(te), {
+	var w = B(S, 2), T = R(w);
+	xs(R(T), {
+		size: 18,
+		"aria-hidden": "true"
+	}), P(T);
+	var E = B(T);
+	P(w);
+	var ee = B(w, 2), te = R(ee);
+	vs(R(te), {
 		size: 18,
 		"aria-hidden": "true"
 	}), P(te);
-	var ne = B(te);
-	Co(ne), P(ee);
-	var re = B(ee, 2), ie = R(re);
-	vs(R(ie), {
-		size: 18,
-		"aria-hidden": "true"
-	}), P(ie);
-	var D = B(ie, 2);
-	Co(D);
-	var O = B(D, 2), ae = R(O), oe = (e) => {
+	var ne = B(te, 2), re = B(ne, 2), ie = R(re), D = (e) => {
 		hs(e, {
 			size: 18,
 			"aria-hidden": "true"
 		});
-	}, k = (e) => {
+	}, O = (e) => {
 		fs(e, {
 			size: 18,
 			"aria-hidden": "true"
 		});
 	};
-	q(ae, (e) => {
-		H(s) ? e(oe) : e(k, -1);
-	}), P(O), P(re);
-	var se = B(re, 2), ce = R(se), le = R(ce);
-	Co(le);
-	var ue = B(le);
-	P(ce);
-	var A = B(ce, 2), j = z(A, !0);
-	P(se);
-	var de = B(se, 2), fe = z(de, !0), M = B(de, 2), pe = z(R(M), !0);
-	P(M);
-	var me = B(M, 2), he = R(me), ge = B(he, 2), N = B(ge, 2);
-	P(me);
-	var _e = B(me, 2), ve = R(_e), ye = B(ve), be = z(ye, !0);
-	P(_e), P(v), P(g), P(m), P(p), V((e, t, n, r, i, a, o, c, l, d, f, p, m, h, g, _) => {
-		K(b, e), K(S, t), J(ne, "aria-label", n), J(ne, "placeholder", r), J(D, "type", H(s) ? "text" : "password"), J(D, "aria-label", i), J(D, "placeholder", a), J(O, "aria-label", o), K(ue, ` ${c ?? ""}`), K(j, l), de.disabled = H(u), K(fe, d), K(pe, f), J(he, "aria-label", p), J(ge, "aria-label", m), J(N, "aria-label", h), K(ve, `${g ?? ""} `), K(be, _);
+	q(ie, (e) => {
+		H(a) ? e(D) : e(O, -1);
+	}), P(re), P(ee);
+	var ae = B(ee, 2), oe = R(ae), k = B(R(oe));
+	P(oe);
+	var se = B(oe, 2), ce = z(se, !0);
+	P(ae);
+	var le = B(ae, 2), ue = z(le, !0), A = B(le, 2), j = z(R(A), !0);
+	P(A);
+	var de = B(A, 2), fe = R(de), M = B(fe, 2), pe = B(M, 2);
+	P(de);
+	var me = B(de, 2), he = R(me), ge = B(he), N = z(ge, !0);
+	P(me), P(h), P(p), P(d), P(u), V((e, t, n, r, i, o, c, l, u, d, f, p, m, h, g, v) => {
+		K(_, e), K(y, t), J(E, "aria-label", n), J(E, "placeholder", r), J(ne, "type", H(a) ? "text" : "password"), J(ne, "aria-label", i), J(ne, "placeholder", o), J(re, "aria-label", c), K(k, ` ${l ?? ""}`), K(ce, u), le.disabled = H(s), K(ue, d), K(j, f), J(fe, "aria-label", p), J(M, "aria-label", m), J(pe, "aria-label", h), K(he, `${g ?? ""} `), K(N, v);
 	}, [
 		() => n()("欢迎回来", "Welcome back"),
 		() => n()("登录您的 AutoOwl 账号", "Sign in to your AutoOwl account"),
-		() => n()("邮箱地址", "Email address"),
-		() => n()("请输入邮箱地址", "Enter your email address"),
+		() => n()("注册邮箱", "Account email"),
+		() => n()("请输入注册时使用的邮箱", "Enter your account email"),
 		() => n()("密码", "Password"),
 		() => n()("请输入密码", "Enter your password"),
-		() => H(s) ? n()("隐藏密码", "Hide password") : n()("显示密码", "Show password"),
+		() => H(a) ? n()("隐藏密码", "Hide password") : n()("显示密码", "Show password"),
 		() => n()("记住登录", "Remember me"),
 		() => n()("忘记密码？", "Forgot password?"),
-		() => H(u) ? n()("登录中…", "Signing in…") : n()("登录", "Sign in"),
+		() => H(s) ? n()("登录中…", "Signing in…") : n()("登录", "Sign in"),
 		() => n()("或使用以下方式登录", "Or sign in with"),
 		() => n()("Apple 登录（不可用）", "Apple sign-in (unavailable)"),
 		() => n()("Google 登录（不可用）", "Google sign-in (unavailable)"),
 		() => n()("更多登录方式（不可用）", "More sign-in options (unavailable)"),
 		() => n()("还没有账号？", "Don't have an account?"),
 		() => n()("立即注册", "Sign up now")
-	]), oa("submit", v, f), jo(ne, () => H(a), (e) => L(a, e)), jo(D, () => H(o), (e) => L(o, e)), U("click", O, () => L(s, !H(s))), Mo(le, () => H(c), (e) => L(c, e)), U("click", A, () => L(d, (e) => e("找回密码暂未接入", "Password recovery is not available yet"))), U("click", he, () => L(d, (e) => e("Apple 登录暂不可用", "Apple sign-in is not available yet"))), U("click", ge, () => L(d, (e) => e("Google 登录暂不可用", "Google sign-in is not available yet"))), U("click", N, () => L(d, (e) => e("其他登录方式暂不可用", "Other sign-in options are not available yet"))), U("click", ye, () => t.switchTo("register")), G(e, p), et(), i();
+	]), oa("submit", h, l), U("click", re, () => L(a, !H(a))), U("click", se, () => L(c, (e) => e("找回密码暂未接入", "Password recovery is not available yet"))), U("click", fe, () => L(c, (e) => e("Apple 登录暂不可用", "Apple sign-in is not available yet"))), U("click", M, () => L(c, (e) => e("Google 登录暂不可用", "Google sign-in is not available yet"))), U("click", pe, () => L(c, (e) => e("其他登录方式暂不可用", "Other sign-in options are not available yet"))), U("click", ge, () => t.switchTo("register")), G(e, u), et(), i();
 }
 sa(["click"]);
 // node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/user-round.svelte
@@ -3619,116 +3614,111 @@ function ec(e, t) {
 	} }));
 }
 // src/Register.svelte
-var tc = /* @__PURE__ */ W("<p class=\"auth-error\" role=\"alert\"> </p>"), nc = /* @__PURE__ */ W("<p class=\"auth-feedback\" role=\"status\"> </p>"), rc = /* @__PURE__ */ W("<div class=\"auth-page auth-register\"><div class=\"auth-layout\"><!> <div class=\"auth-form-area\"><div class=\"auth-language\"><!></div> <form class=\"auth-card\"><h2> </h2> <p class=\"auth-subtitle\"> </p> <!> <!> <label class=\"auth-field\"><span class=\"auth-field-icon\"><!></span><input type=\"text\" name=\"name\" autocomplete=\"username\" required=\"\"/></label> <label class=\"auth-field\"><span class=\"auth-field-icon\"><!></span><input type=\"email\" name=\"email\" autocomplete=\"email\" required=\"\"/></label> <label class=\"auth-field\"><span class=\"auth-field-icon\"><!></span> <input name=\"password\" autocomplete=\"new-password\" required=\"\" minlength=\"8\"/> <button type=\"button\" class=\"auth-eye\"><!></button></label> <label class=\"auth-field\"><span class=\"auth-field-icon\"><!></span> <input name=\"confirm\" autocomplete=\"new-password\" required=\"\" minlength=\"8\"/> <button type=\"button\" class=\"auth-eye\"><!></button></label> <label class=\"auth-check auth-terms\"><input type=\"checkbox\"/><span> <button type=\"button\" class=\"auth-link\"> </button> <button type=\"button\" class=\"auth-link\"> </button></span></label> <button type=\"submit\" class=\"auth-submit\"> </button> <div class=\"auth-divider\"><span> </span></div> <div class=\"auth-social\"><button type=\"button\" class=\"auth-social-btn\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"currentColor\"><path d=\"M17.05 20.28c-.98.95-2.05.88-3.08.4-1.09-.5-2.08-.48-3.24 0-1.44.62-2.2.44-3.06-.4C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09ZM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25Z\"></path></svg></button> <button type=\"button\" class=\"auth-social-btn\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\"><path d=\"M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.76h3.56c2.08-1.92 3.28-4.74 3.28-8.09Z\" fill=\"#4285F4\"></path><path d=\"M12 23c2.97 0 5.46-.98 7.28-2.66l-3.56-2.76c-.98.66-2.23 1.06-3.72 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23Z\" fill=\"#34A853\"></path><path d=\"M5.84 14.11a6.8 6.8 0 0 1 0-4.22V7.05H2.18a11 11 0 0 0 0 9.9l3.66-2.84Z\" fill=\"#FBBC05\"></path><path d=\"M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.05l3.66 2.84c.87-2.6 3.3-4.51 6.16-4.51Z\" fill=\"#EA4335\"></path></svg></button> <button type=\"button\" class=\"auth-social-btn\"><svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M18.178 8c5.096 0 5.096 8 0 8-5.095 0-7.133-8-12.739-8-4.585 0-4.585 8 0 8 5.606 0 7.644-8 12.739-8Z\"></path></svg></button></div> <p class=\"auth-switch\"> <button type=\"button\" class=\"auth-link\"> </button></p></form></div></div></div>");
+var tc = /* @__PURE__ */ W("<p class=\"auth-error\" role=\"alert\"> </p>"), nc = /* @__PURE__ */ W("<p class=\"auth-feedback\" role=\"status\"> </p>"), rc = /* @__PURE__ */ W("<div class=\"auth-page auth-register\"><div class=\"auth-layout\"><!> <div class=\"auth-form-area\"><div class=\"auth-language\"><!></div> <form class=\"auth-card\"><h2> </h2> <p class=\"auth-subtitle\"> </p> <!> <!> <label class=\"auth-field\"><span class=\"auth-field-icon\"><!></span><input type=\"text\" name=\"name\" autocomplete=\"nickname\" required=\"\"/></label> <label class=\"auth-field\"><span class=\"auth-field-icon\"><!></span><input type=\"email\" name=\"email\" autocomplete=\"username\" required=\"\"/></label> <label class=\"auth-field\"><span class=\"auth-field-icon\"><!></span> <input name=\"password\" autocomplete=\"new-password\" required=\"\" minlength=\"8\"/> <button type=\"button\" class=\"auth-eye\"><!></button></label> <label class=\"auth-field\"><span class=\"auth-field-icon\"><!></span> <input name=\"confirm\" autocomplete=\"new-password\" required=\"\" minlength=\"8\"/> <button type=\"button\" class=\"auth-eye\"><!></button></label> <label class=\"auth-check auth-terms\"><input type=\"checkbox\" name=\"agreed\"/><span> <button type=\"button\" class=\"auth-link\"> </button> <button type=\"button\" class=\"auth-link\"> </button></span></label> <button type=\"submit\" class=\"auth-submit\"> </button> <div class=\"auth-divider\"><span> </span></div> <div class=\"auth-social\"><button type=\"button\" class=\"auth-social-btn\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"currentColor\"><path d=\"M17.05 20.28c-.98.95-2.05.88-3.08.4-1.09-.5-2.08-.48-3.24 0-1.44.62-2.2.44-3.06-.4C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09ZM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25Z\"></path></svg></button> <button type=\"button\" class=\"auth-social-btn\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\"><path d=\"M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.76h3.56c2.08-1.92 3.28-4.74 3.28-8.09Z\" fill=\"#4285F4\"></path><path d=\"M12 23c2.97 0 5.46-.98 7.28-2.66l-3.56-2.76c-.98.66-2.23 1.06-3.72 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23Z\" fill=\"#34A853\"></path><path d=\"M5.84 14.11a6.8 6.8 0 0 1 0-4.22V7.05H2.18a11 11 0 0 0 0 9.9l3.66-2.84Z\" fill=\"#FBBC05\"></path><path d=\"M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.05l3.66 2.84c.87-2.6 3.3-4.51 6.16-4.51Z\" fill=\"#EA4335\"></path></svg></button> <button type=\"button\" class=\"auth-social-btn\"><svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M18.178 8c5.096 0 5.096 8 0 8-5.095 0-7.133-8-12.739-8-4.585 0-4.585 8 0 8 5.606 0 7.644-8 12.739-8Z\"></path></svg></button></div> <p class=\"auth-switch\"> <button type=\"button\" class=\"auth-link\"> </button></p></form></div></div></div>");
 function ic(e, t) {
 	$e(t, !0);
-	let n = () => qo(Es, "$t", r), [r, i] = Jo(), a = /* @__PURE__ */ I(""), o = /* @__PURE__ */ I(""), s = /* @__PURE__ */ I(""), c = /* @__PURE__ */ I(""), l = /* @__PURE__ */ I(!1), u = /* @__PURE__ */ I(!1), d = /* @__PURE__ */ I(!1), f = /* @__PURE__ */ I(void 0), p = /* @__PURE__ */ I(!1), m = /* @__PURE__ */ I(void 0);
-	async function h(e) {
-		if (e.preventDefault(), !H(a).trim()) L(f, (e) => e("请输入用户名", "Enter a username"));
-		else if (!H(o).trim()) L(f, (e) => e("请输入邮箱地址", "Enter your email address"));
-		else if (H(s).length < 8) L(f, (e) => e("密码至少 8 个字符", "Password must be at least 8 characters"));
-		else if (H(s) !== H(c)) L(f, (e) => e("两次输入的密码不一致", "Passwords do not match"));
-		else if (!H(d)) L(f, (e) => e("请先同意用户协议和隐私政策", "Please agree to the Terms of Service and Privacy Policy"));
+	let n = () => qo(Es, "$t", r), [r, i] = Jo(), a = /* @__PURE__ */ I(!1), o = /* @__PURE__ */ I(!1), s = /* @__PURE__ */ I(void 0), c = /* @__PURE__ */ I(!1), l = /* @__PURE__ */ I(void 0);
+	async function u(e) {
+		if (e.preventDefault(), H(c)) return;
+		let n = new FormData(e.currentTarget), r = String(n.get("name") ?? "").trim(), i = String(n.get("email") ?? "").trim(), a = String(n.get("password") ?? ""), o = String(n.get("confirm") ?? "");
+		if (!r) L(s, (e) => e("请输入用户名", "Enter a username"));
+		else if (a.length < 8) L(s, (e) => e("密码至少 8 个字符", "Password must be at least 8 characters"));
+		else if (a !== o) L(s, (e) => e("两次输入的密码不一致", "Passwords do not match"));
+		else if (!n.has("agreed")) L(s, (e) => e("请先同意用户协议和隐私政策", "Please agree to the Terms of Service and Privacy Policy"));
 		else {
-			L(p, !0), L(f, void 0), L(m, void 0);
+			L(c, !0), L(s, void 0), L(l, void 0);
 			try {
 				await Ws.register({
-					email: H(o).trim(),
-					name: H(a).trim(),
-					password: H(s)
+					email: i,
+					name: r,
+					password: a
 				}), t.switchTo("workbench");
 			} catch (e) {
-				L(f, (t) => qs(e, t));
+				L(s, (t) => qs(e, t));
 			} finally {
-				L(p, !1);
+				L(c, !1);
 			}
 		}
 	}
-	var g = rc(), _ = R(g), v = R(_);
-	Rs(v, { register: !0 });
-	var y = B(v, 2), b = R(y);
-	Bs(R(b), {}), P(b);
-	var x = B(b, 2), S = R(x), C = z(S, !0), w = B(S, 2), T = z(w, !0), E = B(w, 2), ee = (e) => {
+	var d = rc(), f = R(d), p = R(f);
+	Rs(p, { register: !0 });
+	var m = B(p, 2), h = R(m);
+	Bs(R(h), {}), P(h);
+	var g = B(h, 2), _ = R(g), v = z(_, !0), y = B(_, 2), b = z(y, !0), x = B(y, 2), S = (e) => {
 		var t = tc(), r = z(t, !0);
-		V((e) => K(r, e), [() => H(f)(n())]), G(e, t);
+		V((e) => K(r, e), [() => H(s)(n())]), G(e, t);
 	};
-	q(E, (e) => {
-		H(f) && e(ee);
+	q(x, (e) => {
+		H(s) && e(S);
 	});
-	var te = B(E, 2), ne = (e) => {
+	var C = B(x, 2), w = (e) => {
 		var t = nc(), r = z(t, !0);
-		V((e) => K(r, e), [() => H(m)(n())]), G(e, t);
+		V((e) => K(r, e), [() => H(l)(n())]), G(e, t);
 	};
-	q(te, (e) => {
-		H(m) && e(ne);
+	q(C, (e) => {
+		H(l) && e(w);
 	});
-	var re = B(te, 2), ie = R(re);
-	ec(R(ie), {
+	var T = B(C, 2), E = R(T);
+	ec(R(E), {
 		size: 18,
 		"aria-hidden": "true"
-	}), P(ie);
-	var D = B(ie);
-	Co(D), P(re);
-	var O = B(re, 2), ae = R(O);
-	xs(R(ae), {
+	}), P(E);
+	var ee = B(E);
+	P(T);
+	var te = B(T, 2), ne = R(te);
+	xs(R(ne), {
 		size: 18,
 		"aria-hidden": "true"
-	}), P(ae);
-	var oe = B(ae);
-	Co(oe), P(O);
-	var k = B(O, 2), se = R(k);
-	vs(R(se), {
+	}), P(ne);
+	var re = B(ne);
+	P(te);
+	var ie = B(te, 2), D = R(ie);
+	vs(R(D), {
 		size: 18,
 		"aria-hidden": "true"
-	}), P(se);
-	var ce = B(se, 2);
-	Co(ce);
-	var le = B(ce, 2), ue = R(le), A = (e) => {
+	}), P(D);
+	var O = B(D, 2), ae = B(O, 2), oe = R(ae), k = (e) => {
 		hs(e, {
 			size: 18,
 			"aria-hidden": "true"
 		});
-	}, j = (e) => {
+	}, se = (e) => {
 		fs(e, {
 			size: 18,
 			"aria-hidden": "true"
 		});
 	};
-	q(ue, (e) => {
-		H(l) ? e(A) : e(j, -1);
-	}), P(le), P(k);
-	var de = B(k, 2), fe = R(de);
-	vs(R(fe), {
+	q(oe, (e) => {
+		H(a) ? e(k) : e(se, -1);
+	}), P(ae), P(ie);
+	var ce = B(ie, 2), le = R(ce);
+	vs(R(le), {
 		size: 18,
 		"aria-hidden": "true"
-	}), P(fe);
-	var M = B(fe, 2);
-	Co(M);
-	var pe = B(M, 2), me = R(pe), he = (e) => {
+	}), P(le);
+	var ue = B(le, 2), A = B(ue, 2), j = R(A), de = (e) => {
 		hs(e, {
 			size: 18,
 			"aria-hidden": "true"
 		});
-	}, ge = (e) => {
+	}, fe = (e) => {
 		fs(e, {
 			size: 18,
 			"aria-hidden": "true"
 		});
 	};
-	q(me, (e) => {
-		H(u) ? e(he) : e(ge, -1);
-	}), P(pe), P(de);
-	var N = B(de, 2), _e = R(N);
-	Co(_e);
-	var ve = B(_e), ye = R(ve), be = B(ye), xe = z(be, !0), Se = B(be), Ce = B(Se), we = z(Ce, !0);
-	P(ve), P(N);
-	var Te = B(N, 2), Ee = z(Te, !0), De = B(Te, 2), Oe = z(R(De), !0);
-	P(De);
-	var ke = B(De, 2), Ae = R(ke), je = B(Ae, 2), Me = B(je, 2);
-	P(ke);
-	var Ne = B(ke, 2), Pe = R(Ne), Fe = B(Pe), Ie = z(Fe, !0);
-	P(Ne), P(x), P(y), P(_), P(g), V((e, t, n, r, i, a, o, s, c, d, f, m, h, g, _, v, y, b, x, S, w, E, ee) => {
-		K(C, e), K(T, t), J(D, "aria-label", n), J(D, "placeholder", r), J(oe, "aria-label", i), J(oe, "placeholder", a), J(ce, "type", H(l) ? "text" : "password"), J(ce, "aria-label", o), J(ce, "placeholder", s), J(le, "aria-label", c), J(M, "type", H(u) ? "text" : "password"), J(M, "aria-label", d), J(M, "placeholder", f), J(pe, "aria-label", m), K(ye, `${h ?? ""} `), K(xe, g), K(Se, ` ${_ ?? ""} `), K(we, v), Te.disabled = H(p), K(Ee, y), K(Oe, b), J(Ae, "aria-label", x), J(je, "aria-label", S), J(Me, "aria-label", w), K(Pe, `${E ?? ""} `), K(Ie, ee);
+	q(j, (e) => {
+		H(o) ? e(de) : e(fe, -1);
+	}), P(A), P(ce);
+	var M = B(ce, 2), pe = B(R(M)), me = R(pe), he = B(me), ge = z(he, !0), N = B(he), _e = B(N), ve = z(_e, !0);
+	P(pe), P(M);
+	var ye = B(M, 2), be = z(ye, !0), xe = B(ye, 2), Se = z(R(xe), !0);
+	P(xe);
+	var Ce = B(xe, 2), we = R(Ce), Te = B(we, 2), Ee = B(Te, 2);
+	P(Ce);
+	var De = B(Ce, 2), Oe = R(De), ke = B(Oe), Ae = z(ke, !0);
+	P(De), P(g), P(m), P(f), P(d), V((e, t, n, r, i, s, l, u, d, f, p, m, h, g, _, y, x, S, C, w, T, E, te) => {
+		K(v, e), K(b, t), J(ee, "aria-label", n), J(ee, "placeholder", r), J(re, "aria-label", i), J(re, "placeholder", s), J(O, "type", H(a) ? "text" : "password"), J(O, "aria-label", l), J(O, "placeholder", u), J(ae, "aria-label", d), J(ue, "type", H(o) ? "text" : "password"), J(ue, "aria-label", f), J(ue, "placeholder", p), J(A, "aria-label", m), K(me, `${h ?? ""} `), K(ge, g), K(N, ` ${_ ?? ""} `), K(ve, y), ye.disabled = H(c), K(be, x), K(Se, S), J(we, "aria-label", C), J(Te, "aria-label", w), J(Ee, "aria-label", T), K(Oe, `${E ?? ""} `), K(Ae, te);
 	}, [
 		() => n()("注册账号", "Create an account"),
 		() => n()("创建您的 AutoOwl 账号", "Create your AutoOwl account"),
@@ -3738,22 +3728,22 @@ function ic(e, t) {
 		() => n()("请输入邮箱地址", "Enter your email address"),
 		() => n()("密码", "Password"),
 		() => n()("请输入密码", "Enter your password"),
-		() => H(l) ? n()("隐藏密码", "Hide password") : n()("显示密码", "Show password"),
+		() => H(a) ? n()("隐藏密码", "Hide password") : n()("显示密码", "Show password"),
 		() => n()("确认密码", "Confirm password"),
 		() => n()("请再次输入密码", "Enter your password again"),
-		() => H(u) ? n()("隐藏密码", "Hide password") : n()("显示密码", "Show password"),
+		() => H(o) ? n()("隐藏密码", "Hide password") : n()("显示密码", "Show password"),
 		() => n()("我已阅读并同意", "I have read and agree to the"),
 		() => n()("《用户协议》", "Terms of Service"),
 		() => n()("和", "and"),
 		() => n()("《隐私政策》", "Privacy Policy"),
-		() => H(p) ? n()("注册中…", "Signing up…") : n()("注册", "Sign up"),
+		() => H(c) ? n()("注册中…", "Signing up…") : n()("注册", "Sign up"),
 		() => n()("或使用以下方式注册", "Or sign up with"),
 		() => n()("Apple 注册（不可用）", "Apple sign-up (unavailable)"),
 		() => n()("Google 注册（不可用）", "Google sign-up (unavailable)"),
 		() => n()("更多注册方式（不可用）", "More sign-up options (unavailable)"),
 		() => n()("已有账号？", "Already have an account?"),
 		() => n()("立即登录", "Sign in now")
-	]), oa("submit", x, h), jo(D, () => H(a), (e) => L(a, e)), jo(oe, () => H(o), (e) => L(o, e)), jo(ce, () => H(s), (e) => L(s, e)), U("click", le, () => L(l, !H(l))), jo(M, () => H(c), (e) => L(c, e)), U("click", pe, () => L(u, !H(u))), Mo(_e, () => H(d), (e) => L(d, e)), U("click", be, () => L(m, (e) => e("用户协议暂未提供", "Terms of Service are not available yet"))), U("click", Ce, () => L(m, (e) => e("隐私政策暂未提供", "Privacy Policy is not available yet"))), U("click", Ae, () => L(m, (e) => e("Apple 注册暂不可用", "Apple sign-up is not available yet"))), U("click", je, () => L(m, (e) => e("Google 注册暂不可用", "Google sign-up is not available yet"))), U("click", Me, () => L(m, (e) => e("其他注册方式暂不可用", "Other sign-up options are not available yet"))), U("click", Fe, () => t.switchTo("login")), G(e, g), et(), i();
+	]), oa("submit", g, u), U("click", ae, () => L(a, !H(a))), U("click", A, () => L(o, !H(o))), U("click", he, () => L(l, (e) => e("用户协议暂未提供", "Terms of Service are not available yet"))), U("click", _e, () => L(l, (e) => e("隐私政策暂未提供", "Privacy Policy is not available yet"))), U("click", we, () => L(l, (e) => e("Apple 注册暂不可用", "Apple sign-up is not available yet"))), U("click", Te, () => L(l, (e) => e("Google 注册暂不可用", "Google sign-up is not available yet"))), U("click", Ee, () => L(l, (e) => e("其他注册方式暂不可用", "Other sign-up options are not available yet"))), U("click", ke, () => t.switchTo("login")), G(e, d), et(), i();
 }
 sa(["click"]);
 // node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/bell.svelte
