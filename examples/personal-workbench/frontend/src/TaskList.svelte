@@ -40,14 +40,14 @@
     { value: 'week', title: '本周' }, { value: 'month', title: '本月' },
   ] as const;
 
-  let { tasks, projects, today, owner, filter = $bindable(), scope = $bindable(''), mine, heading = $bindable(), createTask, editTask, setStatus, remindersEnabled }: {
+  let { tasks, projects, today, owner, filter = $bindable(), scope = $bindable(''), project = $bindable(''), heading = $bindable(), createTask, editTask, setStatus, remindersEnabled }: {
     tasks: Task[];
     projects: Project[];
     today: string;
     owner: string;
     filter: Filter;
     scope?: TaskScope;
-    mine: boolean;
+    project?: string;
     heading?: HTMLHeadingElement;
     createTask: (trigger: HTMLButtonElement, defaults?: Pick<Task, 'priority' | 'urgent'>) => void;
     editTask: (task: Task, trigger: HTMLButtonElement) => void;
@@ -58,7 +58,6 @@
   let query = $state('');
   let priority = $state<Priority | ''>('');
   let due = $state<DueFilter>('');
-  let project = $state('');
   let tag = $state('');
   let sort = $state('default');
   let groupBy = $state('priority');
@@ -175,9 +174,11 @@
 {#snippet row(task: Task)}
   {@const rank = priorities[priorityIndex(task)]}
   <li id={'pw-item-' + task.id} class="tl-row" data-tone={rank.id} tabindex="-1">
-    <input type="checkbox" checked={checked.has(task.id)} aria-label={'选择 ' + task.title} onchange={({ currentTarget }) => {
-      if (currentTarget.checked) checked.add(task.id); else checked.delete(task.id);
-    }} />
+    <label class="tl-row-select">
+      <input type="checkbox" checked={checked.has(task.id)} aria-label={'选择 ' + task.title} onchange={({ currentTarget }) => {
+        if (currentTarget.checked) checked.add(task.id); else checked.delete(task.id);
+      }} />
+    </label>
     <span class="tl-rank" title={rank.title}>{rank.rank}</span>
     <button type="button" class="tl-title" onclick={({ currentTarget }) => editTask(task, currentTarget)}>{task.title}</button>
     <span class="tl-date" class:today={task.dueDate === today}>
@@ -189,8 +190,8 @@
     <span class="tl-tag" class:empty={!task.tags?.length && !names[task.project]}>{task.tags?.[0] ?? names[task.project]}</span>
     <div class="tl-row-actions">
       {#if rank.id === 'first'}
-        {#if task.status === '待办'}<button type="button" aria-label={'开始 ' + task.title} onclick={() => startTask(task)}><CirclePlay size={19} aria-hidden="true" /></button>{/if}
-        <button type="button" aria-label={'编辑 ' + task.title} onclick={({ currentTarget }) => editTask(task, currentTarget)}><Pencil size={19} aria-hidden="true" /></button>
+        {#if task.status === '待办'}<button class="tl-row-quick" type="button" aria-label={'开始 ' + task.title} onclick={() => startTask(task)}><CirclePlay size={19} aria-hidden="true" /></button>{/if}
+        <button class="tl-row-quick" type="button" aria-label={'编辑 ' + task.title} onclick={({ currentTarget }) => editTask(task, currentTarget)}><Pencil size={19} aria-hidden="true" /></button>
       {/if}
       <button type="button" aria-label={'更多操作 ' + task.title} popovertarget={'tl-actions-' + task.id}><Ellipsis size={20} aria-hidden="true" /></button>
       <div id={'tl-actions-' + task.id} class="tl-popover tl-row-menu" popover>
@@ -211,7 +212,7 @@
   <TaskToolbar {tasks} {today} {remindersEnabled} bind:query searchChanged={filtersChanged} {reveal} />
 
   <div class="tl-heading">
-    <div><h1 id="tl-heading" bind:this={heading} tabindex="-1">{mine ? '我的任务' : '任务清单'}</h1><p>管理所有任务，按优先级高效处理</p></div>
+    <div><h1 id="tl-heading" bind:this={heading} tabindex="-1">任务清单</h1><p>管理所有任务，按优先级高效处理</p></div>
     <div class="tl-add-actions">
       <button type="button" class="tl-add" onclick={({ currentTarget }) => createTask(currentTarget)}><Plus size={20} aria-hidden="true" />添加任务</button>
       <button type="button" class="tl-add-more" bind:this={addTrigger} aria-label="按优先级添加任务" popovertarget="tl-add-menu"><ChevronDown size={18} aria-hidden="true" /></button>
@@ -265,6 +266,7 @@
         {#if scope}
           <button class="tl-scope" type="button" onclick={() => { scope = ''; filtersChanged(); }} aria-label="清除工作台筛选">{scope === 'due' ? '今日到期' : scope === 'urgent' ? '紧急待办' : '今日完成'} ×</button>
         {/if}
+        {#if project}<button class="tl-scope" type="button" onclick={() => { project = ''; filtersChanged(); }} aria-label="清除项目筛选">{names[project] ?? '未知项目'} ×</button>{/if}
         <label><input id="pw-task-select-page" type="checkbox" checked={pageTasks.length > 0 && pageChecked === pageTasks.length} indeterminate={pageChecked > 0 && pageChecked < pageTasks.length} disabled={!pageTasks.length} onchange={({ currentTarget }) => selectPage(currentTarget.checked)} />全选</label>
         <select aria-label="批量操作" disabled={!checked.size} onchange={bulkStatus}><option value="">批量操作</option>{#each statuses as item (item)}<option value={item}>设为{item}</option>{/each}</select>
         <select aria-label="排序" bind:value={sort} onchange={() => page = 1}><option value="default">排序</option><option value="deadline">截止时间</option><option value="name">任务名称</option><option value="newest">最近添加</option></select>

@@ -50,7 +50,7 @@
     { tone: 'blue', label: '待处理任务', count: pending.length, icon: Check, art: ClipboardList, target: { pending: true } },
     { tone: 'purple', label: '今日到期', count: dueToday.length, icon: Clock, art: CalendarClock, target: { scope: 'due' } },
     { tone: 'red', label: '紧急任务', count: urgent.length, icon: Zap, art: Zap, target: { scope: 'urgent' } },
-    { tone: 'green', label: '已完成（今日）', count: doneToday.length, icon: Check, art: Flag, target: { scope: 'done' } },
+    { tone: 'green', label: '今日完成', count: doneToday.length, icon: Check, art: Flag, target: { scope: 'done' } },
   ] as const);
   const matches = $derived(query.trim() ? data.tasks.filter(task =>
     [task.title, task.description, ...(task.tags ?? [])].some(value => value?.toLowerCase().includes(query.trim().toLowerCase()))) : []);
@@ -105,8 +105,8 @@
 
       <div class="dash-main-grid">
         <section class="dash-card dash-tasks" aria-labelledby="dash-tasks-title">
-          <header><h2 id="dash-tasks-title"><List size={25} aria-hidden="true" />今日待办</h2><button type="button" onclick={() => open('tasks', { pending: true })}>查看全部 <ArrowRight size={15} aria-hidden="true" /></button></header>
-          <div class="dash-filters" role="group" aria-label="今日待办筛选">
+          <header><h2 id="dash-tasks-title"><List size={25} aria-hidden="true" />优先待办</h2><button type="button" onclick={() => open('tasks', { pending: true })}>查看全部 <ArrowRight size={15} aria-hidden="true" /></button></header>
+          <div class="dash-filters" role="group" aria-label="优先待办筛选">
             {#each filters as item (item.id)}
               <button id={'dash-filter-' + item.id} type="button" aria-pressed={filter === item.id} onclick={() => filter = item.id}>
                 {item.label} ({item.id === 'all' ? pending.length : item.id === 'urgent' ? urgent.length : pending.length - urgent.length})

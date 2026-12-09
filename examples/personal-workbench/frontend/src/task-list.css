@@ -77,7 +77,7 @@
   .tl-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: 'check rank title actions' '. date date date'; align-items: center; gap: var(--space-1) var(--space-2); min-width: 0; padding: var(--space-2); }
   .tl-row + .tl-row { border-top: 1px solid var(--tl-line); }
   .tl-row:focus-visible { outline: 2px solid var(--matrix-accent); outline-offset: -2px; }
-  .tl-row > input { grid-area: check; }
+  .tl-row-select { grid-area: check; cursor: pointer; }
   .tl-rank, .tl-tag { padding: var(--space-1) var(--space-2); border-radius: var(--matrix-pill); background: color-mix(in srgb, var(--surface), var(--tl-dot) 20%); color: var(--tl-tone); font-size: var(--text-label); font-weight: 700; }
   .tl-rank { grid-area: rank; min-width: var(--space-8); text-align: center; }
   .tl-title { grid-area: title; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: start; white-space: nowrap; font-weight: 650; }
@@ -93,6 +93,11 @@
   .tl-row-actions button:hover { background: var(--tl-active); color: var(--matrix-accent); }
   .tl-row-menu { inset: auto; position-area: block-end span-inline-start; position-try-fallbacks: flip-block; min-width: var(--context-menu-width); }
   .tl-row-menu > button { min-height: var(--form-control-height); }
+  @media (max-width: 48rem), (pointer: coarse) {
+    .tl-row-actions > button { width: var(--form-control-height); height: var(--form-control-height); }
+    .tl-row-actions > button.tl-row-quick { display: none; }
+    .tl-row-select { display: grid; place-items: center; width: var(--form-control-height); min-height: var(--form-control-height); }
+  }
   .tl-groups.cards .tl-group ul { display: grid; gap: var(--space-2); padding: var(--space-2); }
   .tl-groups.cards .tl-row { grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: 'check rank title actions' '. date date date'; border: 1px solid var(--tl-line); border-radius: var(--control-radius); }
   .tl-groups.cards .tl-owner, .tl-groups.cards .tl-tag { display: none; }

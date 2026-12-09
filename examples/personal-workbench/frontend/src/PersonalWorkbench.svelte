@@ -4,7 +4,6 @@
   import House from '@lucide/svelte/icons/house';
   import ListChecks from '@lucide/svelte/icons/list-checks';
   import Columns3 from '@lucide/svelte/icons/columns-3';
-  import CircleCheck from '@lucide/svelte/icons/circle-check';
   import PanelsTopLeft from '@lucide/svelte/icons/panels-top-left';
   import FolderOpen from '@lucide/svelte/icons/folder-open';
   import CalendarDays from '@lucide/svelte/icons/calendar-days';
@@ -33,7 +32,6 @@
   const panels = [
     { id: 'today', name: '今日工作台', icon: House },
     { id: 'tasks', name: '任务清单', icon: ListChecks },
-    { id: 'mine', name: '我的任务', icon: CircleCheck },
     { id: 'board', name: '任务看板', icon: Columns3 },
     { id: 'calendar', name: '日历视图', icon: CalendarDays },
     { id: 'projects', name: '项目看板', icon: PanelsTopLeft },
@@ -60,8 +58,11 @@
     schedule: '管理工作日程，合理安排时间', reviews: '总结经验，持续改进', notes: '记录会议要点，沉淀知识',
     people: '高效协作，共同前进', settings: '个性化配置，提升效率',
   } satisfies Partial<Record<Panel, string>>;
+  type TaskDefaults = Pick<Task, 'priority' | 'urgent'> & { status?: '待办' | '进行中' };
+
   function fromHash() {
-    return panels.find(item => '#' + item.id === location.hash.split('?')[0])?.id ?? (!location.hash && data.startInCalendar ? 'calendar' : 'today');
+    const hash = location.hash.split('?')[0];
+    return panels.find(item => '#' + item.id === hash)?.id ?? (hash === '#mine' ? 'tasks' : !hash && data.startInCalendar ? 'calendar' : 'today');
   }
   const pendingTasksHash = '#tasks?status=pending';
   function scopeFromHash(): TaskScope {
@@ -72,13 +73,13 @@
   let taskScope = $state<TaskScope>(scopeFromHash());
   let data = $state(restoreData());
   let selected = $state<Panel>(fromHash());
-  let listPage = $derived(selected === 'tasks' || selected === 'mine');
+  let taskProject = $state(new URLSearchParams(location.hash.split('?')[1]).get('project') ?? '');
   let taskList = $state<ReturnType<typeof TaskList>>();
   let taskFilter = $state<Status | 'pending' | ''>(location.hash === pendingTasksHash ? 'pending' : '');
   let initialBoardView = $state<'status' | 'matrix'>(location.hash === '#board?view=status' ? 'status' : 'matrix');
   let current = $derived(panels.find(panel => panel.id === selected)!);
   let supportPage = $derived(selected in subheadings ? selected as keyof typeof subheadings : null);
-  let createKind = $derived(selected === 'today' || selected === 'board' || listPage ? 'tasks' : selected === 'calendar' ? 'schedule' : selected in labels ? selected as CreateKind : null);
+  let createKind = $derived(selected === 'today' || selected === 'board' || selected === 'tasks' ? 'tasks' : selected === 'calendar' ? 'schedule' : selected in labels ? selected as CreateKind : null);
   let heading = $state<HTMLHeadingElement>();
   let menu: HTMLDialogElement;
   let menuButton: HTMLButtonElement;
@@ -94,7 +95,7 @@
   let dialog: HTMLDialogElement;
   let taskDrawer: HTMLDialogElement;
   let taskTrigger: HTMLElement | undefined;
-  let taskDefaults = $state<Pick<Task, 'priority' | 'urgent'>>();
+  let taskDefaults = $state<TaskDefaults>();
   let editedTask = $state<Task>();
   let taskFormVersion = $state(0);
   let kind = $state<RecordKind>('projects');
@@ -132,6 +133,7 @@
     selected = fromHash();
     taskFilter = location.hash === pendingTasksHash ? 'pending' : '';
     taskScope = scopeFromHash();
+    taskProject = selected === 'tasks' ? new URLSearchParams(location.hash.split('?')[1]).get('project') ?? '' : '';
     initialBoardView = location.hash === '#board?view=status' ? 'status' : 'matrix';
     if (menu.open) menu.close();
     query = '';
@@ -145,7 +147,7 @@
     if (hash !== location.hash && (panel !== 'today' || location.hash || data.startInCalendar)) history.pushState(null, '', hash);
     syncPanel();
     await tick();
-    if (itemId && taskList && (panel === 'tasks' || panel === 'mine')) {
+    if (itemId && taskList && panel === 'tasks') {
       await taskList.reveal(itemId);
       return;
     }
@@ -160,7 +162,7 @@
     void open(panel);
   }
 
-  async function startCreate(action: CreateKind, defaults?: Pick<Task, 'priority' | 'urgent'>, existing?: Task, record?: Entry, date?: string) {
+  async function startCreate(action: CreateKind, defaults?: TaskDefaults, existing?: Task, record?: Entry, date?: string) {
     if (action === 'tasks') {
       taskTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
       taskDefaults = defaults;
@@ -267,7 +269,7 @@
 
   function saveTask(task: Omit<Task, 'id' | 'status'>) {
     if (editedTask) Object.assign(editedTask, task);
-    else data.tasks.push({ ...task, id: crypto.randomUUID(), status: '待办', createdOn: localDate() });
+    else data.tasks.push({ ...task, id: crypto.randomUUID(), status: taskDefaults?.status ?? '待办', createdOn: localDate() });
     taskDrawer.close();
     feedback = '已保存：' + task.title;
   }
@@ -298,18 +300,16 @@
 
 {#snippet panelLinks()}
   {#each panels as panel (panel.id)}
-    {#if panel.id !== 'mine'}
     <a href={'#' + panel.id} aria-current={selected === panel.id ? 'location' : undefined} onclick={(event) => follow(event, panel.id)}>
       <panel.icon size={18} aria-hidden="true" /><span>{panel.name}</span>
     </a>
-    {/if}
   {/each}
 {/snippet}
 
-{#snippet boardTools()}
-  <div class="pw-search"><Search size={17} aria-hidden="true" /><input type="search" aria-label="搜索工作台" placeholder="搜索任务…" bind:value={query} /></div>
+{#snippet boardTools(showCreate: boolean)}
+  <div class="pw-search"><Search size={17} aria-hidden="true" /><input type="search" aria-label="搜索工作台" placeholder="搜索工作台…" bind:value={query} />{#if query}<button type="button" class="pw-search-clear" onclick={() => { query = ''; document.querySelector<HTMLInputElement>('.pw-board-actions input')?.focus(); }}>清除</button>{/if}</div>
   <AppearanceControls />
-  <Button onclick={() => startCreate('tasks')}><Plus size={16} aria-hidden="true" />新建任务</Button>
+  {#if showCreate}<Button onclick={() => startCreate('tasks')}><Plus size={16} aria-hidden="true" />新建任务</Button>{/if}
 {/snippet}
 
 {#snippet searchMatches()}
@@ -351,15 +351,15 @@
     {#if feedback}<p class="sr-only" role="status">{feedback}</p>{/if}
     {#if !persistence}<p role="status" class="pw-muted">浏览器存储不可用，刷新后会恢复演示数据。</p>{/if}
 
-    {#if listPage}
+    {#if selected === 'tasks'}
       <TaskList bind:this={taskList} bind:heading tasks={data.tasks} projects={data.projects} {today} owner={data.name} remindersEnabled={data.notifications?.tasks}
-        mine={selected === 'mine'} bind:filter={taskFilter} bind:scope={taskScope} setStatus={setTaskStatus}
+        bind:project={taskProject} bind:filter={taskFilter} bind:scope={taskScope} setStatus={setTaskStatus}
         createTask={(trigger, defaults) => { trigger.focus({ preventScroll: true }); void startCreate('tasks', defaults); }}
         editTask={(task, trigger) => { trigger.focus({ preventScroll: true }); void startCreate('tasks', undefined, task); }} />
     {:else if selected === 'board'}
-      <Tasks tasks={data.tasks} projects={data.projects} initialView={initialBoardView} {update}
+      <Tasks tasks={data.tasks} projects={data.projects} {today} initialView={initialBoardView} {update}
         toolbar={boardTools} searchResults={search ? searchMatches : undefined}
-        createTask={(defaults, trigger) => { trigger.focus({ preventScroll: true }); void startCreate('tasks', defaults); }} />
+        createTask={(defaults, trigger, status) => { trigger.focus({ preventScroll: true }); void startCreate('tasks', { ...defaults, status }); }} />
     {:else if selected === 'today'}
       <Overview {data} {today} {open} bind:heading refresh={refreshOverview}
         createTask={(trigger, defaults) => { trigger.focus({ preventScroll: true }); void startCreate('tasks', defaults); }}

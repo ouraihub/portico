@@ -13,7 +13,7 @@
   .project-column-overdue { --project-tone: var(--quadrant-first); background: color-mix(in srgb, var(--surface), var(--quadrant-first) 8%); }
   .project-column > header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-block-end: var(--space-3); color: var(--project-tone); }
   .project-column > header h2 { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-body); font-weight: 750; }
-  .project-column > header > span { min-width: var(--kb-card-avatar-size); padding: var(--space-05) var(--space-1h); border-radius: var(--matrix-pill); background: color-mix(in srgb, var(--surface), var(--project-tone) 14%); text-align: center; font-size: var(--text-small); font-weight: 750; }
+  .project-column > header > span { min-width: var(--project-count-min-width); padding: var(--space-05) var(--space-1h); border-radius: var(--matrix-pill); background: color-mix(in srgb, var(--surface), var(--project-tone) 14%); text-align: center; font-size: var(--text-small); font-weight: 750; }
   .project-cards { display: grid; gap: var(--space-2); }
   .project-card { display: grid; gap: var(--space-2); min-width: 0; padding: var(--space-3); border: 1px solid var(--tl-line); border-radius: var(--control-radius); background: var(--surface); }
   .project-card-title { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
@@ -26,6 +26,9 @@
   .project-card p, .project-list-row p { color: var(--subtle); font-size: var(--text-small); overflow-wrap: anywhere; }
   .project-card footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1); color: var(--subtle); font-size: var(--text-small); }
   .project-card time, .project-list-row time, .record-meta time { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .project-task-link { display: inline-flex; align-items: center; justify-self: start; min-height: var(--form-control-height); color: var(--matrix-accent); font-size: var(--text-small); font-weight: 700; white-space: nowrap; }
+  .project-task-link:hover { text-decoration: underline; }
+  .project-list-row .project-task-link { grid-column: 2 / -1; }
   .project-empty, .records-empty { padding: var(--space-4) var(--space-2); color: var(--subtle); font-size: var(--text-label); text-align: center; }
   .records-empty button { margin-block-start: var(--space-2); }
   .project-list { display: grid; gap: 0; border: 1px solid var(--tl-line); border-radius: var(--panel-radius); background: var(--surface); overflow: hidden; }

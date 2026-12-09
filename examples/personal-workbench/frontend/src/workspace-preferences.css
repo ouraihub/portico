@@ -23,6 +23,7 @@
   .wp-composer > div { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); color: var(--subtle); font-size: var(--text-label); }
   .wp-composer button, .wp-settings-footer button { min-height: var(--form-control-height); padding-inline: var(--space-4); border-radius: var(--matrix-pill); background: var(--matrix-accent); color: var(--matrix-on-accent); font-weight: 700; }
   .wp-composer button:disabled { opacity: .55; cursor: not-allowed; }
+  .wp-settings-footer button:disabled { opacity: .55; cursor: not-allowed; }
   .wp-notice-mark { color: var(--matrix-accent); font-size: 1.5rem; line-height: 1; }
   .wp-notifications > li > div, .wp-files > li > div { flex: 1; min-width: 0; }
   .wp-notifications time { margin-inline-start: auto; }

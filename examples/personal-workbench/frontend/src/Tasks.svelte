@@ -1,16 +1,12 @@
 <script lang="ts">
   import { tick, type Snippet } from 'svelte';
-  import ArrowDown from '@lucide/svelte/icons/arrow-down';
-  import ArrowUp from '@lucide/svelte/icons/arrow-up';
   import AlertCircle from '@lucide/svelte/icons/alert-circle';
   import CalendarDays from '@lucide/svelte/icons/calendar-days';
   import CheckCircle2 from '@lucide/svelte/icons/circle-check';
   const CircleCheck = CheckCircle2;
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
   import ClipboardCheck from '@lucide/svelte/icons/clipboard-check';
-  import Clock from '@lucide/svelte/icons/clock';
   import Ellipsis from '@lucide/svelte/icons/ellipsis';
-  import Filter from '@lucide/svelte/icons/filter';
   import Hourglass from '@lucide/svelte/icons/hourglass';
   import LayoutGrid from '@lucide/svelte/icons/layout-grid';
   import Lightbulb from '@lucide/svelte/icons/lightbulb';
@@ -25,7 +21,7 @@
   import Zap from '@lucide/svelte/icons/zap';
   import TaskAvatar from './TaskAvatar.svelte';
   import QuadrantArt from './QuadrantArt.svelte';
-  import { statuses, localDate, type Status, type Task, type Project } from './model.js';
+  import { statuses, offsetDate, type Status, type Task, type Project } from './model.js';
 
   type TaskChange = Partial<Pick<Task, 'status' | 'priority' | 'urgent' | 'statusBeforeCompletion' | 'dueDate' | 'dueTime' | 'subtasks'>>;
   const views = [
@@ -39,12 +35,12 @@
     { id: 'urgent', title: '③ 授权做', label: '不重要 · 紧急', detail: '考虑委派，减少亲自处理', icon: Users, priority: '普通', urgent: true },
   ] as const;
 
-  let { tasks, projects, update, createTask, toolbar, searchResults, initialView }: {
-    tasks: Task[]; projects: Project[];
+  let { tasks, projects, today, update, createTask, toolbar, searchResults, initialView }: {
+    tasks: Task[]; projects: Project[]; today: string;
     initialView: 'status' | 'matrix';
     update: (id: string, change: TaskChange) => void;
-    createTask: (defaults: Pick<Task, 'priority' | 'urgent'>, trigger: HTMLButtonElement) => void;
-    toolbar?: Snippet;
+    createTask: (defaults: Pick<Task, 'priority' | 'urgent'>, trigger: HTMLButtonElement, status?: '待办' | '进行中') => void;
+    toolbar?: Snippet<[boolean]>;
     searchResults?: Snippet;
   } = $props();
 
@@ -58,32 +54,17 @@
   let announcement = $state('');
 
   /* ── Status board (kanban) state ── */
-  const today = localDate();
-  const weekAgo = (() => { const d = new Date(); d.setDate(d.getDate() - 7); return localDate(d); })();
-  type ColumnDef = { id: string; label: string; icon: typeof Play; tone: string; filter: (t: Task) => boolean; addable: boolean };
-  const columns: ColumnDef[] = [
-    { id: 'todo', label: '待办', icon: Play, tone: 'var(--matrix-accent)', filter: t => t.status === '待办' && !(t.dueDate && t.dueDate < today), addable: true },
-    { id: 'doing', label: '进行中', icon: Hourglass, tone: 'var(--quadrant-urgent)', filter: t => (t.status === '进行中' || t.status === '待验收') && !(t.dueDate && t.dueDate < today), addable: true },
-    { id: 'done', label: '已完成', icon: CheckCircle2, tone: 'var(--dash-green)', filter: t => t.status === '已完成', addable: false },
-    { id: 'overdue', label: '已延期', icon: AlertCircle, tone: 'var(--danger, #c62828)', filter: t => t.status !== '已完成' && !!t.dueDate && t.dueDate < today, addable: true },
-  ];
+  const recentStart = $derived(offsetDate(today, -6));
+  const columns = [
+    { id: 'todo', label: '待办', icon: Play, tone: 'var(--matrix-accent)', filter: (t: Task) => t.status === '待办' && !(t.dueDate && t.dueDate < today), createStatus: '待办' },
+    { id: 'doing', label: '进行中', icon: Hourglass, tone: 'var(--quadrant-urgent)', filter: (t: Task) => (t.status === '进行中' || t.status === '待验收') && !(t.dueDate && t.dueDate < today), createStatus: '进行中' },
+    { id: 'done', label: '已完成', icon: CheckCircle2, tone: 'var(--dash-green)', filter: (t: Task) => t.status === '已完成', createStatus: null },
+    { id: 'overdue', label: '已延期', icon: AlertCircle, tone: 'var(--danger)', filter: (t: Task) => t.status !== '已完成' && !!t.dueDate && t.dueDate < today, createStatus: null },
+  ] as const;
   const columnTasks = $derived(columns.map(col => ({ ...col, items: tasks.filter(col.filter) })));
 
-  // Metric cards
-  const metrics = $derived(columnTasks.map(col => {
-    const count = col.items.length;
-    let delta = 0;
-    if (col.id === 'done') {
-      delta = tasks.filter(t => t.completedOn && t.completedOn > weekAgo && t.status === '已完成').length;
-    } else if (col.id === 'overdue') {
-      const prev = tasks.filter(t => t.status !== '已完成' && t.dueDate && t.dueDate < weekAgo).length;
-      delta = count - prev;
-    } else {
-      const prev = tasks.filter(t => t.createdOn && t.createdOn <= weekAgo && col.filter(t)).length;
-      delta = count - prev;
-    }
-    return { ...col, count, delta };
-  }));
+  const completedRecently = $derived(tasks.filter(t => t.status === '已完成' && t.completedOn && t.completedOn >= recentStart && t.completedOn <= today).length);
+  let expandedColumns = $state<Partial<Record<typeof columns[number]['id'], boolean>>>({});
 
   // Filters
   let filterStatus = $state('');
@@ -190,18 +171,6 @@
 
 <p class="sr-only" role="status">{announcement}</p>
 
-{#snippet item(task: Task)}
-  <li class="pw-task" id={'pw-item-' + task.id} tabindex="-1">
-    <span><strong>{task.title}</strong><small>{projects.find(project => project.id === task.project)?.name ?? '无关联项目'}{task.priority === '高' ? ' · 重要' : ''}{task.urgent ? ' · 紧急' : ''}</small></span>
-    <select aria-label={task.title + '的状态'} value={task.status} onchange={({ currentTarget }) => {
-      const status = currentTarget.value as Status;
-      void changeTask(currentTarget, task, { status, statusBeforeCompletion: undefined }, status);
-    }}>
-      {#each statuses as status (status)}<option value={status}>{status}</option>{/each}
-    </select>
-  </li>
-{/snippet}
-
   <div class="pw-board-panel">
   <div class="pw-board-toolbar">
   <div class="pw-board-tabs" role="tablist" aria-label="任务看板视图">
@@ -213,7 +182,7 @@
   </div>
     <a href="#tasks"><ClipboardCheck size={18} aria-hidden="true" />任务清单</a>
     <a href="#calendar"><CalendarDays size={18} aria-hidden="true" />日历视图</a>
-    <div class="pw-board-actions">{#if view !== 'status'}{@render toolbar?.()}{/if}</div>
+    <div class="pw-board-actions">{@render toolbar?.(view === 'matrix')}</div>
   </div>
   {#if searchResults}{@render searchResults()}{/if}
   <div role="tabpanel" id="pw-panel-status" aria-labelledby="pw-view-status" hidden={view !== 'status' || !!searchResults}>
@@ -232,16 +201,13 @@
           </div>
         </header>
         <div class="kb-metrics" aria-label="任务统计">
-          {#each metrics as m (m.id)}
+          {#each columnTasks as m (m.id)}
             <div class="kb-metric" style:--kb-tone={m.tone}>
               <span class="kb-metric-icon"><m.icon size={24} aria-hidden="true" /></span>
               <div class="kb-metric-body">
                 <span class="kb-metric-label">{m.label}</span>
-                <strong class="kb-metric-count">{m.count}</strong>
-                <span class="kb-metric-delta" class:positive={m.delta > 0} class:negative={m.delta < 0}>
-                  较上周{' '}
-                  {#if m.delta > 0}<ArrowUp size={13} aria-hidden="true" />{m.delta}{:else if m.delta < 0}<ArrowDown size={13} aria-hidden="true" />{Math.abs(m.delta)}{:else}持平{/if}
-                </span>
+                <strong class="kb-metric-count">{m.items.length}</strong>
+                {#if m.id === 'done'}<span class="kb-metric-note">近 7 天完成 {completedRecently} 项</span>{/if}
               </div>
             </div>
           {/each}
@@ -259,10 +225,11 @@
         </div>
         <div class="kb-columns">
           {#each filteredColumns as col (col.id)}
-            {@const preview = col.filtered.slice(0, col.id === 'done' ? 3 : previewLimit)}
-            <section class="kb-column" style:--kb-tone={col.tone}>
-              <header class="kb-column-head"><span class="kb-column-icon"><col.icon size={20} aria-hidden="true" /></span><h3>{col.label}</h3><span class="kb-column-count">{col.filtered.length}</span></header>
-              <ul class="kb-cards">
+            {@const limit = col.id === 'done' ? 3 : previewLimit}
+            {@const preview = expandedColumns[col.id] ? col.filtered : col.filtered.slice(0, limit)}
+            <section class="kb-column" style:--kb-tone={col.tone} aria-labelledby={'kb-title-' + col.id}>
+              <header class="kb-column-head"><span class="kb-column-icon"><col.icon size={20} aria-hidden="true" /></span><h3 id={'kb-title-' + col.id}>{col.label}</h3><span class="kb-column-count">{col.filtered.length}</span></header>
+              <ul class="kb-cards" id={'kb-cards-' + col.id}>
                 {#each preview as task (task.id)}
                   <li class="kb-card" id={'pw-item-' + task.id}>
                     {#if col.id === 'done'}<span class="kb-card-check"><CheckCircle2 size={18} aria-hidden="true" /></span>{/if}
@@ -274,8 +241,15 @@
                   </li>
                 {:else}<li class="kb-empty">暂无任务</li>{/each}
               </ul>
-              {#if col.id === 'done' && col.filtered.length > 3}<a href="#tasks" class="kb-view-all">查看全部 {col.filtered.length} 项 <ChevronRight size={14} aria-hidden="true" /></a>{/if}
-              {#if col.addable}<button type="button" class="kb-add" onclick={(e) => createTask({ priority: col.id === 'overdue' ? '高' : '普通', urgent: col.id === 'overdue' }, e.currentTarget as HTMLButtonElement)}><Plus size={14} aria-hidden="true" /> 添加任务</button>{/if}
+              {#if col.filtered.length > limit}
+                <button type="button" class="kb-view-all" aria-controls={'kb-cards-' + col.id} aria-expanded={!!expandedColumns[col.id]} onclick={() => expandedColumns[col.id] = !expandedColumns[col.id]}>
+                  {expandedColumns[col.id] ? '收起' : `查看全部 ${col.filtered.length} 项`} <ChevronRight size={14} aria-hidden="true" />
+                </button>
+              {/if}
+              {#if col.createStatus}
+                {@const status = col.createStatus}
+                <button type="button" class="kb-add" aria-label={'添加' + status + '任务'} onclick={({ currentTarget }) => createTask({ priority: '普通', urgent: false }, currentTarget, status)}><Plus size={14} aria-hidden="true" /> 添加任务</button>
+              {/if}
             </section>
           {/each}
         </div>

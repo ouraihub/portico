@@ -14,11 +14,22 @@
   let notifications = $state<WorkspaceNotifications>(untrack(() => ({ tasks: data.notifications?.tasks ?? true, messages: data.notifications?.messages ?? true, email: data.notifications?.email ?? false })));
   let startInCalendar = $state(untrack(() => data.startInCalendar ?? false));
   let saved = $state(false);
-
+  function valuesSnapshot(values: { name: string; compact: boolean; notifications: WorkspaceNotifications; startInCalendar: boolean }) {
+    return JSON.stringify(values);
+  }
+  const normalizedName = $derived(name.trim() || data.name);
+  const currentValues = $derived({ name: normalizedName, compact, notifications: { ...notifications }, startInCalendar });
+  let savedSnapshot = $state(valuesSnapshot(untrack(() => ({ name: data.name, compact: data.compact, notifications: { tasks: data.notifications?.tasks ?? true, messages: data.notifications?.messages ?? true, email: data.notifications?.email ?? false }, startInCalendar: data.startInCalendar ?? false }))));
+  const settingsState = $derived(valuesSnapshot(currentValues) === savedSnapshot ? (saved ? 'saved' : 'unchanged') : 'dirty');
   function persist() {
-    save({ name: name.trim() || data.name, compact, notifications: { ...notifications }, startInCalendar });
+    if (settingsState !== 'dirty') return;
+    const values = { ...currentValues, notifications: { ...currentValues.notifications } };
+    save(values);
+    name = values.name;
+    savedSnapshot = valuesSnapshot(values);
     saved = true;
   }
+
 </script>
 
 <div class="wp-settings">
@@ -47,5 +58,5 @@
     <header><h2 id="wp-about-title">关于工作台</h2><p>个人工作台 · 本地工作管理工具</p></header>
     <p>用于整理任务、项目、日程、资料与团队协作记录。工作数据保存在当前浏览器中，不会自动同步到其他设备或发送至服务器。</p>
   </section>
-  <footer class="wp-settings-footer"><span aria-live="polite">{saved ? '设置已保存' : '更改仅在保存后生效'}</span><button type="button" onclick={persist}>保存设置</button></footer>
+  <footer class="wp-settings-footer"><span aria-live="polite">{settingsState === 'saved' ? '设置已保存' : settingsState === 'dirty' ? '有未保存的更改' : '设置未更改'}</span><button type="button" disabled={settingsState !== 'dirty'} onclick={persist}>保存设置</button></footer>
 </div>

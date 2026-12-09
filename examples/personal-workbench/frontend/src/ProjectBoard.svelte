@@ -64,6 +64,7 @@
                 <progress max="100" value={progress.percent} aria-label={project.name + '完成度'}></progress>
                 <p>{project.detail || '暂无项目描述'}</p>
                 <footer><span>{progress.complete}/{progress.total} 项任务完成</span>{#if project.dueDate}<time datetime={project.dueDate}>{dateLabel(project.dueDate)}</time>{:else}<span>{dateLabel()}</span>{/if}</footer>
+                <a class="project-task-link" href={'#tasks?project=' + encodeURIComponent(project.id)} aria-label={'查看' + project.name + '的任务'}>查看任务</a>
               </article>
             {:else}<p class="project-empty">暂无项目</p>{/each}
           </div>
@@ -80,6 +81,7 @@
           <progress max="100" value={progress.percent} aria-label={project.name + '完成度'}></progress>
           <strong>{progress.percent}%</strong>
           {#if project.dueDate}<time datetime={project.dueDate}>{dateLabel(project.dueDate)}</time>{:else}<span class="project-no-date">{dateLabel()}</span>{/if}
+          <a class="project-task-link" href={'#tasks?project=' + encodeURIComponent(project.id)} aria-label={'查看' + project.name + '的任务'}>查看任务</a>
         </article>
       {:else}<p class="project-empty">暂无匹配项目</p>{/each}
     </div>

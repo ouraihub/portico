@@ -25,7 +25,7 @@
 
   const fileTabs = ['全部', '文档', '图片', '代码', '其他'] as const;
   const reviewTabs = ['全部', '进行中', '已完成'] as const;
-  const noteTabs = ['全部', '我创建', '团队共享'] as const;
+  const noteTabs = ['全部', '仅自己', '团队共享'] as const;
   let tab = $state<string>('全部');
   let page = $state(1);
   const pageSize = 6;
@@ -47,11 +47,15 @@
   $effect(() => {
     if (search !== undefined) page = 1;
   });
-  const reviewMetrics = $derived([
-    { label: '本月复盘', value: entries.filter(item => item.date?.slice(0, 7) === today.slice(0, 7)).length, tone: 'blue' },
-    { label: '已完成', value: entries.filter(item => item.completed).length, tone: 'green' },
-    { label: '进行中', value: entries.filter(item => !item.completed).length, tone: 'orange' },
-  ]);
+  const reviewMetrics = $derived.by(() => {
+    const month = today.slice(0, 7);
+    const inWindow = (item: Entry) => item.date?.slice(0, 7) === month;
+    return [
+      { label: '本月复盘', value: entries.filter(inWindow).length, tone: 'blue' },
+      { label: '已完成', value: entries.filter(item => inWindow(item) && item.completed).length, tone: 'green' },
+      { label: '进行中', value: entries.filter(item => inWindow(item) && !item.completed).length, tone: 'orange' },
+    ];
+  });
   const dateFormat = new Intl.DateTimeFormat('zh-CN', { month: 'short', day: 'numeric' });
   function dateLabel(value: string) { return value === today ? '今天' : dateFormat.format(new Date(`${value}T12:00`)); }
   function iconFor(item: Entry) {
@@ -88,7 +92,11 @@
       <article class="record-row" id={'pw-item-' + item.id} tabindex="-1">
         <span class="record-icon"><Icon size={21} aria-hidden="true" /></span>
         <div class="record-main"><h2>{item.title}</h2>{#if item.detail || (item.fileName && item.fileName !== item.title)}<p>{[item.detail, item.fileName !== item.title ? item.fileName : undefined].filter(Boolean).join(' · ')}</p>{/if}</div>
-        <div class="record-meta"><span>{kind === 'files' ? fileCategory(item) : kind === 'reviews' ? (item.completed ? '已完成' : '进行中') : (item.shared ? '团队共享' : '我创建')}</span>{#if item.date}<time datetime={item.date}>{dateLabel(item.date)}</time>{/if}</div>
+        <div class="record-meta">
+          <span>{kind === 'files' ? fileCategory(item) : kind === 'reviews' ? (item.completed ? '已完成' : '进行中') : (item.shared ? '团队共享' : '仅自己')}</span>
+          {#if kind === 'files' && !item.fileData?.startsWith('data:')}<span>无附件</span>{/if}
+          {#if item.date}<time datetime={item.date}>{dateLabel(item.date)}</time>{/if}
+        </div>
         <div class="record-actions">
           {#if kind === 'reviews'}<button type="button" aria-label={(item.completed ? '标记进行中 ' : '完成 ') + item.title} title={item.completed ? '标记进行中' : '标记已完成'} onclick={() => toggleReview(item)}>{#if item.completed}<Check size={17} aria-hidden="true" />{:else}<Circle size={17} aria-hidden="true" />{/if}</button>{/if}
           {#if kind === 'files' && item.fileData?.startsWith('data:')}<a href={item.fileData} download={item.fileName || item.title} aria-label={'下载 ' + item.title} title="下载"><Download size={17} aria-hidden="true" /></a>{/if}

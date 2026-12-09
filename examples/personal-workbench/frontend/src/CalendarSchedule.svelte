@@ -31,6 +31,12 @@
   let view = $state<typeof views[number]['id']>('month');
   let scope = $state<typeof scopes[number]['id']>('all');
   let selectedDate = $state(untrack(() => today));
+  let clock = $state(new Date());
+  $effect(() => {
+    const timer = setInterval(() => clock = new Date(), 30000);
+    return () => clearInterval(timer);
+  });
+
   const cursor = $derived(dateFor(selectedDate));
 
   function dateFor(value: string) { return new Date(`${value}T12:00:00`); }
@@ -44,11 +50,12 @@
   function tone(item: Appointment) { return item.scope ?? 'mine'; }
   function scopeLabel(item: Appointment) { return scopes.find(option => option.id === tone(item))?.label ?? '我的日程'; }
   function status(item: Appointment) {
-    const now = new Date().toTimeString().slice(0, 5);
+    const now = clock.toTimeString().slice(0, 5);
     if (item.date > today || (item.date === today && item.time > now)) return '待开始';
     if (item.date === today && item.endTime && item.endTime > now) return '进行中';
     return '已结束';
   }
+
   function select(date: string) { selectedDate = date; }
   function shift(amount: number) {
     if (view !== 'month') {
@@ -86,7 +93,22 @@
   const weekDays = $derived(periodDays(weekStart(selectedDate), 7));
   const period = $derived(calendar && view === 'month' ? monthLabel.format(cursor) : dayLabel.format(dateFor(selectedDate)));
   const selectedAppointments = $derived(dayAppointments(selectedDate));
-  const timelineAppointments = $derived([...visible].sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`)));
+  const timelineGroups = $derived.by(() => {
+    const todayItems = visible.filter(item => item.date === today);
+    const todaySorted = [...todayItems].sort((a, b) => {
+      const aUpcoming = status(a) !== '已结束';
+      const bUpcoming = status(b) !== '已结束';
+      if (aUpcoming !== bUpcoming) return aUpcoming ? -1 : 1;
+      return aUpcoming ? a.time.localeCompare(b.time) : b.time.localeCompare(a.time);
+    });
+    const upcoming = [...visible].filter(item => item.date > today).sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`));
+    const ended = [...visible].filter(item => item.date < today).sort((a, b) => `${b.date}${b.time}`.localeCompare(`${a.date}${a.time}`));
+    return [
+      { label: '今天', items: todaySorted },
+      { label: '即将开始', items: upcoming },
+      { label: '已结束', items: ended },
+    ].filter(group => group.items.length);
+  });
 </script>
 
 <section class="cs-panel" aria-label={calendar ? '日历' : '日程安排'}>
@@ -114,7 +136,7 @@
         <div class="cs-grid">
           {#each monthDays as cell (cell.date)}
             {@const events = dayAppointments(cell.date)}
-            <button type="button" aria-label={`${cell.date}，${events.length} 项日程`} aria-pressed={selectedDate === cell.date} class:adjacent={!cell.current} class:selected={selectedDate === cell.date} class:current={today === cell.date} class="cs-cell" onclick={() => select(cell.date)}>
+            <button type="button" aria-label={`${dayLabel.format(dateFor(cell.date))}，${events.length} 项日程`} aria-pressed={selectedDate === cell.date} class:adjacent={!cell.current} class:selected={selectedDate === cell.date} class:current={today === cell.date} class="cs-cell" onclick={() => select(cell.date)}>
               <span class="cs-day-number">{cell.day}</span>
               <span class="cs-cell-events">
                 {#each events as item (item.id)}<span class="cs-event-chip" data-tone={tone(item)} title={item.title}>{item.time} {item.title}</span>{/each}
@@ -127,7 +149,7 @@
       {@const days = view === 'week' ? weekDays : [selectedDate]}
       <div class="cs-range-grid" class:single={view === 'day'}>
         {#each days as date (date)}
-          <button type="button" class:selected={date === selectedDate} class:current={date === today} onclick={() => select(date)}>
+          <button type="button" aria-label={`${dayLabel.format(dateFor(date))}，${dayAppointments(date).length} 项日程`} aria-pressed={date === selectedDate} class:selected={date === selectedDate} class:current={date === today} onclick={() => select(date)}>
             <small>{weekdays[(dateFor(date).getDay() + 6) % 7]}</small><strong>{date.slice(8)}</strong>
             <span>{dayAppointments(date).length} 项</span>
           </button>
@@ -148,11 +170,20 @@
       <div class="cs-scope-tabs" role="group" aria-label="日程范围">
         {#each scopes as option (option.id)}<button type="button" aria-pressed={scope === option.id} onclick={() => scope = option.id}>{option.label}</button>{/each}
       </div>
-      <ul class="cs-timeline">
-        {#each timelineAppointments as item (item.id)}
-          <li id={'pw-item-' + item.id} tabindex="-1" data-tone={tone(item)}><time datetime={`${item.date}T${item.time}`}>{item.date === today ? '今天' : item.date}<br /><strong>{item.time}</strong>{#if item.endTime}<small>–{item.endTime}</small>{/if}</time><i aria-hidden="true"></i><div><strong>{item.title}</strong><span>{scopeLabel(item)}{#if item.location} · {item.location}{/if}</span></div><em>{status(item)}</em></li>
-        {:else}<li class="cs-empty">暂无匹配的日程</li>{/each}
-      </ul>
+      {#if timelineGroups.length}
+        <div class="cs-timeline-groups">
+          {#each timelineGroups as group, groupIndex (group.label)}
+            <section class="cs-timeline-group" aria-labelledby={'cs-group-' + groupIndex}>
+              <h3 id={'cs-group-' + groupIndex}>{group.label}</h3>
+              <ul class="cs-timeline">
+                {#each group.items as item (item.id)}
+                  <li id={'pw-item-' + item.id} tabindex="-1" data-tone={tone(item)}><time datetime={`${item.date}T${item.time}`}>{item.date === today ? '今天' : item.date}<br /><strong>{item.time}</strong>{#if item.endTime}<small>–{item.endTime}</small>{/if}</time><i aria-hidden="true"></i><div><strong>{item.title}</strong><span>{scopeLabel(item)}{#if item.location} · {item.location}{/if}</span></div><em>{status(item)}</em></li>
+                {/each}
+              </ul>
+            </section>
+          {/each}
+        </div>
+      {:else}<p class="cs-empty">暂无匹配的日程</p>{/if}
     </div>
   {/if}
 </section>

@@ -55,6 +55,8 @@
   --cs-cell-height: 6.75rem;
   --cs-cell-height-mobile: 4.8rem;
   --cs-time-col: 5.5rem;
+  --project-count-min-width: 1.75rem;
+  --cs-day-indicator-size: 1.75rem;
   --progress-track: var(--soft);
   --progress-fill: var(--primary);
   --quadrant-min-height: 9rem;

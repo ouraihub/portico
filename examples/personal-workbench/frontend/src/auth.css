@@ -41,6 +41,9 @@
   .auth-subtitle { color: var(--auth-muted); font-size: var(--text-label); margin-block-start: -1.15cqi; margin-block-end: 3.6cqi; }
   .auth-register .auth-subtitle { margin-block-end: var(--space-1); }
   .auth-error { color: var(--danger); padding: var(--space-2) var(--space-3); border-radius: var(--control-radius); background: color-mix(in srgb, var(--auth-paper), var(--danger) 8%); }
+  .auth-preview, .auth-feedback { padding: var(--space-2) var(--space-3); border-radius: var(--control-radius); font-size: var(--auth-text-compact); }
+  .auth-preview { color: var(--auth-muted); background: color-mix(in srgb, var(--auth-paper), var(--auth-action-start) 7%); }
+  .auth-feedback { color: var(--auth-action-start); background: color-mix(in srgb, var(--auth-paper), var(--auth-action-start) 10%); }
   .auth-field {
     display: flex;
     align-items: center;
@@ -61,6 +64,7 @@
   .auth-check input { flex: none; inline-size: var(--space-4); block-size: var(--space-4); accent-color: var(--auth-action-start); }
   .auth-terms, .auth-divider { font-size: var(--auth-text-compact); }
   .auth-link { color: var(--auth-action-start); font-weight: 650; white-space: nowrap; }
+  .auth-link { border: 0; background: transparent; padding: 0; cursor: pointer; }
   .auth-link:hover, .auth-link:focus-visible { text-decoration: underline; }
   .auth-submit {
     min-block-size: max(var(--auth-field-min), 6.6cqi);
@@ -88,12 +92,16 @@
   @media (max-width: 30rem) {
     .auth-layout { grid-template-columns: minmax(0, 1fr); aspect-ratio: auto; }
     .auth-brand { display: none; }
-    .auth-form-area, .auth-register .auth-form-area { padding: var(--space-8) var(--space-6); }
-    .auth-card { font-size: var(--text-small); }
+    .auth-form-area, .auth-register .auth-form-area { padding: var(--space-8) var(--space-4); }
+    .auth-card { font-size: var(--text-small); gap: var(--space-3); }
     .auth-card h2 { font-size: var(--text-heading); }
     .auth-field, .auth-submit, .auth-social-btn { min-block-size: var(--form-control-height); }
     .auth-field input { font-size: var(--text-body); }
     .auth-eye { inline-size: var(--form-control-height); }
     .auth-social-btn { min-inline-size: var(--form-control-height); }
+    .auth-divider span { text-align: center; }
+    .auth-options { align-items: flex-start; }
+    .auth-terms span { min-inline-size: 0; }
+    .auth-terms .auth-link { white-space: normal; }
   }
 }
