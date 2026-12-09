@@ -6,6 +6,7 @@
   import { readLegacyData } from './model.js';
   import { api, errorMessage, type Settings } from './api.js';
   import { t, type LocalizedMessage } from './locale.js';
+  import { showDesktopNotification } from './task-reminders.js';
 
   let { data, save, importWorkspace, desktopNotificationPermission, desktopNotifications, enableDesktopNotifications, setDesktopNotifications }: {
     data: WorkspaceData;
@@ -20,6 +21,7 @@
   let compact = $state(untrack(() => data.compact));
   let notifications = $state<WorkspaceNotifications>(untrack(() => ({ tasks: data.notifications?.tasks ?? true, messages: data.notifications?.messages ?? true, email: data.notifications?.email ?? false })));
   let requestingDesktop = $state(false);
+  let testNotificationFailed = $state(false);
   let startInCalendar = $state(untrack(() => data.startInCalendar ?? false));
   let saved = $state(false);
   let busy = $state(false);
@@ -47,6 +49,17 @@
       if (await enableDesktopNotifications() === 'granted') setDesktopNotifications(true);
     } catch (cause) { error = choose => errorMessage(cause, choose); }
     finally { requestingDesktop = false; }
+  }
+
+  function sendTestNotification() {
+    testNotificationFailed = false;
+    try {
+      const notice = showDesktopNotification($t('个人工作台 · 测试通知', 'Workbench · Test notification'), $t('这是一条测试通知，不会影响任务提醒。', 'This test notification does not affect task reminders.'), 'workbench-test');
+      notice.onerror = () => { testNotificationFailed = true; };
+    } catch (cause) {
+      if (!(cause instanceof TypeError || cause instanceof DOMException)) throw cause;
+      testNotificationFailed = true;
+    }
   }
 
   async function importLegacy() {
@@ -101,6 +114,16 @@
         <input type="checkbox" aria-label={$t('浏览器桌面通知', 'Browser desktop notifications')} checked={desktopNotifications} onchange={({ currentTarget }) => setDesktopNotifications(currentTarget.checked)} />
       {/if}
     </div>
+    {#if desktopNotificationPermission === 'granted'}
+      <div class="wp-setting-row">
+        <span>
+          <strong>{$t('测试桌面通知', 'Test desktop notification')}</strong>
+          <small>{$t('立即发送一条测试通知，不必等待任务到期。', 'Send a test notification now, without waiting for a task to be due.')}</small>
+          {#if testNotificationFailed}<small role="alert">{$t('发送失败，请检查浏览器和系统的通知设置。', 'Could not send a notification. Check your browser and system notification settings.')}</small>{/if}
+        </span>
+        <button type="button" class="wp-secondary-action" onclick={sendTestNotification}>{$t('发送测试通知', 'Send test notification')}</button>
+      </div>
+    {/if}
     <label class="wp-setting-row"><span><strong>{$t('团队消息', 'Team messages')}</strong><small>{$t('在团队协同的通知页显示讨论动态', 'Show discussions in Team activity')}</small></span><input type="checkbox" bind:checked={notifications.messages} /></label>
     <label class="wp-setting-row"><span><strong>{$t('邮件通知', 'Email notifications')}</strong><small>{$t('当前版本只保存偏好，不发送邮件', 'Preference only; email delivery is not available')}</small></span><input type="checkbox" bind:checked={notifications.email} /></label>
   </section>

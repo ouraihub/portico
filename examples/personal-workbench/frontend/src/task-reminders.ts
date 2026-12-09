@@ -19,6 +19,15 @@ export function reminderText(task: Task, now: number, choose: (zh: string, en: s
   return choose(`${task.dueTime}，还有 ${minutes} 分钟`, `${task.dueTime}, ${minutes} ${minutes === 1 ? 'minute' : 'minutes'} left`);
 }
 
+export function showDesktopNotification(title: string, body: string, tag: string) {
+  const notice = new Notification(title, { body, tag });
+  notice.onclick = () => {
+    notice.close();
+    window.focus();
+  };
+  return notice;
+}
+
 const encoder = new TextEncoder();
 function fold(line: string) {
   let bytes = 0;

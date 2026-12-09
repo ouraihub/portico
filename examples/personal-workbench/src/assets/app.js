@@ -2367,7 +2367,7 @@ function Va(e) {
 function Ha(e, t, n = !0) {
 	for (var r = e.pending.size > 0 ? Va(e) : void 0, i = 0; i < t.length; i++) {
 		var a = t[i];
-		r?.has(a) ? (a.f |= ne, jr(a, Dn()), a !== e.effect.last && (Qa(e, a.prev, a.next), Qa(e, e.effect.last, a), Qa(e, a, null))) : wr(t[i], n);
+		r?.has(a) ? (a.f |= ne, jr(a, Dn()), a !== e.effect.last && (Za(e, a.prev, a.next), Za(e, e.effect.last, a), Za(e, a, null))) : wr(t[i], n);
 	}
 }
 function Ua(e, t) {
@@ -2383,7 +2383,7 @@ function Ka() {
 	var t = bn();
 	return Wa.set(rt ?? Ga, t), t;
 }
-function qa(t, n, i, a, o, s = null) {
+function J(t, n, i, a, o, s = null) {
 	var c = t, l = /* @__PURE__ */ new Map();
 	if (n & 4) {
 		var u = t;
@@ -2399,7 +2399,7 @@ function qa(t, n, i, a, o, s = null) {
 			try {
 				v.pending.delete(e);
 				var t = H(f);
-				v.fallback = d, Ya(v, t, c, n, a), d !== null && (t.length === 0 ? d.f & 33554432 ? (d.f ^= ne, Za(d, null, c)) : kr(d) : Dr(d, () => {
+				v.fallback = d, Ja(v, t, c, n, a), d !== null && (t.length === 0 ? d.f & 33554432 ? (d.f ^= ne, Xa(d, null, c)) : kr(d) : Dr(d, () => {
 					d = null;
 				}));
 			} finally {}
@@ -2427,7 +2427,7 @@ function qa(t, n, i, a, o, s = null) {
 			for (var u = /* @__PURE__ */ new Set(), _ = _t, v = Tn(), y = 0; y < t; y += 1) {
 				N && Mn(ve) === 8 && Hn(ve) === "]" && (c = ve, r = !0, _e(!1));
 				var b = e[y], x = a(b, y), S = m ? null : l.get(x);
-				S ? (S.v && nn(S.v, b), S.i && nn(S.i, y), v && _.unskip_effect(S.e)) : (S = Xa(l, m ? c : Ka(), b, x, y, o, n, i), m || (S.e.f |= ne, v && _.unskip_new_effect(S.e)), l.set(x, S)), u.add(x);
+				S ? (S.v && nn(S.v, b), S.i && nn(S.i, y), v && _.unskip_effect(S.e)) : (S = Ya(l, m ? c : Ka(), b, x, y, o, n, i), m || (S.e.f |= ne, v && _.unskip_new_effect(S.e)), l.set(x, S)), u.add(x);
 			}
 			if (t === 0 && s && !d && (m ? d = br(() => s(c)) : (d = br(() => s(Ka())), d.f |= ne, v && _.unskip_new_effect(d))), v && d !== null && (t === 0 ? _.unskip_effect(d) : _.skip_effect(d)), t > u.size && Oe("", "", ""), N && t > 0 && ye(Se()), !m) {
 				if (p.set(_, u), v) {
@@ -2445,20 +2445,20 @@ function qa(t, n, i, a, o, s = null) {
 	};
 	m = !1, N && (c = ve);
 }
-function Ja(e) {
+function qa(e) {
 	for (; e !== null && !(e.f & 32);) e = e.next;
 	return e;
 }
-function Ya(e, t, n, i, a) {
-	var o = !!(i & 8), s = t.length, c = e.items, l = Ja(e.effect.first), u, d = null, f, p = [], m = [], h, g, _, v;
+function Ja(e, t, n, i, a) {
+	var o = !!(i & 8), s = t.length, c = e.items, l = qa(e.effect.first), u, d = null, f, p = [], m = [], h, g, _, v;
 	if (o) for (v = 0; v < s; v += 1) h = t[v], g = a(h, v), _ = c.get(g).e, _.f & 33554432 || (_.nodes?.a?.measure(), (f ??= /* @__PURE__ */ new Set()).add(_));
 	for (v = 0; v < s; v += 1) {
 		if (h = t[v], g = a(h, v), _ = c.get(g).e, e.outrogroups !== null) for (let t of e.outrogroups) t.pending.delete(_), t.done.delete(_);
 		if (_.f & 8192 && (kr(_), o && (_.nodes?.a?.unfix(), (f ??= /* @__PURE__ */ new Set()).delete(_))), _.f & 33554432) {
-			if (_.f ^= ne, _ === l) Za(_, null, n);
+			if (_.f ^= ne, _ === l) Xa(_, null, n);
 			else {
 				var y = d ? d.next : l;
-				_ === e.effect.last && (e.effect.last = _.prev), _.prev && (_.prev.next = _.next), _.next && (_.next.prev = _.prev), Qa(e, d, _), Qa(e, _, y), Za(_, y, n), d = _, p = [], m = [], l = Ja(d.next);
+				_ === e.effect.last && (e.effect.last = _.prev), _.prev && (_.prev.next = _.next), _.next && (_.next.prev = _.prev), Za(e, d, _), Za(e, _, y), Xa(_, y, n), d = _, p = [], m = [], l = qa(d.next);
 				continue;
 			}
 		}
@@ -2468,16 +2468,16 @@ function Ya(e, t, n, i, a) {
 					var b = m[0], x;
 					d = b.prev;
 					var S = p[0], C = p[p.length - 1];
-					for (x = 0; x < p.length; x += 1) Za(p[x], b, n);
+					for (x = 0; x < p.length; x += 1) Xa(p[x], b, n);
 					for (x = 0; x < m.length; x += 1) u.delete(m[x]);
-					Qa(e, S.prev, C.next), Qa(e, d, S), Qa(e, C, b), l = b, d = C, --v, p = [], m = [];
-				} else u.delete(_), Za(_, l, n), Qa(e, _.prev, _.next), Qa(e, _, d === null ? e.effect.first : d.next), Qa(e, d, _), d = _;
+					Za(e, S.prev, C.next), Za(e, d, S), Za(e, C, b), l = b, d = C, --v, p = [], m = [];
+				} else u.delete(_), Xa(_, l, n), Za(e, _.prev, _.next), Za(e, _, d === null ? e.effect.first : d.next), Za(e, d, _), d = _;
 				continue;
 			}
-			for (p = [], m = []; l !== null && l !== _;) (u ??= /* @__PURE__ */ new Set()).add(l), m.push(l), l = Ja(l.next);
+			for (p = [], m = []; l !== null && l !== _;) (u ??= /* @__PURE__ */ new Set()).add(l), m.push(l), l = qa(l.next);
 			if (l === null) continue;
 		}
-		_.f & 33554432 || p.push(_), d = _, l = Ja(_.next);
+		_.f & 33554432 || p.push(_), d = _, l = qa(_.next);
 	}
 	if (e.outrogroups !== null) {
 		for (let t of e.outrogroups) t.pending.size === 0 && (Ha(e, r(t.done)), e.outrogroups?.delete(t));
@@ -2486,7 +2486,7 @@ function Ya(e, t, n, i, a) {
 	if (l !== null || u !== void 0) {
 		var w = [];
 		if (u !== void 0) for (_ of u) _.f & 8192 || w.push(_);
-		for (; l !== null;) !(l.f & 8192) && l !== e.fallback && w.push(l), l = Ja(l.next);
+		for (; l !== null;) !(l.f & 8192) && l !== e.fallback && w.push(l), l = qa(l.next);
 		var T = w.length;
 		if (T > 0) {
 			var E = i & 4 && s === 0 ? n : null;
@@ -2505,7 +2505,7 @@ function Ya(e, t, n, i, a) {
 		if (f !== void 0) for (_ of f) _.nodes?.a?.apply();
 	});
 }
-function Xa(e, t, n, r, i, a, o, s) {
+function Ya(e, t, n, r, i, a, o, s) {
 	var c = o & 1 ? o & 16 ? Zt(n) : /* @__PURE__ */ Qt(n, !1, !1) : null, l = o & 2 ? Zt(i) : null;
 	return {
 		v: c,
@@ -2515,18 +2515,18 @@ function Xa(e, t, n, r, i, a, o, s) {
 		}))
 	};
 }
-function Za(e, t, n) {
+function Xa(e, t, n) {
 	if (e.nodes) for (var r = e.nodes.start, i = e.nodes.end, a = t && !(t.f & 33554432) ? t.nodes.start : n; r !== null;) {
 		var o = /* @__PURE__ */ Sn(r);
 		if (Ln(a, r), r === i) return;
 		r = o;
 	}
 }
-function Qa(e, t, n) {
+function Za(e, t, n) {
 	t === null ? e.effect.first = n : t.next = n, n === null ? e.effect.last = t : n.prev = t;
 }
 // node_modules/.pnpm/svelte@5.60.2/node_modules/svelte/src/internal/client/dom/blocks/snippet.js
-function $a(e, t, ...n) {
+function Qa(e, t, ...n) {
 	var r = new Oa(e);
 	vr(() => {
 		let e = t() ?? null;
@@ -2534,7 +2534,7 @@ function $a(e, t, ...n) {
 	}, E);
 }
 // node_modules/.pnpm/svelte@5.60.2/node_modules/svelte/src/internal/client/dom/blocks/svelte-component.js
-function eo(e, t, n) {
+function $a(e, t, n) {
 	var r;
 	N && (r = ve, be());
 	var i = new Oa(e);
@@ -2547,7 +2547,7 @@ function eo(e, t, n) {
 	}, E);
 }
 // node_modules/.pnpm/svelte@5.60.2/node_modules/svelte/src/internal/client/dom/blocks/svelte-element.js
-function to(e, t, n, r, i, a) {
+function eo(e, t, n, r, i, a) {
 	let o = N;
 	N && be();
 	var s = null;
@@ -2573,7 +2573,7 @@ function to(e, t, n, r, i, a) {
 	}, E), ur(() => {}), o && (_e(!0), ye(c));
 }
 // node_modules/.pnpm/svelte@5.60.2/node_modules/svelte/src/internal/client/dom/elements/attachments.js
-function no(e, t) {
+function to(e, t) {
 	var n = void 0, r;
 	yr(() => {
 		n !== (n = t()) && (r &&= (wr(r), null), n && (r = br(() => {
@@ -2582,7 +2582,7 @@ function no(e, t) {
 	});
 }
 // node_modules/.pnpm/svelte@5.60.2/node_modules/svelte/src/internal/client/dom/elements/class.js
-function ro(e, t, n, r, i, a) {
+function no(e, t, n, r, i, a) {
 	var o = e[ce];
 	if (N || o !== n || o === void 0) {
 		var s = Fa(n, r, a);
@@ -2594,35 +2594,35 @@ function ro(e, t, n, r, i, a) {
 	return a;
 }
 // node_modules/.pnpm/svelte@5.60.2/node_modules/svelte/src/internal/client/dom/elements/style.js
-function io(e, t = {}, n, r) {
+function ro(e, t = {}, n, r) {
 	for (var i in n) {
 		var a = n[i];
 		t[i] !== a && (n[i] == null ? tr(e, i) : er(e, i, a, r));
 	}
 }
-function ao(e, t, n, r) {
+function io(e, t, n, r) {
 	var i = e[le];
 	if (N || i !== t) {
 		var a = Ra(t, r);
 		N && a === qn(e, "style") || (a == null ? Jn(e, "style") : nr(e, a)), e[le] = t;
-	} else r && (Array.isArray(r) ? (io(e, n?.[0], r[0]), io(e, n?.[1], r[1], "important")) : io(e, n, r));
+	} else r && (Array.isArray(r) ? (ro(e, n?.[0], r[0]), ro(e, n?.[1], r[1], "important")) : ro(e, n, r));
 	return r;
 }
 // node_modules/.pnpm/svelte@5.60.2/node_modules/svelte/src/internal/client/dom/elements/bindings/select.js
-function oo(e, t) {
+function ao(e, t) {
 	t ? Yn(e, "selected") || kn(e, "selected", "") : Jn(e, "selected");
 }
-function so(e, t) {
+function oo(e, t) {
 	var n = !("__defaultValue" in e);
-	(n || e.__defaultValue !== t) && (e.__defaultValue = t, co(e, !n || "__value" in e));
+	(n || e.__defaultValue !== t) && (e.__defaultValue = t, so(e, !n || "__value" in e));
 }
-function co(t, n) {
+function so(t, n) {
 	var r = t.__defaultValue, i = t.multiple, a = i ? r ?? [] : null;
 	if (!i || e(a)) {
 		var o = t.selectedIndex, s = n && i ? new Set(t.selectedOptions) : null;
 		for (var c of t.options) {
-			var l = po(c);
-			oo(c, i ? a.includes(l) : fn(l, r));
+			var l = fo(c);
+			ao(c, i ? a.includes(l) : fn(l, r));
 		}
 		if (n) {
 			if (s !== null) for (c of t.options) {
@@ -2633,22 +2633,22 @@ function co(t, n) {
 		}
 	}
 }
-function lo(t, n, r = !1) {
+function co(t, n, r = !1) {
 	if (t.multiple) {
 		if (n == null) return;
 		if (!e(n)) return he();
-		for (var i of t.options) i.selected = n.includes(po(i));
+		for (var i of t.options) i.selected = n.includes(fo(i));
 	} else {
-		for (i of t.options) if (fn(po(i), n)) {
+		for (i of t.options) if (fn(fo(i), n)) {
 			i.selected = !0;
 			return;
 		}
 		r && n === void 0 || (t.selectedIndex = -1);
 	}
 }
-function uo(e) {
+function lo(e) {
 	var t = new MutationObserver((t) => {
-		t.every(mo) || ("__defaultValue" in e && co(e, !1), "__value" in e && lo(e, e.__value));
+		t.every(po) || ("__defaultValue" in e && so(e, !1), "__value" in e && co(e, e.__value));
 	});
 	t.observe(e, {
 		childList: !0,
@@ -2659,31 +2659,31 @@ function uo(e) {
 		t.disconnect();
 	});
 }
-function fo(e, t, n = t) {
+function uo(e, t, n = t) {
 	var r = /* @__PURE__ */ new WeakSet(), i = !0;
 	Rr(e, "change", (t) => {
 		var i = t ? "[selected]" : ":checked", a;
-		if (e.multiple) a = [].map.call(e.querySelectorAll(i), po);
+		if (e.multiple) a = [].map.call(e.querySelectorAll(i), fo);
 		else {
 			var o = e.querySelector(i) ?? e.querySelector("option:not([disabled])");
-			a = o && po(o);
+			a = o && fo(o);
 		}
 		n(a), e.__value = a, _t !== null && r.add(_t);
 	}), gr(() => {
 		var a = t();
 		if (!(e === document.activeElement && r.has(Tt))) {
-			if (lo(e, a, i), i && a === void 0) {
+			if (co(e, a, i), i && a === void 0) {
 				var o = e.querySelector(":checked");
-				o !== null && (a = po(o), n(a));
+				o !== null && (a = fo(o), n(a));
 			}
 			e.__value = a, i = !1;
 		}
 	});
 }
-function po(e) {
+function fo(e) {
 	return "__value" in e ? e.__value : e.value;
 }
-function mo(e) {
+function po(e) {
 	if (e.target.closest("selectedcontent") !== null) return !0;
 	if (e.type === "childList") {
 		var t = [...e.addedNodes, ...e.removedNodes];
@@ -2692,58 +2692,58 @@ function mo(e) {
 	return !1;
 }
 // node_modules/.pnpm/svelte@5.60.2/node_modules/svelte/src/internal/client/dom/elements/attributes.js
-var ho = Symbol("class"), go = Symbol("style"), _o = Symbol("is custom element"), vo = Symbol("is html"), yo = j ? "link" : "LINK", bo = j ? "input" : "INPUT", xo = j ? "option" : "OPTION", So = j ? "select" : "SELECT";
-function Co(e) {
+var mo = Symbol("class"), ho = Symbol("style"), go = Symbol("is custom element"), _o = Symbol("is html"), vo = j ? "link" : "LINK", yo = j ? "input" : "INPUT", bo = j ? "option" : "OPTION", xo = j ? "select" : "SELECT";
+function So(e) {
 	if (N) {
 		var t = !1, n = () => {
 			if (!t) {
 				if (t = !0, Yn(e, "value")) {
 					var n = e.value;
-					J(e, "value", null), e.value = n;
+					Y(e, "value", null), e.value = n;
 				}
 				if (Yn(e, "checked")) {
 					var r = e.checked;
-					J(e, "checked", null), e.checked = r;
+					Y(e, "checked", null), e.checked = r;
 				}
 			}
 		};
 		e[A] = n, Ue(n), Ir();
 	}
 }
-function wo(e, t) {
-	var n = Oo(e);
+function Co(e, t) {
+	var n = Do(e);
 	n.value === (n.value = t ?? void 0) || rt == null && typeof t == "string" && e.value === t || Un(e, t);
 }
-function To(e, t) {
-	var n = Oo(e);
+function wo(e, t) {
+	var n = Do(e);
 	n.checked !== (n.checked = t ?? void 0) && Wn(e, t);
 }
-function J(e, t, n, r) {
-	var i = Oo(e);
-	if (!(N && (i[t] = qn(e, t), t === "src" || t === "srcset" || t === "href" && Nn(e) === yo))) {
+function Y(e, t, n, r) {
+	var i = Do(e);
+	if (!(N && (i[t] = qn(e, t), t === "src" || t === "srcset" || t === "href" && Nn(e) === vo))) {
 		var a = i[t];
-		a !== (i[t] = n) && (n == null ? Jn(e, t) : typeof n != "string" && Ao(e).has(t) ? e[t] = n : (!N || typeof n != "number" && typeof n != "boolean" || a !== String(n)) && kn(e, t, n));
+		a !== (i[t] = n) && (n == null ? Jn(e, t) : typeof n != "string" && ko(e).has(t) ? e[t] = n : (!N || typeof n != "number" && typeof n != "boolean" || a !== String(n)) && kn(e, t, n));
 	}
 }
-function Eo(e, t, n, r, i = !1, a = !1) {
-	N && i && Nn(e) === bo && ("defaultValue" in n || "defaultChecked" in n || Co(e));
-	var o = Oo(e), s = o[_o], c = !o[vo];
+function To(e, t, n, r, i = !1, a = !1) {
+	N && i && Nn(e) === yo && ("defaultValue" in n || "defaultChecked" in n || So(e));
+	var o = Do(e), s = o[go], c = !o[_o];
 	let l = N && s;
 	l && _e(!1);
-	var u = t || {}, d = Nn(e) === xo, f = Nn(e) === So;
+	var u = t || {}, d = Nn(e) === bo, f = Nn(e) === xo;
 	try {
 		for (var p in t) !(p in n) && p[0] + p[1] !== "$$" && (n[p] = null);
-		n.class ? n.class = Na(n.class) : (r || n[ho]) && (n.class = null), n[go] && (n.style ??= null);
-		var m = Ao(e);
-		if (rt == null && Nn(e) === bo && "type" in n && ("value" in n || "__value" in n)) {
+		n.class ? n.class = Na(n.class) : (r || n[mo]) && (n.class = null), n[ho] && (n.style ??= null);
+		var m = ko(e);
+		if (rt == null && Nn(e) === yo && "type" in n && ("value" in n || "__value" in n)) {
 			var h = n.type;
-			(h !== u.type || h === void 0 && e.hasAttribute("type")) && (u.type = h, J(e, "type", h, a));
+			(h !== u.type || h === void 0 && e.hasAttribute("type")) && (u.type = h, Y(e, "type", h, a));
 		}
 		for (let i in n) {
 			let l = n[i];
 			if (d && i === "value" && l == null) e.value = e.__value = "", u[i] = l;
-			else if (i === "class") ro(e, rt == null && e.namespaceURI === "http://www.w3.org/1999/xhtml", l, r, t?.[ho], n[ho]), u[i] = l, u[ho] = n[ho];
-			else if (i === "style") ao(e, l, t?.[go], n[go]), u[i] = l, u[go] = n[go];
+			else if (i === "class") no(e, rt == null && e.namespaceURI === "http://www.w3.org/1999/xhtml", l, r, t?.[mo], n[mo]), u[i] = l, u[mo] = n[mo];
+			else if (i === "style") io(e, l, t?.[ho], n[ho]), u[i] = l, u[ho] = n[ho];
 			else {
 				var g = u[i];
 				if (l !== g || l === void 0 && Yn(e, i)) {
@@ -2764,10 +2764,10 @@ function Eo(e, t, n, r, i = !1, a = !1) {
 								}
 								u[n] = aa(r, e, a, t);
 							}
-						} else if (i === "style") J(e, i, l);
+						} else if (i === "style") Y(e, i, l);
 						else if (i === "autofocus") rt == null ? Nr(e, !!l) : l ? kn(e, i, l) : Jn(e, i);
 						else if (!s && (i === "__value" || i === "value" && l != null)) e.__value = l, (g == null || rt != null || typeof l != "string" || e.value !== l) && Un(e, l);
-						else if (i === "selected" && d) oo(e, l);
+						else if (i === "selected" && d) ao(e, l);
 						else {
 							var y = i;
 							c || (y = Xi(y));
@@ -2784,7 +2784,7 @@ function Eo(e, t, n, r, i = !1, a = !1) {
 										Jn(n, y), Kn(n, e), Wn(n, r ? e : !1);
 									}
 								} else Jn(e, i), y === "value" && (e.__value = null);
-							} else b && rt != null ? (y === "defaultValue" ? Gn(e, l) : Kn(e, l), y in o && (o[y] = fe)) : b || (s || typeof l != "string") && m.has(y) ? (e[y] = l, y in o && (o[y] = fe)) : (rt != null || typeof l != "function") && J(e, y, l, a);
+							} else b && rt != null ? (y === "defaultValue" ? Gn(e, l) : Kn(e, l), y in o && (o[y] = fe)) : b || (s || typeof l != "string") && m.has(y) ? (e[y] = l, y in o && (o[y] = fe)) : (rt != null || typeof l != "function") && Y(e, y, l, a);
 						}
 					}
 				}
@@ -2795,42 +2795,42 @@ function Eo(e, t, n, r, i = !1, a = !1) {
 	}
 	return u;
 }
-function Do(e, t, n = [], r = [], i = [], a, o = !1, s = !1) {
+function Eo(e, t, n = [], r = [], i = [], a, o = !1, s = !1) {
 	it(i, n, r, (n) => {
-		var r = void 0, i = {}, c = Nn(e) === So, l = !1;
+		var r = void 0, i = {}, c = Nn(e) === xo, l = !1;
 		if (yr(() => {
-			var u = t(...n.map(H)), d = Eo(e, r, u, a, o, s);
+			var u = t(...n.map(H)), d = To(e, r, u, a, o, s);
 			if (l && c) {
 				var f = e;
-				"defaultValue" in u && so(f, u.defaultValue), "value" in u && lo(f, u.value);
+				"defaultValue" in u && oo(f, u.defaultValue), "value" in u && co(f, u.value);
 			}
 			for (let e of Object.getOwnPropertySymbols(i)) u[e] || wr(i[e]);
 			for (let t of Object.getOwnPropertySymbols(u)) {
 				var p = u[t];
-				t.description !== "@attach" || r && p === r[t] || (i[t] && wr(i[t]), i[t] = br(() => no(e, () => p))), d[t] = p;
+				t.description !== "@attach" || r && p === r[t] || (i[t] && wr(i[t]), i[t] = br(() => to(e, () => p))), d[t] = p;
 			}
 			r = d;
 		}), c) {
 			var u = e;
 			gr(() => {
 				var e = r;
-				"defaultValue" in e && so(u, e.defaultValue), lo(u, e.value, !0), uo(u);
+				"defaultValue" in e && oo(u, e.defaultValue), co(u, e.value, !0), lo(u);
 			});
 		}
 		l = !0;
 	});
 }
-function Oo(e) {
+function Do(e) {
 	return e[se] ??= {
-		[_o]: Nn(e).includes("-"),
-		[vo]: rt == null && e.namespaceURI === "http://www.w3.org/1999/xhtml"
+		[go]: Nn(e).includes("-"),
+		[_o]: rt == null && e.namespaceURI === "http://www.w3.org/1999/xhtml"
 	};
 }
-var ko = /* @__PURE__ */ new Map();
-function Ao(e) {
-	var t = qn(e, "is"), n = t || Nn(e), r = ko.get(n);
+var Oo = /* @__PURE__ */ new Map();
+function ko(e) {
+	var t = qn(e, "is"), n = t || Nn(e), r = Oo.get(n);
 	if (r) return r;
-	r = /* @__PURE__ */ new Set(), customElements && (t || n.includes("-")) && !customElements.get(t || n.toLowerCase()) || ko.set(n, r);
+	r = /* @__PURE__ */ new Set(), customElements && (t || n.includes("-")) && !customElements.get(t || n.toLowerCase()) || Oo.set(n, r);
 	for (var i, a = e, s = Element.prototype; s !== a;) {
 		for (var c in i = o(a), i) i[c].set && c !== "innerHTML" && c !== "textContent" && c !== "innerText" && r.add(c);
 		a = l(a);
@@ -2838,53 +2838,53 @@ function Ao(e) {
 	return r;
 }
 // node_modules/.pnpm/svelte@5.60.2/node_modules/svelte/src/internal/client/dom/elements/bindings/input.js
-function jo(e, t, n = t) {
+function Ao(e, t, n = t) {
 	var r = /* @__PURE__ */ new WeakSet();
 	Rr(e, "input", async (i) => {
 		var a = i ? e.defaultValue : e.value;
-		if (a = No(e) ? Po(a) : a, n(a), _t !== null && r.add(_t), await Li(), a !== (a = t())) {
+		if (a = Mo(e) ? No(a) : a, n(a), _t !== null && r.add(_t), await Li(), a !== (a = t())) {
 			var o = e.selectionStart, s = e.selectionEnd, c = e.value.length;
 			if (e.value = a ?? "", s !== null) {
 				var l = e.value.length;
 				o === s && s === c && l > c ? (e.selectionStart = l, e.selectionEnd = l) : (e.selectionStart = o, e.selectionEnd = Math.min(s, l));
 			}
 		}
-	}), (N && e.defaultValue !== e.value || Hi(t) == null && e.value) && (n(No(e) ? Po(e.value) : e.value), _t !== null && r.add(_t)), _r(() => {
+	}), (N && e.defaultValue !== e.value || Hi(t) == null && e.value) && (n(Mo(e) ? No(e.value) : e.value), _t !== null && r.add(_t)), _r(() => {
 		var n = t();
-		e === document.activeElement && r.has(Tt) || No(e) && n === Po(e.value) || (e.type !== "date" || n || e.value) && n !== e.value && (e.value = n ?? "");
+		e === document.activeElement && r.has(Tt) || Mo(e) && n === No(e.value) || (e.type !== "date" || n || e.value) && n !== e.value && (e.value = n ?? "");
 	});
 }
-function Mo(e, t, n = t) {
+function jo(e, t, n = t) {
 	Rr(e, "change", (t) => {
 		n(t ? e.defaultChecked : e.checked);
 	}), (N && e.defaultChecked !== e.checked || Hi(t) == null) && n(e.checked), _r(() => {
 		e.checked = !!t();
 	});
 }
-function No(e) {
+function Mo(e) {
 	var t = e.type;
 	return t === "number" || t === "range";
 }
-function Po(e) {
+function No(e) {
 	return e === "" ? null : +e;
 }
 // node_modules/.pnpm/svelte@5.60.2/node_modules/svelte/src/internal/client/dom/elements/bindings/this.js
-function Fo(e, t) {
+function Po(e, t) {
 	return e === t || e?.[ae] === t;
 }
-function Io(e = tt(), t, n, r) {
+function Fo(e = tt(), t, n, r) {
 	var i = Xe.r, a = Kr;
 	return gr(() => {
 		var o, s;
 		return _r(() => {
 			o = s, s = r?.() || [], Hi(() => {
-				Fo(n(...s), e) || (t(e, ...s), o && Fo(n(...o), e) && t(null, ...o));
+				Po(n(...s), e) || (t(e, ...s), o && Po(n(...o), e) && t(null, ...o));
 			});
 		}), () => {
 			let r = a;
 			for (; r !== i && r.parent !== null && r.parent.f & 33554432;) r = r.parent;
 			let o = () => {
-				s && Fo(n(...s), e) && t(null, ...s);
+				s && Po(n(...s), e) && t(null, ...s);
 			}, c = r.teardown;
 			r.teardown = () => {
 				o(), c?.();
@@ -2893,7 +2893,7 @@ function Io(e = tt(), t, n, r) {
 	}), e;
 }
 // node_modules/.pnpm/svelte@5.60.2/node_modules/svelte/src/internal/client/dom/legacy/lifecycle.js
-function Lo(e = !1) {
+function Io(e = !1) {
 	let t = Xe, n = t.l.u;
 	if (!n) return;
 	let r = () => Ui(t.s);
@@ -2906,40 +2906,40 @@ function Lo(e = !1) {
 		r = () => H(i);
 	}
 	n.b.length && pr(() => {
-		Ro(t, r), m(n.b);
+		Lo(t, r), m(n.b);
 	}), dr(() => {
 		let e = Hi(() => n.m.map(p));
 		return () => {
 			for (let t of e) typeof t == "function" && t();
 		};
 	}), n.a.length && dr(() => {
-		Ro(t, r), m(n.a);
+		Lo(t, r), m(n.a);
 	});
 }
-function Ro(e, t) {
+function Lo(e, t) {
 	if (e.l.s) for (let t of e.l.s) H(t);
 	t();
 }
 // node_modules/.pnpm/svelte@5.60.2/node_modules/svelte/src/store/utils.js
-function zo(e, t, n) {
+function Ro(e, t, n) {
 	if (e == null) return t(void 0), n && n(void 0), f;
 	let r = Hi(() => e.subscribe(t, n));
 	return r.unsubscribe ? () => r.unsubscribe() : r;
 }
 // node_modules/.pnpm/svelte@5.60.2/node_modules/svelte/src/store/shared/index.js
-var Bo = [];
-function Vo(e, t) {
-	return { subscribe: Ho(e, t).subscribe };
+var zo = [];
+function Bo(e, t) {
+	return { subscribe: Vo(e, t).subscribe };
 }
-function Ho(e, t = f) {
+function Vo(e, t = f) {
 	let n = null, r = /* @__PURE__ */ new Set();
 	function i(t) {
 		if (Te(e, t) && (e = t, n)) {
-			let t = !Bo.length;
-			for (let t of r) t[1](), Bo.push(t, e);
+			let t = !zo.length;
+			for (let t of r) t[1](), zo.push(t, e);
 			if (t) {
-				for (let e = 0; e < Bo.length; e += 2) Bo[e][0](Bo[e + 1]);
-				Bo.length = 0;
+				for (let e = 0; e < zo.length; e += 2) zo[e][0](zo[e + 1]);
+				zo.length = 0;
 			}
 		}
 	}
@@ -2958,17 +2958,17 @@ function Ho(e, t = f) {
 		subscribe: o
 	};
 }
-function Uo(e, t, n) {
+function Ho(e, t, n) {
 	let r = !Array.isArray(e), i = r ? [e] : e;
 	if (!i.every(Boolean)) throw Error("derived() expects stores as input, got a falsy value");
 	let a = t.length < 2;
-	return Vo(n, (e, n) => {
+	return Bo(n, (e, n) => {
 		let o = !1, s = [], c = 0, l = f, u = () => {
 			if (c) return;
 			l();
 			let i = t(r ? s[0] : s, e, n);
 			a ? e(i) : l = typeof i == "function" ? i : f;
-		}, d = i.map((e, t) => zo(e, (e) => {
+		}, d = i.map((e, t) => Ro(e, (e) => {
 			s[t] = e, c &= ~(1 << t), o && u();
 		}, () => {
 			c |= 1 << t;
@@ -2978,35 +2978,35 @@ function Uo(e, t, n) {
 		};
 	});
 }
-function Wo(e) {
+function Uo(e) {
 	let t;
-	return zo(e, (e) => t = e)(), t;
+	return Ro(e, (e) => t = e)(), t;
 }
 // node_modules/.pnpm/svelte@5.60.2/node_modules/svelte/src/internal/client/reactivity/store.js
-var Go = !1, Ko = Symbol("unmounted");
-function qo(e, t, n) {
+var Wo = !1, Go = Symbol("unmounted");
+function Ko(e, t, n) {
 	let r = n[t] ??= {
 		store: null,
 		source: /* @__PURE__ */ Qt(void 0),
 		unsubscribe: f
 	};
-	if (r.store !== e && !(Ko in n)) {
+	if (r.store !== e && !(Go in n)) {
 		if (r.unsubscribe(), r.store = e ?? null, e == null) r.source.v = void 0, r.unsubscribe = f;
 		else {
 			var i = !0;
-			r.unsubscribe = zo(e, (e) => {
+			r.unsubscribe = Ro(e, (e) => {
 				i ? r.source.v = e : L(r.source, e);
 			}), i = !1;
 		}
 	}
-	return e && Ko in n ? Wo(e) : H(r.source);
+	return e && Go in n ? Uo(e) : H(r.source);
 }
-function Jo() {
+function qo() {
 	let e = {};
 	function t() {
 		ur(() => {
 			for (var t in e) e[t].unsubscribe();
-			i(e, Ko, {
+			i(e, Go, {
 				enumerable: !1,
 				value: !0
 			});
@@ -3014,16 +3014,16 @@ function Jo() {
 	}
 	return [e, t];
 }
-function Yo(e) {
-	var t = Go;
+function Jo(e) {
+	var t = Wo;
 	try {
-		return Go = !1, [e(), Go];
+		return Wo = !1, [e(), Wo];
 	} finally {
-		Go = t;
+		Wo = t;
 	}
 }
 // node_modules/.pnpm/svelte@5.60.2/node_modules/svelte/src/internal/client/reactivity/props.js
-var Xo = {
+var Yo = {
 	get(e, t) {
 		if (!e.exclude.has(t)) return e.props[t];
 	},
@@ -3045,11 +3045,11 @@ var Xo = {
 	}
 };
 /*#__NO_SIDE_EFFECTS__*/
-function Y(e, t, n) {
+function Xo(e, t, n) {
 	return new Proxy({
 		props: e,
 		exclude: t
-	}, Xo);
+	}, Yo);
 }
 var Zo = {
 	get(e, t) {
@@ -3104,7 +3104,7 @@ function $o(e, t, n, r) {
 		f = a(e, t)?.set ?? (p && t in e ? (n) => e[t] = n : void 0);
 	}
 	var m, h = !1;
-	o ? [m, h] = Yo(() => e[t]) : m = e[t], m === void 0 && r !== void 0 && (m = d(), f && (i && Pe(t), f(m)));
+	o ? [m, h] = Jo(() => e[t]) : m = e[t], m === void 0 && r !== void 0 && (m = d(), f && (i && Pe(t), f(m)));
 	var g = i ? () => {
 		var n = e[t];
 		return n === void 0 ? d() : (l = !0, n);
@@ -3215,7 +3215,7 @@ function ls(e, t) {
 		node: u(),
 		aliases: [],
 		size: 24
-	})), p = /* @__PURE__ */ Y(t, ss), m = /* @__PURE__ */ F(() => !!t.children || is(p)), h = /* @__PURE__ */ F(() => rs(d(), {
+	})), p = /* @__PURE__ */ Xo(t, ss), m = /* @__PURE__ */ F(() => !!t.children || is(p)), h = /* @__PURE__ */ F(() => rs(d(), {
 		color: r(),
 		width: a(),
 		height: o(),
@@ -3230,16 +3230,16 @@ function ls(e, t) {
 		class: [...H(y).class.split(" "), t.class]
 	}));
 	var S = cs();
-	Do(S, () => ({ ...H(x) }));
+	Eo(S, () => ({ ...H(x) }));
 	var C = R(S);
-	qa(C, 17, () => H(b), za, (e, t) => {
+	J(C, 17, () => H(b), za, (e, t) => {
 		var n = /* @__PURE__ */ F(() => _(H(t), 2));
 		let r = () => H(n)[0], i = () => H(n)[1];
 		var a = ba();
-		to(Cn(a), r, !0, (e, t) => {
-			Do(e, () => ({ ...i() }));
+		eo(Cn(a), r, !0, (e, t) => {
+			Eo(e, () => ({ ...i() }));
 		}), G(e, a);
-	}), $a(B(C), () => t.children ?? f), P(S), G(e, S), et();
+	}), Qa(B(C), () => t.children ?? f), P(S), G(e, S), et();
 }
 // node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/eye.svelte
 var us = {
@@ -3258,7 +3258,7 @@ var ds = /* @__PURE__ */ new Set([
 	"$$legacy"
 ]);
 function fs(e, t) {
-	let n = /* @__PURE__ */ Y(t, ds);
+	let n = /* @__PURE__ */ Xo(t, ds);
 	ls(e, Qo(() => n, { get icon() {
 		return us;
 	} }));
@@ -3281,7 +3281,7 @@ var ms = /* @__PURE__ */ new Set([
 	"$$legacy"
 ]);
 function hs(e, t) {
-	let n = /* @__PURE__ */ Y(t, ms);
+	let n = /* @__PURE__ */ Xo(t, ms);
 	ls(e, Qo(() => n, { get icon() {
 		return ps;
 	} }));
@@ -3306,7 +3306,7 @@ var _s = /* @__PURE__ */ new Set([
 	"$$legacy"
 ]);
 function vs(e, t) {
-	let n = /* @__PURE__ */ Y(t, _s);
+	let n = /* @__PURE__ */ Xo(t, _s);
 	ls(e, Qo(() => n, { get icon() {
 		return gs;
 	} }));
@@ -3329,7 +3329,7 @@ var bs = /* @__PURE__ */ new Set([
 	"$$legacy"
 ]);
 function xs(e, t) {
-	let n = /* @__PURE__ */ Y(t, bs);
+	let n = /* @__PURE__ */ Xo(t, bs);
 	ls(e, Qo(() => n, { get icon() {
 		return ys;
 	} }));
@@ -3343,7 +3343,7 @@ function Cs() {
 		return "zh-CN";
 	}
 }
-var ws = Ho(Cs()), Ts = { subscribe: ws.subscribe }, Es = Uo(Ts, (e) => (t, n) => e === "en" ? n : t);
+var ws = Vo(Cs()), Ts = { subscribe: ws.subscribe }, Es = Ho(Ts, (e) => (t, n) => e === "en" ? n : t);
 function Ds(e) {
 	ws.set(e);
 	try {
@@ -3375,11 +3375,11 @@ function Ms(e, t) {
 // src/AuthBrand.svelte
 var Ns = (e, t = f, n = f, r = f) => {
 	var i = Ps();
-	V(() => J(i, "transform", `translate(${t() ?? ""} ${n() ?? ""}) scale(${r() ?? ""})`)), G(e, i);
+	V(() => Y(i, "transform", `translate(${t() ?? ""} ${n() ?? ""}) scale(${r() ?? ""})`)), G(e, i);
 }, Ps = /* @__PURE__ */ va("<g><ellipse cy=\"4\" rx=\"15\" ry=\"4\" fill=\"var(--auth-art-shadow)\" opacity=\".35\"></ellipse><path d=\"M-2 4v-22h4V4z\" fill=\"var(--auth-art-mid)\"></path><path d=\"M-18-10c0-5 7-11 9-17s4-19 9-19c5 0 7 13 9 19s9 12 9 17c0 11-36 11-36 0Z\" fill=\"url(#auth-tree)\"></path></g>"), Fs = /* @__PURE__ */ va("<path d=\"M29 307 109 281 184 310 105 347Z\" fill=\"var(--auth-art-shadow)\" opacity=\".27\"></path><path d=\"m25 307 86-32 74 27-79 38Z\" fill=\"url(#auth-plinth)\"></path><path d=\"m25 307 81 33v11l-81-32Z\" fill=\"var(--auth-art-highlight)\"></path><path d=\"m106 340 79-38v12l-79 37Z\" fill=\"var(--auth-art-floor)\"></path><path d=\"m40 293 69-27 64 23-68 32Z\" fill=\"url(#auth-plinth)\"></path><path d=\"m40 293 65 28v11l-65-27Z\" fill=\"var(--auth-art-highlight)\"></path><path d=\"m105 321 68-32v12l-68 31Z\" fill=\"var(--auth-art-floor)\"></path><ellipse cx=\"105\" cy=\"298\" rx=\"35\" ry=\"7\" fill=\"var(--auth-art-shadow)\" opacity=\".34\"></ellipse><path d=\"M133 248q14-13 21-19 12-10 7 7l-5 7q13-9 8 0l-9 9q12-6 6 2-11 13-26 13Z\" fill=\"url(#auth-body)\"></path><path d=\"M79 248c10-12 47-16 57 1 10 17-1 42-16 46-27 8-48-6-48-25 0-8 3-17 7-22Z\" fill=\"url(#auth-body)\"></path><path d=\"M87 280c1-12 11-24 23-26 17-3 28 7 25 21-3 13-11 20-27 20-11 0-22-4-21-15Z\" fill=\"url(#auth-belly)\"></path><path d=\"M63 234q-2-13 3-25l-3-8q-1-4 5-2l13 4q12-6 24-6l8-7q4-5 6 2l4 10q14 8 16 22c4 18-12 35-33 38-20 3-40-6-43-28Z\" fill=\"url(#auth-body)\"></path><path d=\"M65 248c4-3 14 1 21 12 7 12 0 23-9 20-11-4-17-22-12-32Z\" fill=\"url(#auth-body)\"></path><ellipse cx=\"92\" cy=\"234\" rx=\"17\" ry=\"18\" fill=\"var(--auth-art-white)\" transform=\"rotate(-13 92 234)\"></ellipse><ellipse cx=\"117\" cy=\"225\" rx=\"15\" ry=\"17\" fill=\"var(--auth-art-white)\" transform=\"rotate(-13 117 225)\"></ellipse><circle cx=\"96\" cy=\"235\" r=\"8\" fill=\"var(--auth-ink)\"></circle><circle cx=\"120\" cy=\"226\" r=\"7\" fill=\"var(--auth-ink)\"></circle><circle cx=\"98\" cy=\"232\" r=\"2.5\" fill=\"var(--auth-art-white)\"></circle><circle cx=\"122\" cy=\"224\" r=\"2.4\" fill=\"var(--auth-art-white)\"></circle><path d=\"M104 239q4-7 8-2 3 5-2 10-6-1-6-8Z\" fill=\"var(--avatar-beak)\"></path><path d=\"M98 293q7-2 7 4t-9 1q-4-3 2-5Zm19-1q7-1 7 3t-8 2q-4-3 1-5Z\" fill=\"var(--avatar-beak)\"></path><path d=\"m42 172 3 7 7 3-7 3-3 7-3-7-7-3 7-3Zm-3 42 2 6 5 2-5 2-2 6-2-6-5-2 5-2Zm-15 13 2 4 3 1-3 2-2 4-1-4-4-2 4-1Z\" fill=\"var(--auth-art-mid)\" opacity=\".57\"></path>", 1), Is = /* @__PURE__ */ va("<path d=\"m15 294 91-31 86 27-89 42Z\" fill=\"url(#auth-plinth)\"></path><path d=\"m15 294 88 38v9l-88-37Z\" fill=\"var(--auth-art-floor)\"></path><path d=\"m103 332 89-42v9l-89 42Z\" fill=\"var(--auth-art-highlight)\"></path><path d=\"m86 288 24-10 24 9-23 11Z\" fill=\"var(--auth-art-mid)\"></path><path d=\"m86 288 25 10v9l-25-9Zm25 10 23-11v9l-23 11Z\" fill=\"var(--auth-art-highlight)\"></path><path d=\"m104 273 9-4v20l-9 4Z\" fill=\"var(--auth-art-mid)\"></path><g transform=\"matrix(1 -.34 0 1 49 203)\"><rect x=\"-9\" y=\"4\" width=\"106\" height=\"85\" rx=\"8\" fill=\"var(--auth-art-mid)\"></rect><rect width=\"106\" height=\"85\" rx=\"8\" fill=\"url(#auth-plinth)\"></rect><path d=\"M7 17h93v59a4 4 0 0 1-4 4H11a4 4 0 0 1-4-4Z\" fill=\"var(--auth-art-white)\"></path><path d=\"M29 25h42m-42 17h31m-31 17h27m-27-29h26m-26 17h22m-22 17h17\" stroke=\"var(--auth-art-highlight)\" stroke-width=\"2.4\" stroke-linecap=\"round\"></path><g fill=\"var(--auth-art-highlight)\"><circle cx=\"21\" cy=\"28\" r=\"4\"></circle><circle cx=\"21\" cy=\"45\" r=\"4\"></circle><circle cx=\"21\" cy=\"62\" r=\"4\"></circle><circle cx=\"91\" cy=\"8\" r=\"2\"></circle><circle cx=\"97\" cy=\"8\" r=\"2\"></circle></g><path d=\"M72 57h7v15h-7Zm11-12h7v27h-7Zm11-10h7v37h-7Z\" fill=\"var(--auth-art-mid)\"></path></g><ellipse cx=\"65\" cy=\"196\" rx=\"12\" ry=\"13\" fill=\"url(#auth-body)\" transform=\"rotate(20 65 196)\"></ellipse><path d=\"m60 196 4 4 6-8\" stroke=\"var(--auth-art-white)\" fill=\"none\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path>", 1), Ls = /* @__PURE__ */ W("<div class=\"auth-brand\"><div class=\"auth-brand-top\"><svg class=\"auth-owl-logo\" viewBox=\"0 0 40 38\" aria-hidden=\"true\"><path d=\"m6 4 8 4a23 23 0 0 1 12 0l8-4-1 9c8 11 2 23-13 23S-1 24 7 13Z\" fill=\"var(--auth-logo-fill)\"></path><path d=\"M5 24a9 9 0 0 1 15-7 9 9 0 1 1 0 13 9 9 0 0 1-15-6Z\" fill=\"var(--auth-art-white)\"></path><circle cx=\"13\" cy=\"23\" r=\"4\" fill=\"var(--auth-ink)\"></circle><circle cx=\"27\" cy=\"23\" r=\"4\" fill=\"var(--auth-ink)\"></circle><path d=\"m16 25 4-3 4 3-4 6Z\" fill=\"var(--avatar-beak)\"></path></svg> <p class=\"auth-wordmark\">AutoOwl</p> <p> </p></div> <svg class=\"auth-scene\" viewBox=\"0 0 196 458\" preserveAspectRatio=\"xMidYMax meet\" aria-hidden=\"true\"><defs><linearGradient id=\"auth-tree\" x2=\".9\" y2=\"1\" gradientUnits=\"objectBoundingBox\"><stop stop-color=\"var(--auth-art-highlight)\"></stop><stop offset=\"1\" stop-color=\"var(--auth-art-mid)\"></stop></linearGradient><linearGradient id=\"auth-plinth\" x2=\"1\" y2=\"1\" gradientUnits=\"objectBoundingBox\"><stop stop-color=\"var(--auth-art-white)\"></stop><stop offset=\"1\" stop-color=\"var(--auth-art-highlight)\"></stop></linearGradient><linearGradient id=\"auth-body\" x2=\".8\" y2=\"1\" gradientUnits=\"objectBoundingBox\"><stop stop-color=\"var(--auth-art-highlight)\"></stop><stop offset=\"1\" stop-color=\"var(--auth-art-deep)\"></stop></linearGradient><linearGradient id=\"auth-belly\" x2=\".8\" y2=\"1\" gradientUnits=\"objectBoundingBox\"><stop stop-color=\"var(--auth-art-white)\"></stop><stop offset=\"1\" stop-color=\"var(--auth-art-highlight)\"></stop></linearGradient></defs><path d=\"M0 250q59-14 100 5t96-19v222H0Z\" fill=\"var(--auth-art-highlight)\" opacity=\".23\"></path><path d=\"M0 344q47 4 104 25t92 16v73H0Z\" fill=\"var(--auth-art-highlight)\" opacity=\".43\"></path><path d=\"M0 417q37-8 88-28t108-14v83H0Z\" fill=\"var(--auth-art-white)\" opacity=\".55\"></path><path d=\"M55 458q54-51 141-63v63Z\" fill=\"var(--auth-art-highlight)\" opacity=\".28\"></path><!><!><!><!><!><path d=\"m157 343 8-4 8 3-8 5Z\" fill=\"var(--auth-art-highlight)\"></path><path d=\"m157 343 8 4v8l-8-4Zm8 4 8-5v9l-8 4Z\" fill=\"var(--auth-art-mid)\" opacity=\".65\"></path></svg></div>");
 function Rs(e, t) {
 	$e(t, !0);
-	let n = () => qo(Es, "$t", r), [r, i] = Jo(), a = $o(t, "register", 3, !1);
+	let n = () => Ko(Es, "$t", r), [r, i] = qo(), a = $o(t, "register", 3, !1);
 	var o = Ls(), s = R(o), c = z(B(R(s), 4), !0);
 	P(s);
 	var l = B(s, 2), u = B(R(l), 5), d = (e) => {
@@ -3405,15 +3405,15 @@ Be();
 var zs = /* @__PURE__ */ W("<select class=\"pw-language\"><option lang=\"zh-CN\">简体中文</option><option lang=\"en\">English</option></select>");
 function Bs(e, t) {
 	$e(t, !1);
-	let n = () => qo(Es, "$t", i), r = () => qo(Ts, "$language", i), [i, a] = Jo();
-	Lo();
+	let n = () => Ko(Es, "$t", i), r = () => Ko(Ts, "$language", i), [i, a] = qo();
+	Io();
 	var o = zs(), s = R(o);
 	s.value = s.__value = "zh-CN";
 	var c = B(s);
 	c.value = c.__value = "en", P(o);
 	var l;
-	uo(o), V((e) => {
-		J(o, "aria-label", e), l !== (l = r()) && (o.value = (o.__value = l) ?? "", lo(o, l));
+	lo(o), V((e) => {
+		Y(o, "aria-label", e), l !== (l = r()) && (o.value = (o.__value = l) ?? "", co(o, l));
 	}, [() => n()("界面语言", "Interface language")]), U("change", o, ({ currentTarget: e }) => Ds(e.value === "en" ? "en" : "zh-CN")), G(e, o), et(), a();
 }
 sa(["change"]);
@@ -3497,7 +3497,7 @@ function qs(e, t) {
 var Js = /* @__PURE__ */ W("<p class=\"auth-error\" role=\"alert\"> </p>"), Ys = /* @__PURE__ */ W("<p class=\"auth-feedback\" role=\"status\"> </p>"), Xs = /* @__PURE__ */ W("<div class=\"auth-page\"><div class=\"auth-layout\"><!> <div class=\"auth-form-area\"><div class=\"auth-language\"><!></div> <form class=\"auth-card\"><h2> </h2> <p class=\"auth-subtitle\"> </p> <!> <!> <label class=\"auth-field\"><span class=\"auth-field-icon\"><!></span><input type=\"text\" name=\"identifier\" autocomplete=\"username\" autocapitalize=\"none\" required=\"\"/></label> <label class=\"auth-field\"><span class=\"auth-field-icon\"><!></span> <input name=\"password\" autocomplete=\"current-password\" required=\"\"/> <button type=\"button\" class=\"auth-eye\"><!></button></label> <div class=\"auth-options\"><label class=\"auth-check\"><input type=\"checkbox\" name=\"remember\"/> </label> <button type=\"button\" class=\"auth-link\"> </button></div> <button type=\"submit\" class=\"auth-submit\"> </button> <div class=\"auth-divider\"><span> </span></div> <div class=\"auth-social\"><button type=\"button\" class=\"auth-social-btn\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"currentColor\"><path d=\"M17.05 20.28c-.98.95-2.05.88-3.08.4-1.09-.5-2.08-.48-3.24 0-1.44.62-2.2.44-3.06-.4C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09ZM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25Z\"></path></svg></button> <button type=\"button\" class=\"auth-social-btn\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\"><path d=\"M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1Z\" fill=\"#4285F4\"></path><path d=\"M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23Z\" fill=\"#34A853\"></path><path d=\"M5.84 14.09A6.68 6.68 0 0 1 5.5 12c0-.72.12-1.42.35-2.09V7.07H2.18A11.96 11.96 0 0 0 1 12c0 1.94.46 3.77 1.18 5.07l3.66-2.98Z\" fill=\"#FBBC05\"></path><path d=\"M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53Z\" fill=\"#EA4335\"></path></svg></button> <button type=\"button\" class=\"auth-social-btn\"><svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M18.178 8c5.096 0 5.096 8 0 8-5.095 0-7.133-8-12.739-8-4.585 0-4.585 8 0 8 5.606 0 7.644-8 12.739-8Z\"></path></svg></button></div> <p class=\"auth-switch\"> <button type=\"button\" class=\"auth-link\"> </button></p></form></div></div></div>");
 function Zs(e, t) {
 	$e(t, !0);
-	let n = () => qo(Es, "$t", r), [r, i] = Jo(), a = /* @__PURE__ */ I(!1), o = /* @__PURE__ */ I(void 0), s = /* @__PURE__ */ I(!1), c = /* @__PURE__ */ I(void 0);
+	let n = () => Ko(Es, "$t", r), [r, i] = qo(), a = /* @__PURE__ */ I(!1), o = /* @__PURE__ */ I(void 0), s = /* @__PURE__ */ I(!1), c = /* @__PURE__ */ I(void 0);
 	async function l(e) {
 		if (e.preventDefault(), H(s)) return;
 		let n = new FormData(e.currentTarget), r = String(n.get("identifier") ?? "").trim(), i = String(n.get("password") ?? ""), a = n.has("remember");
@@ -3538,7 +3538,7 @@ function Zs(e, t) {
 		"aria-hidden": "true"
 	}), P(T);
 	var E = B(T);
-	J(E, "spellcheck", !1), P(w);
+	Y(E, "spellcheck", !1), P(w);
 	var ee = B(w, 2), te = R(ee);
 	vs(R(te), {
 		size: 18,
@@ -3568,7 +3568,7 @@ function Zs(e, t) {
 	P(de);
 	var me = B(de, 2), he = R(me), ge = B(he), N = z(ge, !0);
 	P(me), P(h), P(p), P(d), P(u), V((e, t, n, r, i, o, c, l, u, d, f, p, m, h, g, v) => {
-		K(_, e), K(y, t), J(E, "aria-label", n), J(E, "placeholder", r), J(ne, "type", H(a) ? "text" : "password"), J(ne, "aria-label", i), J(ne, "placeholder", o), J(re, "aria-label", c), K(k, ` ${l ?? ""}`), K(ce, u), le.disabled = H(s), K(ue, d), K(j, f), J(fe, "aria-label", p), J(M, "aria-label", m), J(pe, "aria-label", h), K(he, `${g ?? ""} `), K(N, v);
+		K(_, e), K(y, t), Y(E, "aria-label", n), Y(E, "placeholder", r), Y(ne, "type", H(a) ? "text" : "password"), Y(ne, "aria-label", i), Y(ne, "placeholder", o), Y(re, "aria-label", c), K(k, ` ${l ?? ""}`), K(ce, u), le.disabled = H(s), K(ue, d), K(j, f), Y(fe, "aria-label", p), Y(M, "aria-label", m), Y(pe, "aria-label", h), K(he, `${g ?? ""} `), K(N, v);
 	}, [
 		() => n()("欢迎回来", "Welcome back"),
 		() => n()("登录您的 AutoOwl 账号", "Sign in to your AutoOwl account"),
@@ -3608,7 +3608,7 @@ var $s = /* @__PURE__ */ new Set([
 	"$$legacy"
 ]);
 function ec(e, t) {
-	let n = /* @__PURE__ */ Y(t, $s);
+	let n = /* @__PURE__ */ Xo(t, $s);
 	ls(e, Qo(() => n, { get icon() {
 		return Qs;
 	} }));
@@ -3617,7 +3617,7 @@ function ec(e, t) {
 var tc = /* @__PURE__ */ W("<p class=\"auth-error\" role=\"alert\"> </p>"), nc = /* @__PURE__ */ W("<p class=\"auth-feedback\" role=\"status\"> </p>"), rc = /* @__PURE__ */ W("<div class=\"auth-page auth-register\"><div class=\"auth-layout\"><!> <div class=\"auth-form-area\"><div class=\"auth-language\"><!></div> <form class=\"auth-card\"><h2> </h2> <p class=\"auth-subtitle\"> </p> <!> <!> <label class=\"auth-field\"><span class=\"auth-field-icon\"><!></span><input type=\"text\" name=\"name\" autocomplete=\"nickname\" required=\"\"/></label> <label class=\"auth-field\"><span class=\"auth-field-icon\"><!></span><input type=\"email\" name=\"email\" autocomplete=\"username\" required=\"\"/></label> <label class=\"auth-field\"><span class=\"auth-field-icon\"><!></span> <input name=\"password\" autocomplete=\"new-password\" required=\"\" minlength=\"8\"/> <button type=\"button\" class=\"auth-eye\"><!></button></label> <label class=\"auth-field\"><span class=\"auth-field-icon\"><!></span> <input name=\"confirm\" autocomplete=\"new-password\" required=\"\" minlength=\"8\"/> <button type=\"button\" class=\"auth-eye\"><!></button></label> <label class=\"auth-check auth-terms\"><input type=\"checkbox\" name=\"agreed\"/><span> <button type=\"button\" class=\"auth-link\"> </button> <button type=\"button\" class=\"auth-link\"> </button></span></label> <button type=\"submit\" class=\"auth-submit\"> </button> <div class=\"auth-divider\"><span> </span></div> <div class=\"auth-social\"><button type=\"button\" class=\"auth-social-btn\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"currentColor\"><path d=\"M17.05 20.28c-.98.95-2.05.88-3.08.4-1.09-.5-2.08-.48-3.24 0-1.44.62-2.2.44-3.06-.4C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09ZM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25Z\"></path></svg></button> <button type=\"button\" class=\"auth-social-btn\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\"><path d=\"M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.76h3.56c2.08-1.92 3.28-4.74 3.28-8.09Z\" fill=\"#4285F4\"></path><path d=\"M12 23c2.97 0 5.46-.98 7.28-2.66l-3.56-2.76c-.98.66-2.23 1.06-3.72 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23Z\" fill=\"#34A853\"></path><path d=\"M5.84 14.11a6.8 6.8 0 0 1 0-4.22V7.05H2.18a11 11 0 0 0 0 9.9l3.66-2.84Z\" fill=\"#FBBC05\"></path><path d=\"M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.05l3.66 2.84c.87-2.6 3.3-4.51 6.16-4.51Z\" fill=\"#EA4335\"></path></svg></button> <button type=\"button\" class=\"auth-social-btn\"><svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M18.178 8c5.096 0 5.096 8 0 8-5.095 0-7.133-8-12.739-8-4.585 0-4.585 8 0 8 5.606 0 7.644-8 12.739-8Z\"></path></svg></button></div> <p class=\"auth-switch\"> <button type=\"button\" class=\"auth-link\"> </button></p></form></div></div></div>");
 function ic(e, t) {
 	$e(t, !0);
-	let n = () => qo(Es, "$t", r), [r, i] = Jo(), a = /* @__PURE__ */ I(!1), o = /* @__PURE__ */ I(!1), s = /* @__PURE__ */ I(void 0), c = /* @__PURE__ */ I(!1), l = /* @__PURE__ */ I(void 0);
+	let n = () => Ko(Es, "$t", r), [r, i] = qo(), a = /* @__PURE__ */ I(!1), o = /* @__PURE__ */ I(!1), s = /* @__PURE__ */ I(void 0), c = /* @__PURE__ */ I(!1), l = /* @__PURE__ */ I(void 0);
 	async function u(e) {
 		if (e.preventDefault(), H(c)) return;
 		let n = new FormData(e.currentTarget), r = String(n.get("name") ?? "").trim(), i = String(n.get("email") ?? "").trim(), a = String(n.get("password") ?? ""), o = String(n.get("confirm") ?? "");
@@ -3719,7 +3719,7 @@ function ic(e, t) {
 	P(Ce);
 	var De = B(Ce, 2), Oe = R(De), ke = B(Oe), Ae = z(ke, !0);
 	P(De), P(g), P(m), P(f), P(d), V((e, t, n, r, i, s, l, u, d, f, p, m, h, g, _, y, x, S, C, w, T, E, te) => {
-		K(v, e), K(b, t), J(ee, "aria-label", n), J(ee, "placeholder", r), J(re, "aria-label", i), J(re, "placeholder", s), J(O, "type", H(a) ? "text" : "password"), J(O, "aria-label", l), J(O, "placeholder", u), J(ae, "aria-label", d), J(ue, "type", H(o) ? "text" : "password"), J(ue, "aria-label", f), J(ue, "placeholder", p), J(A, "aria-label", m), K(me, `${h ?? ""} `), K(ge, g), K(N, ` ${_ ?? ""} `), K(ve, y), ye.disabled = H(c), K(be, x), K(Se, S), J(we, "aria-label", C), J(Te, "aria-label", w), J(Ee, "aria-label", T), K(Oe, `${E ?? ""} `), K(Ae, te);
+		K(v, e), K(b, t), Y(ee, "aria-label", n), Y(ee, "placeholder", r), Y(re, "aria-label", i), Y(re, "placeholder", s), Y(O, "type", H(a) ? "text" : "password"), Y(O, "aria-label", l), Y(O, "placeholder", u), Y(ae, "aria-label", d), Y(ue, "type", H(o) ? "text" : "password"), Y(ue, "aria-label", f), Y(ue, "placeholder", p), Y(A, "aria-label", m), K(me, `${h ?? ""} `), K(ge, g), K(N, ` ${_ ?? ""} `), K(ve, y), ye.disabled = H(c), K(be, x), K(Se, S), Y(we, "aria-label", C), Y(Te, "aria-label", w), Y(Ee, "aria-label", T), K(Oe, `${E ?? ""} `), K(Ae, te);
 	}, [
 		() => n()("注册账号", "Create an account"),
 		() => n()("创建您的 AutoOwl 账号", "Create your AutoOwl account"),
@@ -3760,7 +3760,7 @@ var oc = /* @__PURE__ */ new Set([
 	"$$legacy"
 ]);
 function sc(e, t) {
-	let n = /* @__PURE__ */ Y(t, oc);
+	let n = /* @__PURE__ */ Xo(t, oc);
 	ls(e, Qo(() => n, { get icon() {
 		return ac;
 	} }));
@@ -3779,7 +3779,7 @@ var lc = /* @__PURE__ */ new Set([
 	"$$legacy"
 ]);
 function uc(e, t) {
-	let n = /* @__PURE__ */ Y(t, lc);
+	let n = /* @__PURE__ */ Xo(t, lc);
 	ls(e, Qo(() => n, { get icon() {
 		return cc;
 	} }));
@@ -3803,7 +3803,7 @@ var fc = /* @__PURE__ */ new Set([
 	"$$legacy"
 ]);
 function pc(e, t) {
-	let n = /* @__PURE__ */ Y(t, fc);
+	let n = /* @__PURE__ */ Xo(t, fc);
 	ls(e, Qo(() => n, { get icon() {
 		return dc;
 	} }));
@@ -3832,7 +3832,7 @@ var hc = /* @__PURE__ */ new Set([
 	"$$legacy"
 ]);
 function gc(e, t) {
-	let n = /* @__PURE__ */ Y(t, hc);
+	let n = /* @__PURE__ */ Xo(t, hc);
 	ls(e, Qo(() => n, { get icon() {
 		return mc;
 	} }));
@@ -3861,7 +3861,7 @@ var vc = /* @__PURE__ */ new Set([
 	"$$legacy"
 ]);
 function yc(e, t) {
-	let n = /* @__PURE__ */ Y(t, vc);
+	let n = /* @__PURE__ */ Xo(t, vc);
 	ls(e, Qo(() => n, { get icon() {
 		return _c;
 	} }));
@@ -3879,7 +3879,7 @@ var xc = /* @__PURE__ */ new Set([
 	"$$legacy"
 ]);
 function Sc(e, t) {
-	let n = /* @__PURE__ */ Y(t, xc);
+	let n = /* @__PURE__ */ Xo(t, xc);
 	ls(e, Qo(() => n, { get icon() {
 		return bc;
 	} }));
@@ -3914,7 +3914,7 @@ var wc = /* @__PURE__ */ new Set([
 	"$$legacy"
 ]);
 function Tc(e, t) {
-	let n = /* @__PURE__ */ Y(t, wc);
+	let n = /* @__PURE__ */ Xo(t, wc);
 	ls(e, Qo(() => n, { get icon() {
 		return Cc;
 	} }));
@@ -3932,7 +3932,7 @@ var Dc = /* @__PURE__ */ new Set([
 	"$$legacy"
 ]);
 function Oc(e, t) {
-	let n = /* @__PURE__ */ Y(t, Dc);
+	let n = /* @__PURE__ */ Xo(t, Dc);
 	ls(e, Qo(() => n, { get icon() {
 		return Ec;
 	} }));
@@ -3957,7 +3957,7 @@ var Ac = /* @__PURE__ */ new Set([
 	"$$legacy"
 ]);
 function jc(e, t) {
-	let n = /* @__PURE__ */ Y(t, Ac);
+	let n = /* @__PURE__ */ Xo(t, Ac);
 	ls(e, Qo(() => n, { get icon() {
 		return kc;
 	} }));
@@ -3984,7 +3984,7 @@ var Nc = /* @__PURE__ */ new Set([
 	"$$legacy"
 ]);
 function Pc(e, t) {
-	let n = /* @__PURE__ */ Y(t, Nc);
+	let n = /* @__PURE__ */ Xo(t, Nc);
 	ls(e, Qo(() => n, { get icon() {
 		return Mc;
 	} }));
@@ -4006,7 +4006,7 @@ var Ic = /* @__PURE__ */ new Set([
 	"$$legacy"
 ]);
 function Lc(e, t) {
-	let n = /* @__PURE__ */ Y(t, Ic);
+	let n = /* @__PURE__ */ Xo(t, Ic);
 	ls(e, Qo(() => n, { get icon() {
 		return Fc;
 	} }));
@@ -4028,7 +4028,7 @@ var zc = /* @__PURE__ */ new Set([
 	"$$legacy"
 ]);
 function Bc(e, t) {
-	let n = /* @__PURE__ */ Y(t, zc);
+	let n = /* @__PURE__ */ Xo(t, zc);
 	ls(e, Qo(() => n, { get icon() {
 		return Rc;
 	} }));
@@ -4050,7 +4050,7 @@ var Hc = /* @__PURE__ */ new Set([
 	"$$legacy"
 ]);
 function Uc(e, t) {
-	let n = /* @__PURE__ */ Y(t, Hc);
+	let n = /* @__PURE__ */ Xo(t, Hc);
 	ls(e, Qo(() => n, { get icon() {
 		return Vc;
 	} }));
@@ -4068,7 +4068,7 @@ var Gc = /* @__PURE__ */ new Set([
 	"$$legacy"
 ]);
 function Kc(e, t) {
-	let n = /* @__PURE__ */ Y(t, Gc);
+	let n = /* @__PURE__ */ Xo(t, Gc);
 	ls(e, Qo(() => n, { get icon() {
 		return Wc;
 	} }));
@@ -8151,10 +8151,10 @@ var Kd = (e, t) => {
 ]), Op = /* @__PURE__ */ W("<a><!></a>"), kp = /* @__PURE__ */ W("<button><!></button>");
 function Ap(e, t) {
 	$e(t, !0);
-	let n = $o(t, "variant", 3, "default"), r = $o(t, "size", 3, "default"), i = $o(t, "ref", 15, null), a = $o(t, "href", 3, void 0), o = $o(t, "type", 3, "button"), s = /* @__PURE__ */ Y(t, Dp);
+	let n = $o(t, "variant", 3, "default"), r = $o(t, "size", 3, "default"), i = $o(t, "ref", 15, null), a = $o(t, "href", 3, void 0), o = $o(t, "type", 3, "button"), s = /* @__PURE__ */ Xo(t, Dp);
 	var c = ba(), l = Cn(c), u = (e) => {
 		var o = Op();
-		Do(o, (e) => ({
+		Eo(o, (e) => ({
 			"data-slot": "button",
 			class: e,
 			href: t.disabled ? void 0 : a(),
@@ -8165,10 +8165,10 @@ function Ap(e, t) {
 		}), [() => Tp(Ep({
 			variant: n(),
 			size: r()
-		}), t.class)]), $a(R(o), () => t.children ?? f), P(o), Io(o, (e) => i(e), () => i()), G(e, o);
+		}), t.class)]), Qa(R(o), () => t.children ?? f), P(o), Fo(o, (e) => i(e), () => i()), G(e, o);
 	}, d = (e) => {
 		var a = kp();
-		Do(a, (e) => ({
+		Eo(a, (e) => ({
 			"data-slot": "button",
 			class: e,
 			type: o(),
@@ -8177,7 +8177,7 @@ function Ap(e, t) {
 		}), [() => Tp(Ep({
 			variant: n(),
 			size: r()
-		}), t.class)]), $a(R(a), () => t.children ?? f), P(a), Io(a, (e) => i(e), () => i()), G(e, a);
+		}), t.class)]), Qa(R(a), () => t.children ?? f), P(a), Fo(a, (e) => i(e), () => i()), G(e, a);
 	};
 	q(l, (e) => {
 		a() ? e(u) : e(d, -1);
@@ -8187,7 +8187,7 @@ function Ap(e, t) {
 var jp = /* @__PURE__ */ W("<span class=\"palette-swatch\" aria-hidden=\"true\"></span> ", 1), Mp = /* @__PURE__ */ W("<button type=\"button\"><span class=\"palette-swatch\" aria-hidden=\"true\"></span> <span> </span></button>"), Np = /* @__PURE__ */ W("<div class=\"page-appearance\" role=\"group\"><!> <div id=\"palette-picker\" popover=\"auto\" role=\"group\"><div class=\"palette-options\"></div></div> <!></div>");
 function Pp(e, t) {
 	$e(t, !0);
-	let n = () => qo(Es, "$t", r), [r, i] = Jo(), a = document.documentElement, o = "portico.ssr-svelte.appearance", s = [
+	let n = () => Ko(Es, "$t", r), [r, i] = qo(), a = document.documentElement, o = "portico.ssr-svelte.appearance", s = [
 		{
 			value: "forest",
 			zh: "森林绿",
@@ -8260,20 +8260,20 @@ function Pp(e, t) {
 		children: (e, t) => {
 			var r = jp(), i = Cn(r), a = B(i);
 			V((e, t) => {
-				J(i, "data-palette", H(c)), J(i, "data-theme", H(u)), K(a, ` ${e ?? ""} · ${t ?? ""}`);
+				Y(i, "data-palette", H(c)), Y(i, "data-theme", H(u)), K(a, ` ${e ?? ""} · ${t ?? ""}`);
 			}, [() => n()("配色", "Palette"), () => n()(H(d).zh, H(d).en)]), G(e, r);
 		},
 		$$slots: { default: !0 }
 	});
 	var y = B(v, 2), b = R(y);
-	qa(b, 21, () => s, (e) => e.value, (e, t) => {
+	J(b, 21, () => s, (e) => e.value, (e, t) => {
 		var r = Mp(), i = R(r), a = z(B(i, 2), !0);
 		P(r), V((e) => {
-			J(r, "aria-pressed", H(t).value === H(c)), J(i, "data-palette", H(t).value), J(i, "data-theme", H(u)), K(a, e);
+			Y(r, "aria-pressed", H(t).value === H(c)), Y(i, "data-palette", H(t).value), Y(i, "data-theme", H(u)), K(a, e);
 		}, [() => n()(H(t).zh, H(t).en)]), U("click", r, () => {
 			L(c, H(t).value, !0), g(), f.hidePopover(), H(p)?.focus();
 		}), G(e, r);
-	}), P(b), P(y), Io(y, (e) => f = e, () => f);
+	}), P(b), P(y), Fo(y, (e) => f = e, () => f);
 	var x = B(y, 2);
 	{
 		let e = /* @__PURE__ */ F(() => H(l) ? "default" : "outline");
@@ -8297,7 +8297,7 @@ function Pp(e, t) {
 		});
 	}
 	P(_), V((e, t) => {
-		J(_, "aria-label", e), J(y, "aria-label", t);
+		Y(_, "aria-label", e), Y(y, "aria-label", t);
 	}, [() => n()("外观设置", "Appearance"), () => n()("选择配色", "Choose palette")]), G(e, _), et(), i();
 }
 sa(["click"]);
@@ -8314,7 +8314,7 @@ var Ip = /* @__PURE__ */ new Set([
 	"$$legacy"
 ]);
 function Lp(e, t) {
-	let n = /* @__PURE__ */ Y(t, Ip);
+	let n = /* @__PURE__ */ Xo(t, Ip);
 	ls(e, Qo(() => n, { get icon() {
 		return Fp;
 	} }));
@@ -8337,7 +8337,7 @@ var zp = /* @__PURE__ */ new Set([
 	"$$legacy"
 ]);
 function Bp(e, t) {
-	let n = /* @__PURE__ */ Y(t, zp);
+	let n = /* @__PURE__ */ Xo(t, zp);
 	ls(e, Qo(() => n, { get icon() {
 		return Rp;
 	} }));
@@ -8359,7 +8359,7 @@ var Hp = /* @__PURE__ */ new Set([
 	"$$legacy"
 ]);
 function Up(e, t) {
-	let n = /* @__PURE__ */ Y(t, Hp);
+	let n = /* @__PURE__ */ Xo(t, Hp);
 	ls(e, Qo(() => n, { get icon() {
 		return Vp;
 	} }));
@@ -8388,7 +8388,7 @@ var Gp = /* @__PURE__ */ new Set([
 	"$$legacy"
 ]);
 function Kp(e, t) {
-	let n = /* @__PURE__ */ Y(t, Gp);
+	let n = /* @__PURE__ */ Xo(t, Gp);
 	ls(e, Qo(() => n, { get icon() {
 		return Wp;
 	} }));
@@ -8406,7 +8406,7 @@ var Jp = /* @__PURE__ */ new Set([
 	"$$legacy"
 ]);
 function Yp(e, t) {
-	let n = /* @__PURE__ */ Y(t, Jp);
+	let n = /* @__PURE__ */ Xo(t, Jp);
 	ls(e, Qo(() => n, { get icon() {
 		return qp;
 	} }));
@@ -8424,7 +8424,7 @@ var Zp = /* @__PURE__ */ new Set([
 	"$$legacy"
 ]);
 function Qp(e, t) {
-	let n = /* @__PURE__ */ Y(t, Zp);
+	let n = /* @__PURE__ */ Xo(t, Zp);
 	ls(e, Qo(() => n, { get icon() {
 		return Xp;
 	} }));
@@ -8456,7 +8456,7 @@ var em = /* @__PURE__ */ new Set([
 	"$$legacy"
 ]);
 function tm(e, t) {
-	let n = /* @__PURE__ */ Y(t, em);
+	let n = /* @__PURE__ */ Xo(t, em);
 	ls(e, Qo(() => n, { get icon() {
 		return $p;
 	} }));
@@ -8478,7 +8478,7 @@ var rm = /* @__PURE__ */ new Set([
 	"$$legacy"
 ]);
 function im(e, t) {
-	let n = /* @__PURE__ */ Y(t, rm);
+	let n = /* @__PURE__ */ Xo(t, rm);
 	ls(e, Qo(() => n, { get icon() {
 		return nm;
 	} }));
@@ -8513,7 +8513,7 @@ var om = /* @__PURE__ */ new Set([
 	"$$legacy"
 ]);
 function sm(e, t) {
-	let n = /* @__PURE__ */ Y(t, om);
+	let n = /* @__PURE__ */ Xo(t, om);
 	ls(e, Qo(() => n, { get icon() {
 		return am;
 	} }));
@@ -8531,7 +8531,7 @@ var lm = /* @__PURE__ */ new Set([
 	"$$legacy"
 ]);
 function um(e, t) {
-	let n = /* @__PURE__ */ Y(t, lm);
+	let n = /* @__PURE__ */ Xo(t, lm);
 	ls(e, Qo(() => n, { get icon() {
 		return cm;
 	} }));
@@ -8549,7 +8549,7 @@ var fm = /* @__PURE__ */ new Set([
 	"$$legacy"
 ]);
 function pm(e, t) {
-	let n = /* @__PURE__ */ Y(t, fm);
+	let n = /* @__PURE__ */ Xo(t, fm);
 	ls(e, Qo(() => n, { get icon() {
 		return dm;
 	} }));
@@ -8596,7 +8596,7 @@ var hm = /* @__PURE__ */ new Set([
 	"$$legacy"
 ]);
 function gm(e, t) {
-	let n = /* @__PURE__ */ Y(t, hm);
+	let n = /* @__PURE__ */ Xo(t, hm);
 	ls(e, Qo(() => n, { get icon() {
 		return mm;
 	} }));
@@ -8618,7 +8618,7 @@ var vm = /* @__PURE__ */ new Set([
 	"$$legacy"
 ]);
 function ym(e, t) {
-	let n = /* @__PURE__ */ Y(t, vm);
+	let n = /* @__PURE__ */ Xo(t, vm);
 	ls(e, Qo(() => n, { get icon() {
 		return _m;
 	} }));
@@ -8643,7 +8643,7 @@ var xm = /* @__PURE__ */ new Set([
 	"$$legacy"
 ]);
 function Sm(e, t) {
-	let n = /* @__PURE__ */ Y(t, xm);
+	let n = /* @__PURE__ */ Xo(t, xm);
 	ls(e, Qo(() => n, { get icon() {
 		return bm;
 	} }));
@@ -8666,7 +8666,7 @@ var wm = /* @__PURE__ */ new Set([
 	"$$legacy"
 ]);
 function Tm(e, t) {
-	let n = /* @__PURE__ */ Y(t, wm);
+	let n = /* @__PURE__ */ Xo(t, wm);
 	ls(e, Qo(() => n, { get icon() {
 		return Cm;
 	} }));
@@ -8684,7 +8684,7 @@ var Dm = /* @__PURE__ */ new Set([
 	"$$legacy"
 ]);
 function Om(e, t) {
-	let n = /* @__PURE__ */ Y(t, Dm);
+	let n = /* @__PURE__ */ Xo(t, Dm);
 	ls(e, Qo(() => n, { get icon() {
 		return Em;
 	} }));
@@ -8709,7 +8709,7 @@ var Am = /* @__PURE__ */ new Set([
 	"$$legacy"
 ]);
 function jm(e, t) {
-	let n = /* @__PURE__ */ Y(t, Am);
+	let n = /* @__PURE__ */ Xo(t, Am);
 	ls(e, Qo(() => n, { get icon() {
 		return km;
 	} }));
@@ -8728,7 +8728,7 @@ var Nm = /* @__PURE__ */ new Set([
 	"$$legacy"
 ]);
 function Pm(e, t) {
-	let n = /* @__PURE__ */ Y(t, Nm);
+	let n = /* @__PURE__ */ Xo(t, Nm);
 	ls(e, Qo(() => n, { get icon() {
 		return Mm;
 	} }));
@@ -8775,7 +8775,7 @@ function Bm(e, t) {
 var Vm = /* @__PURE__ */ W("<li><i aria-hidden=\"true\"></i><span> </span><span> </span></li>"), Hm = /* @__PURE__ */ va("<circle r=\"4.3\"><title> </title></circle>"), Um = /* @__PURE__ */ W("<span> <span class=\"sr-only\"> </span></span>"), Wm = /* @__PURE__ */ W("<p class=\"dash-trend-empty\"> </p>"), Gm = /* @__PURE__ */ W("<section class=\"dash-card dash-distribution\" aria-labelledby=\"dash-distribution-title\"><header><h2 id=\"dash-distribution-title\"><!> </h2><button type=\"button\"> <!></button></header> <div class=\"dash-distribution-body\"><div class=\"dash-donut\"><div><strong> </strong><span> </span></div></div> <ul></ul></div></section> <section class=\"dash-card dash-trend\" aria-labelledby=\"dash-trend-title\"><header><h2 id=\"dash-trend-title\"><!> </h2><span> </span></header> <figure><svg viewBox=\"0 0 428 122\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><defs><linearGradient id=\"dash-trend-fill\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"currentColor\" stop-opacity=\".23\"></stop><stop offset=\"1\" stop-color=\"currentColor\" stop-opacity=\".025\"></stop></linearGradient></defs><path class=\"dash-trend-grid\" d=\"M10 21H418M10 53H418M10 84H418M10 116H418M10 21V116M78 21V116M146 21V116M214 21V116M282 21V116M350 21V116M418 21V116\"></path><path fill=\"url(#dash-trend-fill)\"></path><path class=\"dash-trend-line\"></path><!><g class=\"dash-trend-value\"><rect x=\"-19\" y=\"-27\" width=\"34\" height=\"19\" rx=\"4\"></rect><path d=\"m-7-8 5 5 5-5Z\"></path><text x=\"-2\" y=\"-14\" text-anchor=\"middle\"> </text></g></svg> <figcaption></figcaption></figure> <!></section>", 1);
 function Km(e, t) {
 	$e(t, !0);
-	let n = () => qo(Es, "$t", r), [r, i] = Jo(), a = /* @__PURE__ */ F(() => [
+	let n = () => Ko(Es, "$t", r), [r, i] = qo(), a = /* @__PURE__ */ F(() => [
 		{
 			label: n()("待办", "To do"),
 			count: t.tasks.filter((e) => e.status === "待办").length,
@@ -8816,12 +8816,12 @@ function Km(e, t) {
 	var T = R(C), E = R(T), ee = z(E, !0), te = z(B(E), !0);
 	P(T), P(C);
 	var ne = B(C, 2);
-	qa(ne, 21, () => H(a), (e) => e.label, (e, t) => {
+	J(ne, 21, () => H(a), (e) => e.label, (e, t) => {
 		var n = Vm(), r = R(n);
 		let i;
 		var a = B(r), s = z(a, !0), c = z(B(a));
 		P(n), V((e) => {
-			i = ao(r, "", i, { "--dash-dot": H(t).color }), K(s, H(t).label), K(c, `${H(t).count ?? ""} (${e ?? ""}%)`);
+			i = io(r, "", i, { "--dash-dot": H(t).color }), K(s, H(t).label), K(c, `${H(t).count ?? ""} (${e ?? ""}%)`);
 		}, [() => Math.round(o(H(t).count))]), G(e, n);
 	}), P(ne), P(S), P(h);
 	var re = B(h, 2), ie = R(re), D = R(ie), O = R(D);
@@ -8834,16 +8834,16 @@ function Km(e, t) {
 	var oe = z(B(D), !0);
 	P(ie);
 	var k = B(ie, 2), se = R(k), ce = B(R(se), 2), le = B(ce), ue = B(le);
-	qa(ue, 17, () => H(f), za, (e, t, r) => {
+	J(ue, 17, () => H(f), za, (e, t, r) => {
 		var i = Hm(), a = z(R(i));
 		P(i), V((e) => {
-			J(i, "cx", H(t).x), J(i, "cy", H(t).y), K(a, `${H(l)[r] ?? ""}：${H(u)[r] ?? ""}${e ?? ""}`);
+			Y(i, "cx", H(t).x), Y(i, "cy", H(t).y), K(a, `${H(l)[r] ?? ""}：${H(u)[r] ?? ""}${e ?? ""}`);
 		}, [() => n()("项", "tasks")]), G(e, i);
 	});
 	var A = B(ue), j = z(B(R(A), 2), !0);
 	P(A), P(se);
 	var de = B(se, 2);
-	qa(de, 22, () => H(l), (e) => e, (e, t, r) => {
+	J(de, 22, () => H(l), (e) => e, (e, t, r) => {
 		var i = Um(), a = R(i, !0), o = z(B(a));
 		P(i), V((e, t) => {
 			K(a, e), K(o, `：${H(u)[H(r)] ?? ""} ${t ?? ""}`);
@@ -8856,7 +8856,7 @@ function Km(e, t) {
 	q(fe, (e) => {
 		t.tasks.length && !H(u)[6] && e(M);
 	}), P(re), V((e, n, r, i, a) => {
-		K(y, e), K(x, `${n ?? ""} `), w = ao(C, "", w, { "--dash-ring": t.tasks.length ? `conic-gradient(var(--dash-blue-fill) 0 ${H(s)}%, var(--dash-green-fill) ${H(s)}% ${H(c)}%, var(--dash-orange-fill) ${H(c)}% 100%)` : "var(--dash-track)" }), K(ee, t.tasks.length), K(te, r), K(ae, i), K(oe, a), J(ce, "d", `${H(p)} L418,116 L10,116 Z`), J(le, "d", H(p)), J(A, "transform", `translate(418 ${H(f)[6].y})`), K(j, H(u)[6]);
+		K(y, e), K(x, `${n ?? ""} `), w = io(C, "", w, { "--dash-ring": t.tasks.length ? `conic-gradient(var(--dash-blue-fill) 0 ${H(s)}%, var(--dash-green-fill) ${H(s)}% ${H(c)}%, var(--dash-orange-fill) ${H(c)}% 100%)` : "var(--dash-track)" }), K(ee, t.tasks.length), K(te, r), K(ae, i), K(oe, a), Y(ce, "d", `${H(p)} L418,116 L10,116 Z`), Y(le, "d", H(p)), Y(A, "transform", `translate(418 ${H(f)[6].y})`), K(j, H(u)[6]);
 	}, [
 		() => n()("任务分布", "Task distribution"),
 		() => n()("查看详情", "View details"),
@@ -8892,7 +8892,7 @@ var Jm = /* @__PURE__ */ new Set([
 	"$$legacy"
 ]);
 function Ym(e, t) {
-	let n = /* @__PURE__ */ Y(t, Jm);
+	let n = /* @__PURE__ */ Xo(t, Jm);
 	ls(e, Qo(() => n, { get icon() {
 		return qm;
 	} }));
@@ -8901,13 +8901,13 @@ function Ym(e, t) {
 var Xm = /* @__PURE__ */ va("<svg aria-hidden=\"true\" focusable=\"false\"><circle cx=\"32\" cy=\"33\" r=\"30\" fill=\"var(--avatar-bg)\"></circle><path d=\"m12 22-1-18 17 9a29 29 0 0 1 9 0l17-9-2 19c8 15 2 35-20 35S4 39 12 22Z\" fill=\"var(--avatar-body)\"></path><path d=\"M12 36c0-15 16-20 20-8 5-12 20-7 20 8 0 14-10 20-20 20S12 50 12 36Z\" fill=\"var(--avatar-face)\"></path><circle cx=\"23\" cy=\"33\" r=\"10\" fill=\"var(--avatar-white)\"></circle><circle cx=\"42\" cy=\"33\" r=\"10\" fill=\"var(--avatar-white)\"></circle><circle cx=\"24\" cy=\"34\" r=\"4.5\" fill=\"var(--avatar-eye)\"></circle><circle cx=\"41\" cy=\"34\" r=\"4.5\" fill=\"var(--avatar-eye)\"></circle><path d=\"m26 42 6-4 6 4-6 7Z\" fill=\"var(--avatar-beak)\"></path></svg>");
 function Zm(e) {
 	var t = Xm();
-	J(t, "viewBox", "0 0 64 64"), G(e, t);
+	Y(t, "viewBox", "0 0 64 64"), G(e, t);
 }
 // src/TaskToolbar.svelte
 var Qm = /* @__PURE__ */ W("<a href=\"#today\" aria-current=\"page\"><!> </a>"), $m = /* @__PURE__ */ W("<a href=\"#tasks\" aria-current=\"page\"><!> </a>"), eh = /* @__PURE__ */ W("<header class=\"tl-top\"><nav><a href=\"#board?view=status\"><!> </a> <a href=\"#board\"><!> </a> <!> <a href=\"#calendar\"><!> </a></nav> <div class=\"tl-top-actions\"><label class=\"tl-search\"><!><input type=\"search\"/></label> <!> <button type=\"button\" class=\"tl-profile\" popovertarget=\"tl-appearance\"><!></button> <div id=\"tl-appearance\" popover=\"\" class=\"tl-popover\"><!></div></div></header>");
 function th(e, t) {
 	$e(t, !0);
-	let n = () => qo(Es, "$t", r), [r, i] = Jo(), a = $o(t, "dashboard", 3, !1), o = $o(t, "query", 15, "");
+	let n = () => Ko(Es, "$t", r), [r, i] = qo(), a = $o(t, "dashboard", 3, !1), o = $o(t, "query", 15, "");
 	var s = eh(), c = R(s), l = R(c), u = R(l);
 	Ym(u, {
 		size: 23,
@@ -8955,14 +8955,14 @@ function th(e, t) {
 		"aria-hidden": "true"
 	});
 	var w = B(C);
-	Co(w), P(S);
+	So(w), P(S);
 	var T = B(S, 2);
-	$a(T, () => t.reminderBell);
+	Qa(T, () => t.reminderBell);
 	var E = B(T, 2);
 	Zm(R(E), {}), P(E);
 	var ee = B(E, 2);
 	Pp(R(ee), {}), P(ee), P(x), P(s), V((e, t, n, r, i, a, o) => {
-		J(c, "aria-label", e), K(d, t), K(m, n), K(b, r), J(w, "aria-label", i), J(w, "placeholder", a), J(E, "aria-label", o);
+		Y(c, "aria-label", e), K(d, t), K(m, n), K(b, r), Y(w, "aria-label", i), Y(w, "placeholder", a), Y(E, "aria-label", o);
 	}, [
 		() => n()("任务视图", "Task views"),
 		() => n()("任务看板", "Task board"),
@@ -8973,7 +8973,7 @@ function th(e, t) {
 		() => n()("外观设置", "Appearance settings")
 	]), U("input", w, function(...e) {
 		t.searchChanged?.apply(this, e);
-	}), jo(w, o), G(e, s), et(), i();
+	}), Ao(w, o), G(e, s), et(), i();
 }
 sa(["input"]);
 // src/task-list.ts
@@ -9026,59 +9026,68 @@ function uh(e, t, n) {
 	let r = Math.ceil(((e.dueAt ?? t) - t) / 60);
 	return r <= 0 ? n(`${e.dueTime}，已到时间`, `${e.dueTime}, due now`) : n(`${e.dueTime}，还有 ${r} 分钟`, `${e.dueTime}, ${r} ${r === 1 ? "minute" : "minutes"} left`);
 }
-var dh = new TextEncoder();
-function fh(e) {
+function dh(e, t, n) {
+	let r = new Notification(e, {
+		body: t,
+		tag: n
+	});
+	return r.onclick = () => {
+		r.close(), window.focus();
+	}, r;
+}
+var fh = new TextEncoder();
+function ph(e) {
 	let t = 0, n = "";
 	for (let r of e) {
-		let e = dh.encode(r).length;
+		let e = fh.encode(r).length;
 		t + e > 75 && (n += "\r\n ", t = 1), n += r, t += e;
 	}
 	return n;
 }
-function ph(e) {
+function mh(e) {
 	return e.replaceAll("\\", "\\\\").replace(/\r\n|\r|\n/g, "\\n").replace(/[,;]/g, "\\$&");
 }
-function mh(e) {
+function hh(e) {
 	return (/* @__PURE__ */ new Date(e * 1e3)).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
 }
-function hh(e, t) {
+function gh(e, t) {
 	if (e.dueAt == null) return null;
 	let n = [
 		"BEGIN:VCALENDAR",
 		"VERSION:2.0",
 		"PRODID:-//Portico//Personal Workbench//ZH",
 		"BEGIN:VEVENT",
-		`UID:${ph(e.id)}@personal-workbench.portico`,
-		`DTSTAMP:${mh(t)}`,
-		`DTSTART:${mh(e.dueAt)}`,
-		`SUMMARY:${ph(e.title)}`
+		`UID:${mh(e.id)}@personal-workbench.portico`,
+		`DTSTAMP:${hh(t)}`,
+		`DTSTART:${hh(e.dueAt)}`,
+		`SUMMARY:${mh(e.title)}`
 	];
-	if (e.description && n.push(`DESCRIPTION:${ph(e.description)}`), e.reminderMinutes != null) {
+	if (e.description && n.push(`DESCRIPTION:${mh(e.description)}`), e.reminderMinutes != null) {
 		let t = e.reminderMinutes;
-		n.push("BEGIN:VALARM", `TRIGGER:${t === 0 ? "PT0M" : `-PT${t}M`}`, "ACTION:DISPLAY", `DESCRIPTION:${ph(e.title)}`, "END:VALARM");
+		n.push("BEGIN:VALARM", `TRIGGER:${t === 0 ? "PT0M" : `-PT${t}M`}`, "ACTION:DISPLAY", `DESCRIPTION:${mh(e.title)}`, "END:VALARM");
 	}
 	return [
 		...n,
 		"END:VEVENT",
 		"END:VCALENDAR",
 		""
-	].map(fh).join("\r\n");
+	].map(ph).join("\r\n");
 }
-function gh(e) {
+function _h(e) {
 	let t = Math.abs(e);
 	return `UTC${e < 0 ? "−" : "+"}${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
 }
-function _h(e) {
-	let t = hh(e, Math.floor(Date.now() / 1e3));
+function vh(e) {
+	let t = gh(e, Math.floor(Date.now() / 1e3));
 	if (t == null) return;
 	let n = URL.createObjectURL(new Blob([t], { type: "text/calendar;charset=utf-8" })), r = document.createElement("a");
 	r.href = n, r.download = `workbench-${e.id}.ics`, r.click(), window.setTimeout(() => URL.revokeObjectURL(n), 1e3);
 }
 // src/Overview.svelte
-var vh = /* @__PURE__ */ W("<li><button type=\"button\"><strong> </strong><small> </small></button></li>"), yh = /* @__PURE__ */ W("<li class=\"dash-empty\"> </li>"), bh = /* @__PURE__ */ W("<section class=\"dash-card dash-search-results\" aria-labelledby=\"dash-results\"><header><h2 id=\"dash-results\"> </h2></header><ul class=\"pw-records\"></ul></section>"), xh = /* @__PURE__ */ W("<button type=\"button\"><span class=\"dash-metric-icon\"><!></span><span class=\"dash-metric-copy\"><strong> </strong><span> </span></span><span class=\"dash-metric-art\"><!></span></button>"), Sh = /* @__PURE__ */ W("<button type=\"button\"> </button>"), Ch = /* @__PURE__ */ W("<small class=\"pw-due-label\"> </small>"), wh = /* @__PURE__ */ W("<time> </time><!>", 1), Th = /* @__PURE__ */ W("<span> </span>"), Eh = /* @__PURE__ */ W("<li><label class=\"dash-check\"><input type=\"checkbox\"/></label> <span class=\"dash-rank\"> </span> <button class=\"dash-task-title\" type=\"button\"> </button> <span><!><!></span> <span> </span> <button class=\"dash-task-more\" type=\"button\"><!></button></li>"), Dh = /* @__PURE__ */ W("<li><span class=\"dash-project-icon\"><!></span><div><strong> </strong><progress max=\"100\"></progress></div><strong class=\"dash-project-percent\"> </strong></li>"), Oh = /* @__PURE__ */ W("<div class=\"dash-metrics\"></div> <div class=\"dash-main-grid\"><section class=\"dash-card dash-tasks\" aria-labelledby=\"dash-tasks-title\"><header><h2 id=\"dash-tasks-title\"><!> </h2><button type=\"button\"> <!></button></header> <div class=\"dash-filters\" role=\"group\"></div> <ul class=\"dash-rows\"></ul></section> <section class=\"dash-card dash-projects\" aria-labelledby=\"dash-projects-title\"><header><h2 id=\"dash-projects-title\"><!> </h2><button type=\"button\"> <!></button></header> <ul></ul></section></div> <div class=\"dash-bottom-grid\"><!> <section class=\"dash-card dash-quick\" aria-labelledby=\"dash-quick-title\"><header><h2 id=\"dash-quick-title\"><!> </h2></header> <div><button type=\"button\"><!> </button> <button type=\"button\"><!> </button> <button type=\"button\"><!> </button> <button type=\"button\"><!> </button></div></section></div>", 1), kh = /* @__PURE__ */ W("<section class=\"dash-panel\" aria-labelledby=\"dash-heading\"><!> <div class=\"dash-content\"><header class=\"dash-heading\"><div><h1 id=\"dash-heading\" tabindex=\"-1\"> </h1><p> </p></div> <div class=\"dash-heading-actions\"><time><!> </time> <div class=\"tl-add-actions\"><button type=\"button\" class=\"tl-add\"><!> </button> <button type=\"button\" class=\"tl-add-more\" popovertarget=\"tl-add-menu\"><!></button> <div id=\"tl-add-menu\" class=\"tl-popover\" popover=\"\"><button type=\"button\"> </button> <button type=\"button\"> </button> <button type=\"button\"> </button> <button type=\"button\"> </button></div></div></div></header> <!></div> <footer class=\"dash-footer\"><p><!> </p><button type=\"button\"><!> </button></footer></section>");
-function Ah(e, t) {
+var yh = /* @__PURE__ */ W("<li><button type=\"button\"><strong> </strong><small> </small></button></li>"), bh = /* @__PURE__ */ W("<li class=\"dash-empty\"> </li>"), xh = /* @__PURE__ */ W("<section class=\"dash-card dash-search-results\" aria-labelledby=\"dash-results\"><header><h2 id=\"dash-results\"> </h2></header><ul class=\"pw-records\"></ul></section>"), Sh = /* @__PURE__ */ W("<button type=\"button\"><span class=\"dash-metric-icon\"><!></span><span class=\"dash-metric-copy\"><strong> </strong><span> </span></span><span class=\"dash-metric-art\"><!></span></button>"), Ch = /* @__PURE__ */ W("<button type=\"button\"> </button>"), wh = /* @__PURE__ */ W("<small class=\"pw-due-label\"> </small>"), Th = /* @__PURE__ */ W("<time> </time><!>", 1), Eh = /* @__PURE__ */ W("<span> </span>"), Dh = /* @__PURE__ */ W("<li><label class=\"dash-check\"><input type=\"checkbox\"/></label> <span class=\"dash-rank\"> </span> <button class=\"dash-task-title\" type=\"button\"> </button> <span><!><!></span> <span> </span> <button class=\"dash-task-more\" type=\"button\"><!></button></li>"), Oh = /* @__PURE__ */ W("<li><span class=\"dash-project-icon\"><!></span><div><strong> </strong><progress max=\"100\"></progress></div><strong class=\"dash-project-percent\"> </strong></li>"), kh = /* @__PURE__ */ W("<div class=\"dash-metrics\"></div> <div class=\"dash-main-grid\"><section class=\"dash-card dash-tasks\" aria-labelledby=\"dash-tasks-title\"><header><h2 id=\"dash-tasks-title\"><!> </h2><button type=\"button\"> <!></button></header> <div class=\"dash-filters\" role=\"group\"></div> <ul class=\"dash-rows\"></ul></section> <section class=\"dash-card dash-projects\" aria-labelledby=\"dash-projects-title\"><header><h2 id=\"dash-projects-title\"><!> </h2><button type=\"button\"> <!></button></header> <ul></ul></section></div> <div class=\"dash-bottom-grid\"><!> <section class=\"dash-card dash-quick\" aria-labelledby=\"dash-quick-title\"><header><h2 id=\"dash-quick-title\"><!> </h2></header> <div><button type=\"button\"><!> </button> <button type=\"button\"><!> </button> <button type=\"button\"><!> </button> <button type=\"button\"><!> </button></div></section></div>", 1), Ah = /* @__PURE__ */ W("<section class=\"dash-panel\" aria-labelledby=\"dash-heading\"><!> <div class=\"dash-content\"><header class=\"dash-heading\"><div><h1 id=\"dash-heading\" tabindex=\"-1\"> </h1><p> </p></div> <div class=\"dash-heading-actions\"><time><!> </time> <div class=\"tl-add-actions\"><button type=\"button\" class=\"tl-add\"><!> </button> <button type=\"button\" class=\"tl-add-more\" popovertarget=\"tl-add-menu\"><!></button> <div id=\"tl-add-menu\" class=\"tl-popover\" popover=\"\"><button type=\"button\"> </button> <button type=\"button\"> </button> <button type=\"button\"> </button> <button type=\"button\"> </button></div></div></div></header> <!></div> <footer class=\"dash-footer\"><p><!> </p><button type=\"button\"><!> </button></footer></section>");
+function jh(e, t) {
 	$e(t, !0);
-	let n = () => qo(Ts, "$language", i), r = () => qo(Es, "$t", i), [i, a] = Jo(), o = $o(t, "heading", 15), s = /* @__PURE__ */ F(() => new Intl.DateTimeFormat(n(), { dateStyle: "full" })), c = /* @__PURE__ */ F(() => [
+	let n = () => Ko(Ts, "$language", i), r = () => Ko(Es, "$t", i), [i, a] = qo(), o = $o(t, "heading", 15), s = /* @__PURE__ */ F(() => new Intl.DateTimeFormat(n(), { dateStyle: "full" })), c = /* @__PURE__ */ F(() => [
 		{
 			id: "all",
 			label: r()("全部", "All")
@@ -9145,7 +9154,7 @@ function Ah(e, t) {
 	async function S(e) {
 		t.setStatus(e.id, "已完成"), await Li(), document.activeElement === document.body && (document.querySelector(".dash-tasks li input") ?? document.getElementById("dash-filter-" + H(u)))?.focus({ preventScroll: !0 });
 	}
-	var C = kh(), w = R(C);
+	var C = Ah(), w = R(C);
 	th(w, {
 		dashboard: !0,
 		get reminderBell() {
@@ -9159,7 +9168,7 @@ function Ah(e, t) {
 		}
 	});
 	var T = B(w, 2), E = R(T), ee = R(E), te = R(ee), ne = z(te, !0);
-	Io(te, (e) => o(e), () => o());
+	Fo(te, (e) => o(e), () => o());
 	var re = z(B(te), !0);
 	P(ee);
 	var ie = B(ee, 2), D = R(ie), O = R(D);
@@ -9180,27 +9189,27 @@ function Ah(e, t) {
 	Qp(R(le), {
 		size: 16,
 		"aria-hidden": "true"
-	}), P(le), Io(le, (e) => p = e, () => p);
+	}), P(le), Fo(le, (e) => p = e, () => p);
 	var ue = B(le, 2), A = R(ue), j = z(A, !0), de = B(A, 2), fe = z(de, !0), M = B(de, 2), pe = z(M, !0), me = B(M, 2), he = z(me, !0);
-	P(ue), Io(ue, (e) => f = e, () => f), P(oe), P(ie), P(E);
+	P(ue), Fo(ue, (e) => f = e, () => f), P(oe), P(ie), P(E);
 	var ge = B(E, 2), N = (e) => {
-		var n = bh(), i = R(n), a = z(R(i), !0);
+		var n = xh(), i = R(n), a = z(R(i), !0);
 		P(i);
 		var o = B(i);
-		qa(o, 21, () => H(b), (e) => e.id, (e, n) => {
-			var i = vh(), a = R(i), o = R(a), s = z(o, !0), c = z(B(o), !0);
+		J(o, 21, () => H(b), (e) => e.id, (e, n) => {
+			var i = yh(), a = R(i), o = R(a), s = z(o, !0), c = z(B(o), !0);
 			P(a), P(i), V((e) => {
 				K(s, H(n).title), K(c, e);
 			}, [() => ks(r(), H(n).status)]), U("click", a, () => t.open("tasks", { itemId: H(n).id })), G(e, i);
 		}, (e) => {
-			var t = yh(), n = z(t, !0);
+			var t = bh(), n = z(t, !0);
 			V((e) => K(n, e), [() => r()("没有匹配的任务", "No matching tasks")]), G(e, t);
 		}), P(o), P(n), V((e) => K(a, e), [() => r()("任务搜索", "Task search")]), G(e, n);
 	}, _e = /* @__PURE__ */ F(() => H(d).trim()), ve = (e) => {
-		var i = Oh(), a = Cn(i);
-		qa(a, 21, () => H(v), (e) => e.tone, (e, n) => {
-			var r = xh(), i = R(r);
-			eo(R(i), () => H(n).icon, (e, t) => {
+		var i = kh(), a = Cn(i);
+		J(a, 21, () => H(v), (e) => e.tone, (e, n) => {
+			var r = Sh(), i = R(r);
+			$a(R(i), () => H(n).icon, (e, t) => {
 				t(e, {
 					size: 22,
 					"aria-hidden": "true"
@@ -9209,14 +9218,14 @@ function Ah(e, t) {
 			var a = B(i), o = R(a), s = z(o, !0), c = z(B(o), !0);
 			P(a);
 			var l = B(a);
-			eo(R(l), () => H(n).art, (e, t) => {
+			$a(R(l), () => H(n).art, (e, t) => {
 				t(e, {
 					size: 68,
 					strokeWidth: 1.5,
 					"aria-hidden": "true"
 				});
 			}), P(l), P(r), V(() => {
-				J(r, "data-dash-tone", H(n).tone), K(s, H(n).count), K(c, H(n).label);
+				Y(r, "data-dash-tone", H(n).tone), K(s, H(n).count), K(c, H(n).label);
 			}), U("click", r, () => t.open("tasks", H(n).target)), G(e, r);
 		}), P(a);
 		var o = B(a, 2), s = R(o), d = R(s), f = R(d), p = R(f);
@@ -9232,16 +9241,16 @@ function Ah(e, t) {
 			"aria-hidden": "true"
 		}), P(_), P(d);
 		var b = B(d, 2);
-		qa(b, 21, () => H(c), (e) => e.id, (e, t) => {
-			var n = Sh(), r = z(n);
+		J(b, 21, () => H(c), (e) => e.id, (e, t) => {
+			var n = Ch(), r = z(n);
 			V(() => {
-				J(n, "id", "dash-filter-" + H(t).id), J(n, "aria-pressed", H(u) === H(t).id), K(r, `${H(t).label ?? ""} (${(H(t).id === "all" ? H(m).length : H(t).id === "urgent" ? H(h).length : H(m).length - H(h).length) ?? ""})`);
+				Y(n, "id", "dash-filter-" + H(t).id), Y(n, "aria-pressed", H(u) === H(t).id), K(r, `${H(t).label ?? ""} (${(H(t).id === "all" ? H(m).length : H(t).id === "urgent" ? H(h).length : H(m).length - H(h).length) ?? ""})`);
 			}), U("click", n, () => L(u, H(t).id, !0)), G(e, n);
 		}), P(b);
 		var C = B(b, 2);
-		qa(C, 21, () => H(x), (e) => e.id, (e, i) => {
+		J(C, 21, () => H(x), (e) => e.id, (e, i) => {
 			let a = /* @__PURE__ */ F(() => ih(H(i)));
-			var o = Eh(), s = R(o), c = z(s), l = B(s, 2), u = z(l, !0), d = B(l, 2), f = z(d, !0), p = B(d, 2);
+			var o = Dh(), s = R(o), c = z(s), l = B(s, 2), u = z(l, !0), d = B(l, 2), f = z(d, !0), p = B(d, 2);
 			let m;
 			var h = R(p);
 			Tc(h, {
@@ -9249,17 +9258,17 @@ function Ah(e, t) {
 				"aria-hidden": "true"
 			});
 			var g = B(h), _ = (e) => {
-				var a = wh(), o = Cn(a), s = z(o, !0), c = B(o), l = (e) => {
-					var t = Ch(), n = z(t, !0);
+				var a = Th(), o = Cn(a), s = z(o, !0), c = B(o), l = (e) => {
+					var t = wh(), n = z(t, !0);
 					V((e) => K(n, e), [() => r()("已到时间", "Due now")]), G(e, t);
 				}, u = /* @__PURE__ */ F(() => sh(H(i), t.now));
 				q(c, (e) => {
 					H(u) && e(l);
 				}), V((e) => {
-					J(o, "datetime", H(i).dueTime ? `${H(i).dueDate}T${H(i).dueTime}` : H(i).dueDate), K(s, e);
+					Y(o, "datetime", H(i).dueTime ? `${H(i).dueDate}T${H(i).dueTime}` : H(i).dueDate), K(s, e);
 				}, [() => oh(H(i).dueDate, H(i).dueTime, t.today, n())]), G(e, a);
 			}, v = (e) => {
-				var t = Th(), n = z(t, !0);
+				var t = Eh(), n = z(t, !0);
 				V((e) => K(n, e), [() => r()("未设日期", "No date")]), G(e, t);
 			};
 			q(g, (e) => {
@@ -9272,7 +9281,7 @@ function Ah(e, t) {
 				size: 19,
 				"aria-hidden": "true"
 			}), P(C), P(o), V((e, n, r, s) => {
-				J(o, "data-dash-tone", H(a) === "first" ? "red" : H(a) === "urgent" ? "orange" : "blue"), J(c, "aria-label", e), K(u, n), K(f, H(i).title), m = ro(p, 1, "dash-deadline", null, m, { "due-today": H(i).dueDate === t.today }), b = ro(y, 1, "dash-task-status", null, b, { "in-progress": H(i).status === "进行中" }), K(x, r), J(C, "aria-label", s);
+				Y(o, "data-dash-tone", H(a) === "first" ? "red" : H(a) === "urgent" ? "orange" : "blue"), Y(c, "aria-label", e), K(u, n), K(f, H(i).title), m = no(p, 1, "dash-deadline", null, m, { "due-today": H(i).dueDate === t.today }), b = no(y, 1, "dash-task-status", null, b, { "in-progress": H(i).status === "进行中" }), K(x, r), Y(C, "aria-label", s);
 			}, [
 				() => r()("完成 ", "Complete ") + H(i).title,
 				() => H(a) === "first" ? r()("紧急", "Urgent") : H(a) === "urgent" ? r()("中", "Medium") : r()("普通", "Normal"),
@@ -9280,7 +9289,7 @@ function Ah(e, t) {
 				() => r()("编辑 ", "Edit ") + H(i).title
 			]), U("change", c, () => S(H(i))), U("click", d, ({ currentTarget: e }) => t.editTask(H(i), e)), U("click", C, ({ currentTarget: e }) => t.editTask(H(i), e)), G(e, o);
 		}, (e) => {
-			var t = yh(), n = z(t, !0);
+			var t = bh(), n = z(t, !0);
 			V((e) => K(n, e), [() => r()("暂无符合条件的待办", "No matching pending tasks")]), G(e, t);
 		}), P(C), P(s);
 		var w = B(s, 2), T = R(w), E = R(T), ee = R(E);
@@ -9296,10 +9305,10 @@ function Ah(e, t) {
 			"aria-hidden": "true"
 		}), P(ne), P(T);
 		var ie = B(T, 2);
-		qa(ie, 23, () => t.data.projects.slice(0, 3), (e) => e.id, (e, n, r) => {
+		J(ie, 23, () => t.data.projects.slice(0, 3), (e) => e.id, (e, n, r) => {
 			let i = /* @__PURE__ */ F(() => Bm(t.data.tasks, H(n).id)), a = /* @__PURE__ */ F(() => l[H(r)]);
-			var o = Dh(), s = R(o);
-			eo(R(s), () => H(a).icon, (e, t) => {
+			var o = Oh(), s = R(o);
+			$a(R(s), () => H(a).icon, (e, t) => {
 				t(e, {
 					size: 29,
 					"aria-hidden": "true"
@@ -9309,10 +9318,10 @@ function Ah(e, t) {
 			P(c);
 			var p = z(B(c));
 			P(o), V(() => {
-				J(o, "data-dash-tone", H(a).tone), K(d, H(n).name), wo(f, H(i).percent), J(f, "aria-label", H(n).name), K(p, `${H(i).percent ?? ""}%`);
+				Y(o, "data-dash-tone", H(a).tone), K(d, H(n).name), Co(f, H(i).percent), Y(f, "aria-label", H(n).name), K(p, `${H(i).percent ?? ""}%`);
 			}), G(e, o);
 		}, (e) => {
-			var t = yh(), n = z(t, !0);
+			var t = bh(), n = z(t, !0);
 			V((e) => K(n, e), [() => r()("暂无项目", "No projects")]), G(e, t);
 		}), P(ie), P(w), P(o);
 		var D = B(o, 2), O = R(D);
@@ -9360,7 +9369,7 @@ function Ah(e, t) {
 		});
 		var _e = B(N, 1, !0);
 		P(ge), P(le), P(ae), P(D), V((e, t, n, r, i, o, s, c, l, u, d) => {
-			J(a, "aria-label", e), K(g, t), K(y, `${n ?? ""} `), J(b, "aria-label", r), K(te, i), K(re, `${o ?? ""} `), K(ce, s), K(j, c), K(M, l), K(he, u), K(_e, d);
+			Y(a, "aria-label", e), K(g, t), K(y, `${n ?? ""} `), Y(b, "aria-label", r), K(te, i), K(re, `${o ?? ""} `), K(ce, s), K(j, c), K(M, l), K(he, u), K(_e, d);
 		}, [
 			() => r()("今日任务摘要", "Today's task summary"),
 			() => r()("优先待办", "Priority tasks"),
@@ -9392,7 +9401,7 @@ function Ah(e, t) {
 	});
 	var Te = B(we, 1, !0);
 	P(Ce), P(ye), P(C), V((e, n, r, i, a, o, s, c, l, u, d) => {
-		K(ne, e), K(re, n), J(D, "datetime", t.today), K(ae, r), K(ce, i), J(le, "aria-label", a), K(j, o), K(fe, s), K(pe, c), K(he, l), K(Se, u), K(Te, d);
+		K(ne, e), K(re, n), Y(D, "datetime", t.today), K(ae, r), K(ce, i), Y(le, "aria-label", a), K(j, o), K(fe, s), K(pe, c), K(he, l), K(Se, u), K(Te, d);
 	}, [
 		() => r()("今日工作台", "Today's workspace"),
 		() => r()("高效管理任务，聚焦关键工作", "Manage tasks efficiently and focus on what matters"),
@@ -9431,7 +9440,7 @@ function Ah(e, t) {
 }
 sa(["click", "change"]);
 // node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/circle-exclamation-point.svelte
-var jh = {
+var Mh = {
 	name: "circle-exclamation-point",
 	size: 24,
 	node: [
@@ -9455,20 +9464,20 @@ var jh = {
 	],
 	aliases: ["alert-circle", "circle-alert"]
 };
-jh.node;
-var Mh = /* @__PURE__ */ new Set([
+Mh.node;
+var Nh = /* @__PURE__ */ new Set([
 	"$$slots",
 	"$$events",
 	"$$legacy"
 ]);
-function Nh(e, t) {
-	let n = /* @__PURE__ */ Y(t, Mh);
+function Ph(e, t) {
+	let n = /* @__PURE__ */ Xo(t, Nh);
 	ls(e, Qo(() => n, { get icon() {
-		return jh;
+		return Mh;
 	} }));
 }
 // node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/circle-check.svelte
-var Ph = {
+var Fh = {
 	name: "circle-check",
 	size: 24,
 	node: [["circle", {
@@ -9478,38 +9487,38 @@ var Ph = {
 	}], ["path", { d: "m16 9-5.5 5.5L8 12" }]],
 	aliases: ["check-circle-2"]
 };
-Ph.node;
-var Fh = /* @__PURE__ */ new Set([
+Fh.node;
+var Ih = /* @__PURE__ */ new Set([
 	"$$slots",
 	"$$events",
 	"$$legacy"
 ]);
-function Ih(e, t) {
-	let n = /* @__PURE__ */ Y(t, Fh);
+function Lh(e, t) {
+	let n = /* @__PURE__ */ Xo(t, Ih);
 	ls(e, Qo(() => n, { get icon() {
-		return Ph;
+		return Fh;
 	} }));
 }
 // node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/chevron-right.svelte
-var Lh = {
+var Rh = {
 	name: "chevron-right",
 	size: 24,
 	node: [["path", { d: "m9 18 6-6-6-6" }]]
 };
-Lh.node;
-var Rh = /* @__PURE__ */ new Set([
+Rh.node;
+var zh = /* @__PURE__ */ new Set([
 	"$$slots",
 	"$$events",
 	"$$legacy"
 ]);
-function zh(e, t) {
-	let n = /* @__PURE__ */ Y(t, Rh);
+function Bh(e, t) {
+	let n = /* @__PURE__ */ Xo(t, zh);
 	ls(e, Qo(() => n, { get icon() {
-		return Lh;
+		return Rh;
 	} }));
 }
 // node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/hourglass.svelte
-var Bh = {
+var Vh = {
 	name: "hourglass",
 	size: 24,
 	node: [
@@ -9519,38 +9528,38 @@ var Bh = {
 		["path", { d: "M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2" }]
 	]
 };
-Bh.node;
-var Vh = /* @__PURE__ */ new Set([
+Vh.node;
+var Hh = /* @__PURE__ */ new Set([
 	"$$slots",
 	"$$events",
 	"$$legacy"
 ]);
-function Hh(e, t) {
-	let n = /* @__PURE__ */ Y(t, Vh);
+function Uh(e, t) {
+	let n = /* @__PURE__ */ Xo(t, Hh);
 	ls(e, Qo(() => n, { get icon() {
-		return Bh;
+		return Vh;
 	} }));
 }
 // node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/play.svelte
-var Uh = {
+var Wh = {
 	name: "play",
 	size: 24,
 	node: [["path", { d: "M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" }]]
 };
-Uh.node;
-var Wh = /* @__PURE__ */ new Set([
+Wh.node;
+var Gh = /* @__PURE__ */ new Set([
 	"$$slots",
 	"$$events",
 	"$$legacy"
 ]);
-function Gh(e, t) {
-	let n = /* @__PURE__ */ Y(t, Wh);
+function Kh(e, t) {
+	let n = /* @__PURE__ */ Xo(t, Gh);
 	ls(e, Qo(() => n, { get icon() {
-		return Uh;
+		return Wh;
 	} }));
 }
 // node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/arrow-up-down.svelte
-var Kh = {
+var qh = {
 	name: "arrow-up-down",
 	size: 24,
 	node: [
@@ -9560,20 +9569,20 @@ var Kh = {
 		["path", { d: "M7 4v16" }]
 	]
 };
-Kh.node;
-var qh = /* @__PURE__ */ new Set([
+qh.node;
+var Jh = /* @__PURE__ */ new Set([
 	"$$slots",
 	"$$events",
 	"$$legacy"
 ]);
-function Jh(e, t) {
-	let n = /* @__PURE__ */ Y(t, qh);
+function Yh(e, t) {
+	let n = /* @__PURE__ */ Xo(t, Jh);
 	ls(e, Qo(() => n, { get icon() {
-		return Kh;
+		return qh;
 	} }));
 }
 // node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/trash.svelte
-var Yh = {
+var Xh = {
 	name: "trash",
 	size: 24,
 	node: [
@@ -9585,42 +9594,42 @@ var Yh = {
 	],
 	aliases: ["trash-2"]
 };
-Yh.node;
-var Xh = /* @__PURE__ */ new Set([
+Xh.node;
+var Zh = /* @__PURE__ */ new Set([
 	"$$slots",
 	"$$events",
 	"$$legacy"
 ]);
-function Zh(e, t) {
-	let n = /* @__PURE__ */ Y(t, Xh);
+function Qh(e, t) {
+	let n = /* @__PURE__ */ Xo(t, Zh);
 	ls(e, Qo(() => n, { get icon() {
-		return Yh;
+		return Xh;
 	} }));
 }
 // src/QuadrantArt.svelte
-var Qh = /* @__PURE__ */ va("<path d=\"M9 84 44 43a7 7 0 0 1 10 0l14 15 25-31a8 8 0 0 1 12 0l47 57Z\" fill=\"currentColor\" opacity=\".16\"></path><path d=\"m27 84 35-28a5 5 0 0 1 7 0l12 11 21-18a5 5 0 0 1 7 0l39 35Z\" fill=\"currentColor\" opacity=\".28\"></path><path d=\"m52 84 28-22a5 5 0 0 1 6 0l25 22Z\" fill=\"currentColor\" opacity=\".43\"></path><path d=\"M83 59V21m0 3c8-6 14 5 25 1l-5 10c-8 4-15-6-20-1\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linejoin=\"round\" opacity=\".67\"></path>", 1), $h = /* @__PURE__ */ va("<path d=\"M20 46h25m-33 12h23m94-13h17m-12 14h18m-26 12h12\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" opacity=\".22\"></path><path d=\"m58 31-9 8m60-8 9 8M68 80l-6 9m36-9 6 9M83 19v9m-7-9h14\" stroke=\"currentColor\" stroke-width=\"5\" stroke-linecap=\"round\" opacity=\".63\"></path><circle cx=\"83\" cy=\"57\" r=\"30\" fill=\"currentColor\" opacity=\".15\"></circle><circle cx=\"83\" cy=\"57\" r=\"25\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"4\"></circle><path d=\"M83 43v15h13\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path>", 1), eg = /* @__PURE__ */ va("<path d=\"M63 31c-9-12 8-12 2-22m15 22c-9-12 8-12 2-22m15 22c-9-12 8-12 2-22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"4\" stroke-linecap=\"round\" opacity=\".29\"></path><ellipse cx=\"77\" cy=\"84\" rx=\"49\" ry=\"8\" fill=\"currentColor\" opacity=\".2\"></ellipse><path d=\"M108 50h8a11 11 0 0 1 0 22h-13\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"5\" opacity=\".58\"></path><path d=\"M48 43h65l-6 23a22 22 0 0 1-22 17H75a22 22 0 0 1-22-17Z\" fill=\"currentColor\" opacity=\".57\"></path><ellipse cx=\"80\" cy=\"43\" rx=\"32\" ry=\"7\" fill=\"currentColor\"></ellipse><path d=\"m57 53 4 13a15 15 0 0 0 11 11\" fill=\"none\" stroke=\"var(--surface)\" stroke-width=\"3\" stroke-linecap=\"round\" opacity=\".53\"></path>", 1), tg = /* @__PURE__ */ va("<g fill=\"currentColor\"><circle cx=\"41\" cy=\"45\" r=\"13\" opacity=\".43\"></circle><circle cx=\"119\" cy=\"45\" r=\"13\" opacity=\".43\"></circle><path d=\"M16 84v-5a24 24 0 0 1 44-13v18Zm128 0H99V66a24 24 0 0 1 45 13Z\" opacity=\".43\"></path><circle cx=\"80\" cy=\"35\" r=\"18\" opacity=\".68\"></circle><path d=\"M49 84v-5a31 31 0 0 1 62 0v5Z\" opacity=\".72\"></path></g>"), ng = /* @__PURE__ */ va("<svg viewBox=\"0 0 160 100\" aria-hidden=\"true\" focusable=\"false\"><ellipse cx=\"83\" cy=\"84\" rx=\"68\" ry=\"8\" fill=\"currentColor\" opacity=\".08\"></ellipse><!></svg>");
-function rg(e, t) {
-	var n = ng(), r = B(R(n)), i = (e) => {
-		var t = Qh();
+var $h = /* @__PURE__ */ va("<path d=\"M9 84 44 43a7 7 0 0 1 10 0l14 15 25-31a8 8 0 0 1 12 0l47 57Z\" fill=\"currentColor\" opacity=\".16\"></path><path d=\"m27 84 35-28a5 5 0 0 1 7 0l12 11 21-18a5 5 0 0 1 7 0l39 35Z\" fill=\"currentColor\" opacity=\".28\"></path><path d=\"m52 84 28-22a5 5 0 0 1 6 0l25 22Z\" fill=\"currentColor\" opacity=\".43\"></path><path d=\"M83 59V21m0 3c8-6 14 5 25 1l-5 10c-8 4-15-6-20-1\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linejoin=\"round\" opacity=\".67\"></path>", 1), eg = /* @__PURE__ */ va("<path d=\"M20 46h25m-33 12h23m94-13h17m-12 14h18m-26 12h12\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" opacity=\".22\"></path><path d=\"m58 31-9 8m60-8 9 8M68 80l-6 9m36-9 6 9M83 19v9m-7-9h14\" stroke=\"currentColor\" stroke-width=\"5\" stroke-linecap=\"round\" opacity=\".63\"></path><circle cx=\"83\" cy=\"57\" r=\"30\" fill=\"currentColor\" opacity=\".15\"></circle><circle cx=\"83\" cy=\"57\" r=\"25\" fill=\"var(--surface)\" stroke=\"currentColor\" stroke-width=\"4\"></circle><path d=\"M83 43v15h13\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path>", 1), tg = /* @__PURE__ */ va("<path d=\"M63 31c-9-12 8-12 2-22m15 22c-9-12 8-12 2-22m15 22c-9-12 8-12 2-22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"4\" stroke-linecap=\"round\" opacity=\".29\"></path><ellipse cx=\"77\" cy=\"84\" rx=\"49\" ry=\"8\" fill=\"currentColor\" opacity=\".2\"></ellipse><path d=\"M108 50h8a11 11 0 0 1 0 22h-13\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"5\" opacity=\".58\"></path><path d=\"M48 43h65l-6 23a22 22 0 0 1-22 17H75a22 22 0 0 1-22-17Z\" fill=\"currentColor\" opacity=\".57\"></path><ellipse cx=\"80\" cy=\"43\" rx=\"32\" ry=\"7\" fill=\"currentColor\"></ellipse><path d=\"m57 53 4 13a15 15 0 0 0 11 11\" fill=\"none\" stroke=\"var(--surface)\" stroke-width=\"3\" stroke-linecap=\"round\" opacity=\".53\"></path>", 1), ng = /* @__PURE__ */ va("<g fill=\"currentColor\"><circle cx=\"41\" cy=\"45\" r=\"13\" opacity=\".43\"></circle><circle cx=\"119\" cy=\"45\" r=\"13\" opacity=\".43\"></circle><path d=\"M16 84v-5a24 24 0 0 1 44-13v18Zm128 0H99V66a24 24 0 0 1 45 13Z\" opacity=\".43\"></path><circle cx=\"80\" cy=\"35\" r=\"18\" opacity=\".68\"></circle><path d=\"M49 84v-5a31 31 0 0 1 62 0v5Z\" opacity=\".72\"></path></g>"), rg = /* @__PURE__ */ va("<svg viewBox=\"0 0 160 100\" aria-hidden=\"true\" focusable=\"false\"><ellipse cx=\"83\" cy=\"84\" rx=\"68\" ry=\"8\" fill=\"currentColor\" opacity=\".08\"></ellipse><!></svg>");
+function ig(e, t) {
+	var n = rg(), r = B(R(n)), i = (e) => {
+		var t = $h();
 		xe(3), G(e, t);
 	}, a = (e) => {
-		var t = $h();
+		var t = eg();
 		xe(4), G(e, t);
 	}, o = (e) => {
-		var t = eg();
+		var t = tg();
 		xe(5), G(e, t);
 	}, s = (e) => {
-		G(e, tg());
+		G(e, ng());
 	};
 	q(r, (e) => {
 		t.quadrant === "plan" ? e(i) : t.quadrant === "first" ? e(a, 1) : t.quadrant === "later" ? e(o, 2) : e(s, -1);
 	}), P(n), G(e, n);
 }
 // src/Tasks.svelte
-var ig = /* @__PURE__ */ W("<button type=\"button\" role=\"tab\"><!> </button>"), ag = /* @__PURE__ */ W("<span class=\"kb-metric-note\"> </span>"), og = /* @__PURE__ */ W("<div class=\"kb-metric\"><span class=\"kb-metric-icon\"><!></span> <div class=\"kb-metric-body\"><span class=\"kb-metric-label\"> </span> <strong class=\"kb-metric-count\"> </strong> <!></div></div>"), sg = /* @__PURE__ */ W("<option> </option>"), cg = /* @__PURE__ */ W("<span class=\"kb-card-check\"><!></span>"), lg = /* @__PURE__ */ W("<span class=\"kb-priority-pill\"> </span>"), ug = /* @__PURE__ */ W("<li class=\"kb-card\"><!> <div class=\"kb-card-body\"><strong> </strong> <div class=\"kb-card-meta\"><span><!> </span><span class=\"kb-card-avatar\"><!></span></div></div> <!></li>"), dg = /* @__PURE__ */ W("<li class=\"kb-empty\"> </li>"), fg = /* @__PURE__ */ W("<button type=\"button\" class=\"kb-view-all\"> <!></button>"), pg = /* @__PURE__ */ W("<button type=\"button\" class=\"kb-add\"><!> </button>"), mg = /* @__PURE__ */ W("<section class=\"kb-column\"><header class=\"kb-column-head\"><span class=\"kb-column-icon\"><!></span><h3> </h3><span class=\"kb-column-count\"> </span></header> <ul class=\"kb-cards\"></ul> <!> <!></section>"), hg = /* @__PURE__ */ W("<div class=\"kb-wrap\"><header class=\"kb-heading\"><div><h2> </h2><p> </p></div> <div class=\"kb-heading-actions\"><div class=\"kb-view-toggle\" role=\"group\"><button type=\"button\" aria-pressed=\"true\"><!> </button> <a href=\"#tasks\"><!> </a></div> <button type=\"button\" class=\"kb-create\"><!> </button></div></header> <div class=\"kb-metrics\"></div> <div class=\"kb-filters\"><div class=\"kb-filter-group\"><label class=\"kb-select\"><select><option> </option><!></select></label> <label class=\"kb-select\"><select><option> </option><option> </option><option> </option></select></label> <label class=\"kb-date-range\"><!> <input type=\"date\"/><span>—</span><input type=\"date\"/></label></div> <div class=\"kb-filter-actions\"><label class=\"kb-select kb-sort\"><!><select><option> </option><option> </option><option> </option></select></label> <button type=\"button\" class=\"kb-refresh\"><!></button></div></div> <div class=\"kb-columns\"></div></div>"), gg = /* @__PURE__ */ W("<span class=\"pw-quadrant-count\"> </span>"), _g = /* @__PURE__ */ W("<small> </small>"), vg = /* @__PURE__ */ W("<span class=\"sr-only\"> </span> <time> </time>", 1), yg = /* @__PURE__ */ W("<span> </span>"), bg = /* @__PURE__ */ W("<li><label class=\"pw-matrix-complete\"><input type=\"checkbox\"/></label> <button type=\"button\" class=\"pw-matrix-row\" aria-haspopup=\"dialog\"><span class=\"pw-matrix-row-title\"> </span> <!> <span class=\"pw-matrix-date\"><!> <!></span> <!></button></li>"), xg = /* @__PURE__ */ W("<li class=\"pw-quadrant-empty\"><!> <strong> </strong> <!> <!></li>"), Sg = /* @__PURE__ */ W("<ul class=\"pw-quadrant-tasks\"></ul> <footer><button type=\"button\" class=\"pw-quadrant-add\"><!> </button></footer>", 1), Cg = /* @__PURE__ */ W("<footer><span class=\"pw-quadrant-total\"> </span> <button type=\"button\" class=\"pw-view-all\"> <!></button></footer>"), wg = /* @__PURE__ */ W("<section class=\"pw-quadrant\"><header><div class=\"pw-quadrant-heading\"><!> <h2 tabindex=\"-1\"> </h2> <p> </p></div> <p class=\"pw-quadrant-detail\"> </p> <div class=\"pw-quadrant-art\" aria-hidden=\"true\"><!></div> <!></header> <!></section>"), Tg = /* @__PURE__ */ W("<div class=\"pw-matrix-tools\"><p><!> </p> <button type=\"button\"><!> </button></div>"), Eg = /* @__PURE__ */ W("<p class=\"pw-task-detail-description\"> </p>"), Dg = /* @__PURE__ */ W("<li> </li>"), Og = /* @__PURE__ */ W("<ul class=\"pw-task-tags\"></ul>"), kg = /* @__PURE__ */ W("<label class=\"pw-check\"><input type=\"checkbox\"/> </label>"), Ag = /* @__PURE__ */ W("<fieldset class=\"pw-task-checklist\"><legend> </legend> <!></fieldset>"), jg = /* @__PURE__ */ W("<button type=\"button\"> </button>"), Mg = /* @__PURE__ */ W("<div class=\"pw-form\"><h2 id=\"pw-matrix-task-title\"> </h2> <p class=\"pw-muted\"> </p> <!> <!> <!> <label> <input type=\"date\"/></label> <fieldset class=\"pw-matrix-move\"><legend> </legend> <!></fieldset> <button class=\"pw-matrix-close\" type=\"button\"> </button></div>"), Ng = /* @__PURE__ */ W("<div class=\"pw-matrix\"><div class=\"pw-matrix-axis pw-matrix-x\" aria-hidden=\"true\"><strong> </strong><span class=\"pw-axis-tag\"> </span><i></i><span class=\"pw-axis-tag pw-axis-urgent\"> </span></div> <div class=\"pw-matrix-axis pw-matrix-y\" aria-hidden=\"true\"><span class=\"pw-axis-tag\"> </span><i></i><strong> </strong><i></i><span class=\"pw-axis-tag\"> </span></div> <div class=\"pw-matrix-grid\"></div></div> <!> <dialog class=\"pw-dialog\" aria-labelledby=\"pw-matrix-task-title\"><!></dialog>", 1), Pg = /* @__PURE__ */ W("<p class=\"sr-only\" role=\"status\"> </p> <div class=\"pw-board-panel\"><div class=\"pw-board-toolbar\"><div class=\"pw-board-tabs\" role=\"tablist\"></div> <a href=\"#tasks\"><!> </a> <a href=\"#calendar\"><!> </a> <div class=\"pw-board-actions\"><!></div></div> <!> <div role=\"tabpanel\" id=\"pw-panel-status\" aria-labelledby=\"pw-view-status\"><!></div> <div role=\"tabpanel\" id=\"pw-panel-matrix\" aria-labelledby=\"pw-view-matrix\"><!></div></div>", 1);
-function Fg(e, t) {
+var ag = /* @__PURE__ */ W("<button type=\"button\" role=\"tab\"><!> </button>"), og = /* @__PURE__ */ W("<span class=\"kb-metric-note\"> </span>"), sg = /* @__PURE__ */ W("<div class=\"kb-metric\"><span class=\"kb-metric-icon\"><!></span> <div class=\"kb-metric-body\"><span class=\"kb-metric-label\"> </span> <strong class=\"kb-metric-count\"> </strong> <!></div></div>"), cg = /* @__PURE__ */ W("<option> </option>"), lg = /* @__PURE__ */ W("<span class=\"kb-card-check\"><!></span>"), ug = /* @__PURE__ */ W("<span class=\"kb-priority-pill\"> </span>"), dg = /* @__PURE__ */ W("<li class=\"kb-card\"><!> <div class=\"kb-card-body\"><strong> </strong> <div class=\"kb-card-meta\"><span><!> </span><span class=\"kb-card-avatar\"><!></span></div></div> <!></li>"), fg = /* @__PURE__ */ W("<li class=\"kb-empty\"> </li>"), pg = /* @__PURE__ */ W("<button type=\"button\" class=\"kb-view-all\"> <!></button>"), mg = /* @__PURE__ */ W("<button type=\"button\" class=\"kb-add\"><!> </button>"), hg = /* @__PURE__ */ W("<section class=\"kb-column\"><header class=\"kb-column-head\"><span class=\"kb-column-icon\"><!></span><h3> </h3><span class=\"kb-column-count\"> </span></header> <ul class=\"kb-cards\"></ul> <!> <!></section>"), gg = /* @__PURE__ */ W("<div class=\"kb-wrap\"><header class=\"kb-heading\"><div><h2> </h2><p> </p></div> <div class=\"kb-heading-actions\"><div class=\"kb-view-toggle\" role=\"group\"><button type=\"button\" aria-pressed=\"true\"><!> </button> <a href=\"#tasks\"><!> </a></div> <button type=\"button\" class=\"kb-create\"><!> </button></div></header> <div class=\"kb-metrics\"></div> <div class=\"kb-filters\"><div class=\"kb-filter-group\"><label class=\"kb-select\"><select><option> </option><!></select></label> <label class=\"kb-select\"><select><option> </option><option> </option><option> </option></select></label> <label class=\"kb-date-range\"><!> <input type=\"date\"/><span>—</span><input type=\"date\"/></label></div> <div class=\"kb-filter-actions\"><label class=\"kb-select kb-sort\"><!><select><option> </option><option> </option><option> </option></select></label> <button type=\"button\" class=\"kb-refresh\"><!></button></div></div> <div class=\"kb-columns\"></div></div>"), _g = /* @__PURE__ */ W("<span class=\"pw-quadrant-count\"> </span>"), vg = /* @__PURE__ */ W("<small> </small>"), yg = /* @__PURE__ */ W("<span class=\"sr-only\"> </span> <time> </time>", 1), bg = /* @__PURE__ */ W("<span> </span>"), xg = /* @__PURE__ */ W("<li><label class=\"pw-matrix-complete\"><input type=\"checkbox\"/></label> <button type=\"button\" class=\"pw-matrix-row\" aria-haspopup=\"dialog\"><span class=\"pw-matrix-row-title\"> </span> <!> <span class=\"pw-matrix-date\"><!> <!></span> <!></button></li>"), Sg = /* @__PURE__ */ W("<li class=\"pw-quadrant-empty\"><!> <strong> </strong> <!> <!></li>"), Cg = /* @__PURE__ */ W("<ul class=\"pw-quadrant-tasks\"></ul> <footer><button type=\"button\" class=\"pw-quadrant-add\"><!> </button></footer>", 1), wg = /* @__PURE__ */ W("<footer><span class=\"pw-quadrant-total\"> </span> <button type=\"button\" class=\"pw-view-all\"> <!></button></footer>"), Tg = /* @__PURE__ */ W("<section class=\"pw-quadrant\"><header><div class=\"pw-quadrant-heading\"><!> <h2 tabindex=\"-1\"> </h2> <p> </p></div> <p class=\"pw-quadrant-detail\"> </p> <div class=\"pw-quadrant-art\" aria-hidden=\"true\"><!></div> <!></header> <!></section>"), Eg = /* @__PURE__ */ W("<div class=\"pw-matrix-tools\"><p><!> </p> <button type=\"button\"><!> </button></div>"), Dg = /* @__PURE__ */ W("<p class=\"pw-task-detail-description\"> </p>"), Og = /* @__PURE__ */ W("<li> </li>"), kg = /* @__PURE__ */ W("<ul class=\"pw-task-tags\"></ul>"), Ag = /* @__PURE__ */ W("<label class=\"pw-check\"><input type=\"checkbox\"/> </label>"), jg = /* @__PURE__ */ W("<fieldset class=\"pw-task-checklist\"><legend> </legend> <!></fieldset>"), Mg = /* @__PURE__ */ W("<button type=\"button\"> </button>"), Ng = /* @__PURE__ */ W("<div class=\"pw-form\"><h2 id=\"pw-matrix-task-title\"> </h2> <p class=\"pw-muted\"> </p> <!> <!> <!> <label> <input type=\"date\"/></label> <fieldset class=\"pw-matrix-move\"><legend> </legend> <!></fieldset> <button class=\"pw-matrix-close\" type=\"button\"> </button></div>"), Pg = /* @__PURE__ */ W("<div class=\"pw-matrix\"><div class=\"pw-matrix-axis pw-matrix-x\" aria-hidden=\"true\"><strong> </strong><span class=\"pw-axis-tag\"> </span><i></i><span class=\"pw-axis-tag pw-axis-urgent\"> </span></div> <div class=\"pw-matrix-axis pw-matrix-y\" aria-hidden=\"true\"><span class=\"pw-axis-tag\"> </span><i></i><strong> </strong><i></i><span class=\"pw-axis-tag\"> </span></div> <div class=\"pw-matrix-grid\"></div></div> <!> <dialog class=\"pw-dialog\" aria-labelledby=\"pw-matrix-task-title\"><!></dialog>", 1), Fg = /* @__PURE__ */ W("<p class=\"sr-only\" role=\"status\"> </p> <div class=\"pw-board-panel\"><div class=\"pw-board-toolbar\"><div class=\"pw-board-tabs\" role=\"tablist\"></div> <a href=\"#tasks\"><!> </a> <a href=\"#calendar\"><!> </a> <div class=\"pw-board-actions\"><!></div></div> <!> <div role=\"tabpanel\" id=\"pw-panel-status\" aria-labelledby=\"pw-view-status\"><!></div> <div role=\"tabpanel\" id=\"pw-panel-matrix\" aria-labelledby=\"pw-view-matrix\"><!></div></div>", 1);
+function Ig(e, t) {
 	$e(t, !0);
-	let n = () => qo(Es, "$t", i), r = () => qo(Ts, "$language", i), [i, a] = Jo(), o = Ih, s = /* @__PURE__ */ F(() => [{
+	let n = () => Ko(Es, "$t", i), r = () => Ko(Ts, "$language", i), [i, a] = qo(), o = Lh, s = /* @__PURE__ */ F(() => [{
 		id: "status",
 		label: n()("任务看板", "Task board"),
 		icon: Ym
@@ -9652,7 +9661,7 @@ function Fg(e, t) {
 			title: n()("④ 减少做", "④ Do less"),
 			label: n()("不重要 · 不紧急", "Not important · Not urgent"),
 			detail: n()("适当精简，减少投入", "Simplify and reduce effort"),
-			icon: Zh,
+			icon: Qh,
 			priority: "普通",
 			urgent: !1
 		},
@@ -9676,7 +9685,7 @@ function Fg(e, t) {
 		{
 			id: "todo",
 			label: n()("待办", "To do"),
-			icon: Gh,
+			icon: Kh,
 			tone: "var(--matrix-accent)",
 			filter: (e) => e.status === "待办" && !(e.dueDate && e.dueDate < t.today),
 			createStatus: "待办"
@@ -9684,7 +9693,7 @@ function Fg(e, t) {
 		{
 			id: "doing",
 			label: n()("进行中", "In progress"),
-			icon: Hh,
+			icon: Uh,
 			tone: "var(--quadrant-urgent)",
 			filter: (e) => (e.status === "进行中" || e.status === "待验收") && !(e.dueDate && e.dueDate < t.today),
 			createStatus: "进行中"
@@ -9692,7 +9701,7 @@ function Fg(e, t) {
 		{
 			id: "done",
 			label: n()("已完成", "Completed"),
-			icon: Ih,
+			icon: Lh,
 			tone: "var(--dash-green)",
 			filter: (e) => e.status === "已完成",
 			createStatus: null
@@ -9700,7 +9709,7 @@ function Fg(e, t) {
 		{
 			id: "overdue",
 			label: n()("已延期", "Overdue"),
-			icon: Nh,
+			icon: Ph,
 			tone: "var(--danger)",
 			filter: (e) => e.status !== "已完成" && !!e.dueDate && e.dueDate < t.today,
 			createStatus: null
@@ -9783,10 +9792,10 @@ function Fg(e, t) {
 			statusBeforeCompletion: n
 		}), L(g, (t) => t(`${e.title}已完成`, `Completed ${e.title}`));
 	}
-	var ue = Pg(), A = Cn(ue), j = z(A, !0), de = B(A, 2), fe = R(de), M = R(fe);
-	qa(M, 21, () => H(s), (e) => e.id, (e, t) => {
-		var n = ig(), r = R(n);
-		eo(r, () => H(t).icon, (e, t) => {
+	var ue = Fg(), A = Cn(ue), j = z(A, !0), de = B(A, 2), fe = R(de), M = R(fe);
+	J(M, 21, () => H(s), (e) => e.id, (e, t) => {
+		var n = ag(), r = R(n);
+		$a(r, () => H(t).icon, (e, t) => {
 			t(e, {
 				size: 19,
 				"aria-hidden": "true"
@@ -9794,7 +9803,7 @@ function Fg(e, t) {
 		});
 		var i = B(r, 1, !0);
 		P(n), V(() => {
-			J(n, "id", "pw-view-" + H(t).id), J(n, "aria-controls", "pw-panel-" + H(t).id), J(n, "aria-selected", H(l) === H(t).id), J(n, "tabindex", H(l) === H(t).id ? 0 : -1), K(i, H(t).label);
+			Y(n, "id", "pw-view-" + H(t).id), Y(n, "aria-controls", "pw-panel-" + H(t).id), Y(n, "aria-selected", H(l) === H(t).id), Y(n, "tabindex", H(l) === H(t).id ? 0 : -1), K(i, H(t).label);
 		}), U("click", n, () => L(l, H(t).id, !0)), U("keydown", n, D), G(e, n);
 	}), P(M);
 	var pe = B(M, 2), me = R(pe);
@@ -9812,16 +9821,16 @@ function Fg(e, t) {
 	var _e = B(N, 1, !0);
 	P(ge);
 	var ve = B(ge, 2);
-	$a(R(ve), () => t.toolbar ?? f, () => H(l) === "matrix"), P(ve), P(fe);
+	Qa(R(ve), () => t.toolbar ?? f, () => H(l) === "matrix"), P(ve), P(fe);
 	var ye = B(fe, 2), be = (e) => {
 		var n = ba();
-		$a(Cn(n), () => t.searchResults), G(e, n);
+		Qa(Cn(n), () => t.searchResults), G(e, n);
 	};
 	q(ye, (e) => {
 		t.searchResults && e(be);
 	});
 	var xe = B(ye, 2), Se = R(xe), Ce = (e) => {
-		var r = hg(), i = R(r), a = R(i), o = R(a), s = z(o, !0), c = z(B(o), !0);
+		var r = gg(), i = R(r), a = R(i), o = R(a), s = z(o, !0), c = z(B(o), !0);
 		P(a);
 		var l = B(a, 2), d = R(l), f = R(d), p = R(f);
 		gm(p, {
@@ -9845,50 +9854,50 @@ function Fg(e, t) {
 		var te = B(ee, 1, !0);
 		P(v), P(l), P(i);
 		var D = B(i, 2);
-		qa(D, 21, () => H(y), (e) => e.id, (e, t) => {
-			var r = og();
+		J(D, 21, () => H(y), (e) => e.id, (e, t) => {
+			var r = sg();
 			let i;
 			var a = R(r);
-			eo(R(a), () => H(t).icon, (e, t) => {
+			$a(R(a), () => H(t).icon, (e, t) => {
 				t(e, {
 					size: 24,
 					"aria-hidden": "true"
 				});
 			}), P(a);
 			var o = B(a, 2), s = R(o), c = z(s, !0), l = B(s, 2), u = z(l, !0), d = B(l, 2), f = (e) => {
-				var t = ag(), r = z(t, !0);
+				var t = og(), r = z(t, !0);
 				V((e) => K(r, e), [() => n()(`近 7 天完成 ${H(b)} 项`, `${H(b)} completed in the past 7 days`)]), G(e, t);
 			};
 			q(d, (e) => {
 				H(t).id === "done" && e(f);
 			}), P(o), P(r), V(() => {
-				i = ao(r, "", i, { "--kb-tone": H(t).tone }), K(c, H(t).label), K(u, H(t).items.length);
+				i = io(r, "", i, { "--kb-tone": H(t).tone }), K(c, H(t).label), K(u, H(t).items.length);
 			}), G(e, r);
 		}), P(D);
 		var O = B(D, 2), ae = R(O), oe = R(ae), k = R(oe), se = R(k), ce = z(se, !0);
-		se.value = se.__value = "", qa(B(se), 16, () => Fm, (e) => e, (e, t) => {
-			var r = sg(), i = z(r, !0), a = {};
+		se.value = se.__value = "", J(B(se), 16, () => Fm, (e) => e, (e, t) => {
+			var r = cg(), i = z(r, !0), a = {};
 			V((e) => {
 				K(i, e), a !== (a = t) && (r.value = (r.__value = a) ?? "");
 			}, [() => ks(n(), t)]), G(e, r);
-		}), P(k), uo(k), P(oe);
+		}), P(k), lo(k), P(oe);
 		var le = B(oe, 2), ue = R(le), A = R(ue), j = z(A, !0);
 		A.value = A.__value = "";
 		var de = B(A), fe = z(de, !0);
 		de.value = de.__value = "高";
 		var M = B(de), pe = z(M, !0);
-		M.value = M.__value = "普通", P(ue), uo(ue), P(le);
+		M.value = M.__value = "普通", P(ue), lo(ue), P(le);
 		var me = B(le, 2), he = R(me);
 		Tc(he, {
 			size: 15,
 			"aria-hidden": "true"
 		});
 		var ge = B(he, 1, !0), N = B(ge);
-		Co(N);
+		So(N);
 		var _e = B(N, 2);
-		Co(_e), P(me), P(ae);
+		So(_e), P(me), P(ae);
 		var ve = B(ae, 2), ye = R(ve), be = R(ye);
-		Jh(be, {
+		Yh(be, {
 			size: 15,
 			"aria-hidden": "true"
 		});
@@ -9897,19 +9906,19 @@ function Fg(e, t) {
 		var we = B(Se), Te = z(we, !0);
 		we.value = we.__value = "priority";
 		var Ee = B(we), De = z(Ee, !0);
-		Ee.value = Ee.__value = "created", P(xe), uo(xe), P(ye);
+		Ee.value = Ee.__value = "created", P(xe), lo(xe), P(ye);
 		var Oe = B(ye, 2);
 		Tm(R(Oe), {
 			size: 16,
 			"aria-hidden": "true"
 		}), P(Oe), P(ve), P(O);
 		var ke = B(O, 2);
-		qa(ke, 21, () => H(ne), (e) => e.id, (e, r) => {
+		J(ke, 21, () => H(ne), (e) => e.id, (e, r) => {
 			let i = /* @__PURE__ */ F(() => H(r).id === "done" ? 3 : 5), a = /* @__PURE__ */ F(() => x[H(r).id] ? H(r).filtered : H(r).filtered.slice(0, H(i)));
-			var o = mg();
+			var o = hg();
 			let s;
 			var c = R(o), l = R(c);
-			eo(R(l), () => H(r).icon, (e, t) => {
+			$a(R(l), () => H(r).icon, (e, t) => {
 				t(e, {
 					size: 20,
 					"aria-hidden": "true"
@@ -9918,10 +9927,10 @@ function Fg(e, t) {
 			var d = B(l), f = z(d, !0), p = z(B(d), !0);
 			P(c);
 			var m = B(c, 2);
-			qa(m, 21, () => H(a), (e) => e.id, (e, t) => {
-				var i = ug(), a = R(i), o = (e) => {
-					var t = cg();
-					Ih(R(t), {
+			J(m, 21, () => H(a), (e) => e.id, (e, t) => {
+				var i = dg(), a = R(i), o = (e) => {
+					var t = lg();
+					Lh(R(t), {
 						size: 18,
 						"aria-hidden": "true"
 					}), P(t), G(e, t);
@@ -9943,29 +9952,29 @@ function Fg(e, t) {
 				var _ = B(p);
 				Zm(R(_), {}), P(_), P(f), P(s);
 				var v = B(s, 2), y = (e) => {
-					var n = lg();
+					var n = ug();
 					let r;
 					var i = z(n, !0);
 					V((e, t) => {
-						r = ao(n, "", r, { "--pill-tone": e }), K(i, t);
+						r = io(n, "", r, { "--pill-tone": e }), K(i, t);
 					}, [() => ie(H(t)), () => re(H(t))]), G(e, n);
 				};
 				q(v, (e) => {
 					H(r).id !== "done" && e(y);
 				}), P(i), V((e) => {
-					J(i, "id", "pw-item-" + H(t).id), l = ro(c, 1, "", null, l, { "kb-done": H(r).id === "done" }), K(d, H(t).title), m = ro(p, 1, "kb-card-date", null, m, { "kb-overdue": H(r).id === "overdue" }), K(g, e);
+					Y(i, "id", "pw-item-" + H(t).id), l = no(c, 1, "", null, l, { "kb-done": H(r).id === "done" }), K(d, H(t).title), m = no(p, 1, "kb-card-date", null, m, { "kb-overdue": H(r).id === "overdue" }), K(g, e);
 				}, [() => H(t).dueDate ? H(u).format(/* @__PURE__ */ new Date(H(t).dueDate + "T12:00")) : n()("无截止", "No due date")]), G(e, i);
 			}, (e) => {
-				var t = dg(), r = z(t, !0);
+				var t = fg(), r = z(t, !0);
 				V((e) => K(r, e), [() => n()("暂无任务", "No tasks")]), G(e, t);
 			}), P(m);
 			var h = B(m, 2), g = (e) => {
-				var t = fg(), i = R(t);
-				zh(B(i), {
+				var t = pg(), i = R(t);
+				Bh(B(i), {
 					size: 14,
 					"aria-hidden": "true"
 				}), P(t), V((e) => {
-					J(t, "aria-controls", "kb-cards-" + H(r).id), J(t, "aria-expanded", !!x[H(r).id]), K(i, `${e ?? ""} `);
+					Y(t, "aria-controls", "kb-cards-" + H(r).id), Y(t, "aria-expanded", !!x[H(r).id]), K(i, `${e ?? ""} `);
 				}, [() => x[H(r).id] ? n()("收起", "Show less") : n()(`查看全部 ${H(r).filtered.length} 项`, `View all ${H(r).filtered.length}`)]), U("click", t, () => x[H(r).id] = !x[H(r).id]), G(e, t);
 			};
 			q(h, (e) => {
@@ -9973,14 +9982,14 @@ function Fg(e, t) {
 			});
 			var _ = B(h, 2), v = (e) => {
 				let i = /* @__PURE__ */ F(() => H(r).createStatus);
-				var a = pg(), o = R(a);
+				var a = mg(), o = R(a);
 				Kc(o, {
 					size: 14,
 					"aria-hidden": "true"
 				});
 				var s = B(o, 1, !0);
 				P(a), V((e, t) => {
-					J(a, "aria-label", e), K(s, t);
+					Y(a, "aria-label", e), K(s, t);
 				}, [() => n()(`添加${H(i)}任务`, `Add task to ${H(r).label}`), () => n()("添加任务", "Add task")]), U("click", a, ({ currentTarget: e }) => t.createTask({
 					priority: "普通",
 					urgent: !1
@@ -9989,10 +9998,10 @@ function Fg(e, t) {
 			q(_, (e) => {
 				H(r).createStatus && e(v);
 			}), P(o), V(() => {
-				J(o, "aria-labelledby", "kb-title-" + H(r).id), s = ao(o, "", s, { "--kb-tone": H(r).tone }), J(d, "id", "kb-title-" + H(r).id), K(f, H(r).label), K(p, H(r).filtered.length), J(m, "id", "kb-cards-" + H(r).id);
+				Y(o, "aria-labelledby", "kb-title-" + H(r).id), s = io(o, "", s, { "--kb-tone": H(r).tone }), Y(d, "id", "kb-title-" + H(r).id), K(f, H(r).label), K(p, H(r).filtered.length), Y(m, "id", "kb-cards-" + H(r).id);
 			}), G(e, o);
 		}), P(ke), P(r), V((e, t, n, r, i, a, o, l, u, f, p, h, g, v, y, b, x, S, C, w, T) => {
-			K(s, e), K(c, t), J(d, "aria-label", n), K(m, r), K(_, i), K(te, a), J(D, "aria-label", o), J(k, "aria-label", l), K(ce, u), J(ue, "aria-label", f), K(j, p), K(fe, h), K(pe, g), K(ge, v), J(N, "aria-label", y), J(_e, "aria-label", b), J(xe, "aria-label", x), K(Ce, S), K(Te, C), K(De, w), J(Oe, "aria-label", T);
+			K(s, e), K(c, t), Y(d, "aria-label", n), K(m, r), K(_, i), K(te, a), Y(D, "aria-label", o), Y(k, "aria-label", l), K(ce, u), Y(ue, "aria-label", f), K(j, p), K(fe, h), K(pe, g), K(ge, v), Y(N, "aria-label", y), Y(_e, "aria-label", b), Y(xe, "aria-label", x), K(Ce, S), K(Te, C), K(De, w), Y(Oe, "aria-label", T);
 		}, [
 			() => n()("任务看板", "Task board"),
 			() => n()("可视化管理任务，快速跟踪任务进度", "Track task progress at a glance"),
@@ -10018,7 +10027,7 @@ function Fg(e, t) {
 		]), U("click", v, (e) => t.createTask({
 			priority: "普通",
 			urgent: !1
-		}, e.currentTarget)), fo(k, () => H(S), (e) => L(S, e)), fo(ue, () => H(C), (e) => L(C, e)), jo(N, () => H(w), (e) => L(w, e)), jo(_e, () => H(T), (e) => L(T, e)), fo(xe, () => H(E), (e) => L(E, e)), U("click", Oe, () => {
+		}, e.currentTarget)), uo(k, () => H(S), (e) => L(S, e)), uo(ue, () => H(C), (e) => L(C, e)), Ao(N, () => H(w), (e) => L(w, e)), Ao(_e, () => H(T), (e) => L(T, e)), uo(xe, () => H(E), (e) => L(E, e)), U("click", Oe, () => {
 			L(S, ""), L(C, ""), L(w, ""), L(T, ""), L(E, "due");
 		}), G(e, r);
 	};
@@ -10028,15 +10037,15 @@ function Fg(e, t) {
 	var we = B(xe, 2);
 	let Te;
 	var Ee = R(we), De = (e) => {
-		var r = Ng(), i = Cn(r), a = R(i), s = R(a), l = z(s, !0), f = B(s), _ = z(f, !0), v = z(B(f, 2), !0);
+		var r = Pg(), i = Cn(r), a = R(i), s = R(a), l = z(s, !0), f = B(s), _ = z(f, !0), v = z(B(f, 2), !0);
 		P(a);
 		var y = B(a, 2), b = R(y), x = z(b, !0), S = B(b, 2), C = z(S, !0), w = z(B(S, 2), !0);
 		P(y);
 		var T = B(y, 2);
-		qa(T, 21, () => H(c), (e) => e.id, (e, r) => {
+		J(T, 21, () => H(c), (e) => e.id, (e, r) => {
 			let i = /* @__PURE__ */ F(() => t.tasks.filter((e) => ae(e, H(r))));
-			var a = wg(), s = R(a), c = R(s), l = R(c);
-			eo(l, () => H(r).icon, (e, t) => {
+			var a = Tg(), s = R(a), c = R(s), l = R(c);
+			$a(l, () => H(r).icon, (e, t) => {
 				t(e, {
 					class: "pw-quadrant-icon",
 					"aria-hidden": "true"
@@ -10045,26 +10054,26 @@ function Fg(e, t) {
 			var f = B(l, 2), p = z(f, !0), m = z(B(f, 2), !0);
 			P(c);
 			var h = B(c, 2), g = z(h, !0), _ = B(h, 2);
-			rg(R(_), { get quadrant() {
+			ig(R(_), { get quadrant() {
 				return H(r).id;
 			} }), P(_);
 			var v = B(_, 2), y = (e) => {
-				var t = gg(), r = z(t, !0);
+				var t = _g(), r = z(t, !0);
 				V((e) => K(r, e), [() => n()(`${H(i).length} 项`, `${H(i).length}`)]), G(e, t);
 			};
 			q(v, (e) => {
 				H(d) && e(y);
 			}), P(s);
 			var b = B(s, 2), x = (e) => {
-				var a = Sg(), s = Cn(a);
-				qa(s, 21, () => H(i), (e) => e.id, (e, i) => {
+				var a = Cg(), s = Cn(a);
+				J(s, 21, () => H(i), (e) => e.id, (e, i) => {
 					let a = /* @__PURE__ */ F(() => t.projects.find((e) => e.id === H(i).project));
-					var o = bg();
+					var o = xg();
 					let s;
 					var c = R(o), l = R(c);
-					Co(l), P(c);
+					So(l), P(c);
 					var d = B(c, 2), f = R(d), p = z(f, !0), m = B(f, 2), h = (e) => {
-						var t = _g(), r = z(t, !0);
+						var t = vg(), r = z(t, !0);
 						V((e) => K(r, e), [() => H(i).tags?.[0] ? Ms(n(), H(i).tags[0]) : H(a)?.name]), G(e, t);
 					};
 					q(m, (e) => {
@@ -10076,12 +10085,12 @@ function Fg(e, t) {
 						"aria-hidden": "true"
 					});
 					var v = B(_, 2), y = (e) => {
-						var t = vg(), r = Cn(t), a = z(r, !0), o = B(r, 2), s = z(o);
+						var t = yg(), r = Cn(t), a = z(r, !0), o = B(r, 2), s = z(o);
 						V((e, t) => {
-							K(a, e), J(o, "datetime", H(i).dueTime ? `${H(i).dueDate}T${H(i).dueTime}` : H(i).dueDate), J(o, "title", H(i).dueDate), K(s, `${t ?? ""}${H(i).dueTime ? ` ${H(i).dueTime}` : ""}`);
+							K(a, e), Y(o, "datetime", H(i).dueTime ? `${H(i).dueDate}T${H(i).dueTime}` : H(i).dueDate), Y(o, "title", H(i).dueDate), K(s, `${t ?? ""}${H(i).dueTime ? ` ${H(i).dueTime}` : ""}`);
 						}, [() => n()("截止日期：", "Due date:"), () => H(u).format(/* @__PURE__ */ new Date(H(i).dueDate + "T12:00"))]), G(e, t);
 					}, b = (e) => {
-						var t = yg(), r = z(t, !0);
+						var t = bg(), r = z(t, !0);
 						V((e) => K(r, e), [() => n()("未设日期", "No date")]), G(e, t);
 					};
 					q(v, (e) => {
@@ -10090,11 +10099,11 @@ function Fg(e, t) {
 						size: 16,
 						"aria-hidden": "true"
 					}), P(d), P(o), V((e, t) => {
-						J(o, "id", "pw-item-" + H(i).id), s = ro(o, 1, "", null, s, { completed: H(i).status === "已完成" }), To(l, H(i).status === "已完成"), J(l, "aria-label", e), J(d, "aria-label", t), J(d, "aria-describedby", "pw-due-" + H(i).id), K(p, H(i).title), J(g, "id", "pw-due-" + H(i).id);
+						Y(o, "id", "pw-item-" + H(i).id), s = no(o, 1, "", null, s, { completed: H(i).status === "已完成" }), wo(l, H(i).status === "已完成"), Y(l, "aria-label", e), Y(d, "aria-label", t), Y(d, "aria-describedby", "pw-due-" + H(i).id), K(p, H(i).title), Y(g, "id", "pw-due-" + H(i).id);
 					}, [() => (H(i).status === "已完成" ? n()("取消完成 ", "Reopen ") : n()("完成 ", "Complete ")) + H(i).title, () => n()("查看任务 ", "View task ") + H(i).title]), U("change", l, () => le(H(i))), U("click", d, ({ currentTarget: e }) => se(H(i), H(r), e)), G(e, o);
 				}, (e) => {
-					var t = xg(), i = R(t), a = (e) => {
-						rg(e, { get quadrant() {
+					var t = Sg(), i = R(t), a = (e) => {
+						ig(e, { get quadrant() {
 							return H(r).id;
 						} });
 					}, s = (e) => {
@@ -10107,14 +10116,14 @@ function Fg(e, t) {
 						H(r).id === "urgent" ? e(a) : e(s, -1);
 					});
 					var c = B(i, 2), l = z(c, !0), u = B(c, 2), d = (e) => {
-						var t = yg(), r = z(t, !0);
+						var t = bg(), r = z(t, !0);
 						V((e) => K(r, e), [() => n()("当前没有紧急的重要任务", "No urgent and important tasks")]), G(e, t);
 					};
 					q(u, (e) => {
 						H(r).id === "first" && e(d);
 					});
 					var f = B(u, 2), p = (e) => {
-						var t = yg(), r = z(t, !0);
+						var t = bg(), r = z(t, !0);
 						V((e) => K(r, e), [() => n()("可考虑分配给团队成员", "Consider delegating to a teammate")]), G(e, t);
 					};
 					q(f, (e) => {
@@ -10128,15 +10137,15 @@ function Fg(e, t) {
 				});
 				var f = B(d, 1, !0);
 				P(l), P(c), V((e, t) => {
-					J(s, "id", "pw-quadrant-tasks-" + H(r).id), J(l, "aria-label", e), K(f, t);
+					Y(s, "id", "pw-quadrant-tasks-" + H(r).id), Y(l, "aria-label", e), K(f, t);
 				}, [() => n()(`添加任务到${H(r).title}`, `Add task to ${H(r).title}`), () => n()("添加任务", "Add task")]), U("click", l, ({ currentTarget: e }) => t.createTask(H(r), e)), G(e, a);
 			}, S = (e) => {
-				var t = Cg(), a = R(t), o = z(a, !0), s = B(a, 2), c = R(s);
-				zh(B(c), {
+				var t = wg(), a = R(t), o = z(a, !0), s = B(a, 2), c = R(s);
+				Bh(B(c), {
 					size: 14,
 					"aria-hidden": "true"
 				}), P(s), P(t), V((e, t, n) => {
-					K(o, e), J(s, "id", "pw-view-all-" + H(r).id), J(s, "aria-label", t), K(c, `${n ?? ""} `);
+					K(o, e), Y(s, "id", "pw-view-all-" + H(r).id), Y(s, "aria-label", t), K(c, `${n ?? ""} `);
 				}, [
 					() => n()(`${H(i).length} 项任务`, `${H(i).length} ${H(i).length === 1 ? "task" : "tasks"}`),
 					() => n()(`查看全部${H(r).title}的任务`, `View all tasks in ${H(r).title}`),
@@ -10146,11 +10155,11 @@ function Fg(e, t) {
 			q(b, (e) => {
 				H(d) ? e(x) : e(S, -1);
 			}), P(a), V(() => {
-				J(a, "data-quadrant", H(r).id), J(a, "aria-labelledby", "pw-quadrant-" + H(r).id), J(f, "id", "pw-quadrant-" + H(r).id), K(p, H(r).title), K(m, H(r).label), K(g, H(r).detail);
+				Y(a, "data-quadrant", H(r).id), Y(a, "aria-labelledby", "pw-quadrant-" + H(r).id), Y(f, "id", "pw-quadrant-" + H(r).id), K(p, H(r).title), K(m, H(r).label), K(g, H(r).detail);
 			}), G(e, a);
 		}), P(T), P(i);
 		var E = B(i, 2), ee = (e) => {
-			var t = Tg(), r = R(t), i = R(r);
+			var t = Eg(), r = R(t), i = R(r);
 			ym(i, {
 				size: 17,
 				"aria-hidden": "true"
@@ -10171,31 +10180,31 @@ function Fg(e, t) {
 			H(d) && e(ee);
 		});
 		var te = B(E, 2), ne = R(te), re = (e) => {
-			var r = Mg(), i = R(r), a = z(i, !0), o = B(i, 2), s = z(o), l = B(o, 2), u = (e) => {
-				var t = Eg(), n = z(t, !0);
+			var r = Ng(), i = R(r), a = z(i, !0), o = B(i, 2), s = z(o), l = B(o, 2), u = (e) => {
+				var t = Dg(), n = z(t, !0);
 				V(() => K(n, H(m).description)), G(e, t);
 			};
 			q(l, (e) => {
 				H(m).description && e(u);
 			});
 			var d = B(l, 2), f = (e) => {
-				var t = Og();
-				qa(t, 20, () => H(m).tags, (e) => e, (e, t) => {
-					var r = Dg(), i = z(r, !0);
+				var t = kg();
+				J(t, 20, () => H(m).tags, (e) => e, (e, t) => {
+					var r = Og(), i = z(r, !0);
 					V((e) => K(i, e), [() => Ms(n(), t)]), G(e, r);
-				}), P(t), V((e) => J(t, "aria-label", e), [() => n()("任务标签", "Task tags")]), G(e, t);
+				}), P(t), V((e) => Y(t, "aria-label", e), [() => n()("任务标签", "Task tags")]), G(e, t);
 			};
 			q(d, (e) => {
 				H(m).tags?.length && e(f);
 			});
 			var _ = B(d, 2), v = (e) => {
-				var r = Ag(), i = R(r), a = z(i, !0);
-				qa(B(i, 2), 17, () => H(m).subtasks, za, (e, n, r) => {
-					var i = kg(), a = R(i);
-					Co(a);
+				var r = jg(), i = R(r), a = z(i, !0);
+				J(B(i, 2), 17, () => H(m).subtasks, za, (e, n, r) => {
+					var i = Ag(), a = R(i);
+					So(a);
 					var o = B(a, 1, !0);
 					P(i), V(() => {
-						To(a, H(n).completed), K(o, H(n).title);
+						wo(a, H(n).completed), K(o, H(n).title);
 					}), U("change", a, ({ currentTarget: e }) => {
 						if (!H(m)?.subtasks) return;
 						let n = e.checked;
@@ -10210,11 +10219,11 @@ function Fg(e, t) {
 				H(m).subtasks?.length && e(v);
 			});
 			var y = B(_, 2), b = R(y), x = B(b);
-			Co(x), P(y);
+			So(x), P(y);
 			var S = B(y, 2), C = R(S), w = z(C, !0);
-			qa(B(C, 2), 17, () => H(c), (e) => e.id, (e, t) => {
+			J(B(C, 2), 17, () => H(c), (e) => e.id, (e, t) => {
 				var n = ba(), r = Cn(n), i = (e) => {
-					var n = jg(), r = z(n, !0);
+					var n = Mg(), r = z(n, !0);
 					V(() => K(r, H(t).label)), U("click", n, () => ce(H(t))), G(e, n);
 				};
 				q(r, (e) => {
@@ -10223,7 +10232,7 @@ function Fg(e, t) {
 			}), P(S);
 			var T = B(S, 2), E = z(T, !0);
 			P(r), V((e, t, n, r, i) => {
-				K(a, H(m).title), K(s, `${e ?? ""} · ${t ?? ""}`), K(b, `${n ?? ""} `), wo(x, H(m).dueDate ?? ""), K(w, r), K(E, i);
+				K(a, H(m).title), K(s, `${e ?? ""} · ${t ?? ""}`), K(b, `${n ?? ""} `), Co(x, H(m).dueDate ?? ""), K(w, r), K(E, i);
 			}, [
 				() => t.projects.find((e) => e.id === H(m)?.project)?.name ?? n()("无关联项目", "No project"),
 				() => ks(n(), H(m).status),
@@ -10242,7 +10251,7 @@ function Fg(e, t) {
 		};
 		q(ne, (e) => {
 			H(m) && H(h) && e(re);
-		}), P(te), Io(te, (e) => L(p, e), () => H(p)), V((e, t, n, r, i, a) => {
+		}), P(te), Fo(te, (e) => L(p, e), () => H(p)), V((e, t, n, r, i, a) => {
 			K(l, e), K(_, t), K(v, n), K(x, r), K(C, i), K(w, a);
 		}, [
 			() => n()("紧急程度", "Urgency"),
@@ -10256,7 +10265,7 @@ function Fg(e, t) {
 	q(Ee, (e) => {
 		H(l) === "matrix" && !t.searchResults && e(De);
 	}), P(we), P(de), V((e, n, r, i) => {
-		K(j, e), J(M, "aria-label", n), K(he, r), K(_e, i), J(xe, "hidden", H(l) !== "status" || !!t.searchResults), J(we, "hidden", H(l) !== "matrix" || !!t.searchResults), Te = ro(we, 1, "", null, Te, { expanded: H(d) !== void 0 });
+		K(j, e), Y(M, "aria-label", n), K(he, r), K(_e, i), Y(xe, "hidden", H(l) !== "status" || !!t.searchResults), Y(we, "hidden", H(l) !== "matrix" || !!t.searchResults), Te = no(we, 1, "", null, Te, { expanded: H(d) !== void 0 });
 	}, [
 		() => H(g)?.(n()) ?? "",
 		() => n()("任务看板视图", "Task board views"),
@@ -10270,17 +10279,17 @@ sa([
 	"change"
 ]);
 // node_modules/.pnpm/svelte@5.60.2/node_modules/svelte/src/reactivity/set.js
-var Ig = [
+var Lg = [
 	"forEach",
 	"isDisjointFrom",
 	"isSubsetOf",
 	"isSupersetOf"
-], Lg = [
+], Rg = [
 	"difference",
 	"intersection",
 	"symmetricDifference",
 	"union"
-], Rg = !1, zg = class e extends Set {
+], zg = !1, Bg = class e extends Set {
 	#e = /* @__PURE__ */ new Map();
 	#t = /* @__PURE__ */ I(0);
 	#n = /* @__PURE__ */ I(0);
@@ -10290,18 +10299,18 @@ var Ig = [
 			for (var t of e) super.add(t);
 			this.#n.v = super.size;
 		}
-		Rg || this.#a();
+		zg || this.#a();
 	}
 	#i(e) {
 		return ri === this.#r ? /* @__PURE__ */ I(e) : Zt(e);
 	}
 	#a() {
-		Rg = !0;
+		zg = !0;
 		var t = e.prototype, n = Set.prototype;
-		for (let e of Ig) t[e] = function(...t) {
+		for (let e of Lg) t[e] = function(...t) {
 			return H(this.#t), n[e].apply(this, t);
 		};
-		for (let r of Lg) t[r] = function(...t) {
+		for (let r of Rg) t[r] = function(...t) {
 			H(this.#t);
 			var i = n[r].apply(this, t);
 			return new e(i);
@@ -10347,7 +10356,7 @@ var Ig = [
 	get size() {
 		return H(this.#n);
 	}
-}, Bg = {
+}, Vg = {
 	name: "circle-play",
 	size: 24,
 	node: [["path", { d: "M9 9.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997A1 1 0 0 1 9 14.996z" }], ["circle", {
@@ -10357,20 +10366,20 @@ var Ig = [
 	}]],
 	aliases: ["play-circle"]
 };
-Bg.node;
-var Vg = /* @__PURE__ */ new Set([
+Vg.node;
+var Hg = /* @__PURE__ */ new Set([
 	"$$slots",
 	"$$events",
 	"$$legacy"
 ]);
-function Hg(e, t) {
-	let n = /* @__PURE__ */ Y(t, Vg);
+function Ug(e, t) {
+	let n = /* @__PURE__ */ Xo(t, Hg);
 	ls(e, Qo(() => n, { get icon() {
-		return Bg;
+		return Vg;
 	} }));
 }
 // node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/coffee.svelte
-var Ug = {
+var Wg = {
 	name: "coffee",
 	size: 24,
 	node: [
@@ -10380,62 +10389,62 @@ var Ug = {
 		["path", { d: "M6 2v2" }]
 	]
 };
-Ug.node;
-var Wg = /* @__PURE__ */ new Set([
+Wg.node;
+var Gg = /* @__PURE__ */ new Set([
 	"$$slots",
 	"$$events",
 	"$$legacy"
 ]);
-function Gg(e, t) {
-	let n = /* @__PURE__ */ Y(t, Wg);
+function Kg(e, t) {
+	let n = /* @__PURE__ */ Xo(t, Gg);
 	ls(e, Qo(() => n, { get icon() {
-		return Ug;
+		return Wg;
 	} }));
 }
 // node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/pencil.svelte
-var Kg = {
+var qg = {
 	name: "pencil",
 	size: 24,
 	node: [["path", { d: "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" }], ["path", { d: "m15 5 4 4" }]]
 };
-Kg.node;
-var qg = /* @__PURE__ */ new Set([
+qg.node;
+var Jg = /* @__PURE__ */ new Set([
 	"$$slots",
 	"$$events",
 	"$$legacy"
 ]);
-function Jg(e, t) {
-	let n = /* @__PURE__ */ Y(t, qg);
+function Yg(e, t) {
+	let n = /* @__PURE__ */ Xo(t, Jg);
 	ls(e, Qo(() => n, { get icon() {
-		return Kg;
+		return qg;
 	} }));
 }
 // node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/chevron-left.svelte
-var Yg = {
+var Xg = {
 	name: "chevron-left",
 	size: 24,
 	node: [["path", { d: "m15 18-6-6 6-6" }]]
 };
-Yg.node;
-var Xg = /* @__PURE__ */ new Set([
+Xg.node;
+var Zg = /* @__PURE__ */ new Set([
 	"$$slots",
 	"$$events",
 	"$$legacy"
 ]);
-function Zg(e, t) {
-	let n = /* @__PURE__ */ Y(t, Xg);
+function Qg(e, t) {
+	let n = /* @__PURE__ */ Xo(t, Zg);
 	ls(e, Qo(() => n, { get icon() {
-		return Yg;
+		return Xg;
 	} }));
 }
 // src/TaskList.svelte
-var Qg = /* @__PURE__ */ W("<small class=\"pw-due-label\"> </small>"), $g = /* @__PURE__ */ W("<time> </time><!>", 1), e_ = /* @__PURE__ */ W("<span> </span>"), t_ = /* @__PURE__ */ W("<button class=\"tl-row-quick\" type=\"button\"><!></button>"), n_ = /* @__PURE__ */ W("<!> <button class=\"tl-row-quick\" type=\"button\"><!></button>", 1), r_ = /* @__PURE__ */ W("<button type=\"button\"> </button>"), i_ = /* @__PURE__ */ W("<li class=\"tl-row\" tabindex=\"-1\"><label class=\"tl-row-select\"><input type=\"checkbox\"/></label> <span class=\"tl-rank\"> </span> <button type=\"button\" class=\"tl-title\"> </button> <span><!> <!></span> <span class=\"tl-owner\" role=\"img\"><!></span> <span> </span> <div class=\"tl-row-actions\"><!> <button type=\"button\"><!></button> <div class=\"tl-popover tl-row-menu\" popover=\"\"><button type=\"button\"> </button> <!></div></div></li>"), a_ = /* @__PURE__ */ W("<button type=\"button\"><i class=\"tl-dot\" aria-hidden=\"true\"></i><span> </span><span> </span></button>"), o_ = /* @__PURE__ */ W("<button type=\"button\"><!><span> </span><span> </span></button>"), s_ = /* @__PURE__ */ W("<button type=\"button\" aria-pressed=\"true\"><!><span> </span><span> </span></button>"), c_ = /* @__PURE__ */ W("<option> </option>"), l_ = /* @__PURE__ */ W("<button class=\"tl-scope\" type=\"button\"> </button>"), u_ = /* @__PURE__ */ W("<section class=\"tl-group\"><header><!><h2> </h2><span> </span></header> <ul></ul></section>"), d_ = /* @__PURE__ */ W("<div class=\"tl-empty\"><!><p> </p><button type=\"button\"> </button></div>"), f_ = /* @__PURE__ */ W("<section class=\"tl-panel\" aria-labelledby=\"tl-heading\"><!> <div class=\"tl-heading\"><div><h1 id=\"tl-heading\" tabindex=\"-1\"> </h1><p> </p></div> <div class=\"tl-add-actions\"><button type=\"button\" class=\"tl-add\"><!> </button> <button type=\"button\" class=\"tl-add-more\" popovertarget=\"tl-add-menu\"><!></button> <div id=\"tl-add-menu\" class=\"tl-popover\" popover=\"\"></div></div></div> <div class=\"tl-body\"><details class=\"tl-filters\"><summary> <!></summary> <div class=\"tl-filter-content\"><fieldset><legend> </legend> <!></fieldset> <fieldset><legend> </legend> <!> <!></fieldset> <fieldset><legend> </legend> <!></fieldset> <details class=\"tl-more\"><summary> <!></summary> <label> <select><option> </option><option> </option><!></select></label> <label> <select><option> </option><!></select></label> <label> <select><option> </option><!></select></label> <button type=\"button\"> </button></details></div></details> <section class=\"tl-workspace\"><div class=\"tl-tools\"><!> <!> <label><input id=\"pw-task-select-page\" type=\"checkbox\"/> </label> <select><option> </option><!></select> <select><option> </option><option> </option><option> </option><option> </option></select> <select><option> </option><option> </option><option> </option></select> <div class=\"tl-layout\" role=\"group\"><button type=\"button\"><!> </button> <button type=\"button\"><!> </button></div></div> <div></div> <footer class=\"tl-pagination\"><span aria-live=\"polite\"> </span> <div><span> </span> <button type=\"button\"><!></button> <span class=\"tl-page\" aria-current=\"page\"> </span> <button type=\"button\"><!></button> <select></select></div></footer></section></div></section>");
-function p_(e, t) {
+var $g = /* @__PURE__ */ W("<small class=\"pw-due-label\"> </small>"), e_ = /* @__PURE__ */ W("<time> </time><!>", 1), t_ = /* @__PURE__ */ W("<span> </span>"), n_ = /* @__PURE__ */ W("<button class=\"tl-row-quick\" type=\"button\"><!></button>"), r_ = /* @__PURE__ */ W("<!> <button class=\"tl-row-quick\" type=\"button\"><!></button>", 1), i_ = /* @__PURE__ */ W("<button type=\"button\"> </button>"), a_ = /* @__PURE__ */ W("<li class=\"tl-row\" tabindex=\"-1\"><label class=\"tl-row-select\"><input type=\"checkbox\"/></label> <span class=\"tl-rank\"> </span> <button type=\"button\" class=\"tl-title\"> </button> <span><!> <!></span> <span class=\"tl-owner\" role=\"img\"><!></span> <span> </span> <div class=\"tl-row-actions\"><!> <button type=\"button\"><!></button> <div class=\"tl-popover tl-row-menu\" popover=\"\"><button type=\"button\"> </button> <!></div></div></li>"), o_ = /* @__PURE__ */ W("<button type=\"button\"><i class=\"tl-dot\" aria-hidden=\"true\"></i><span> </span><span> </span></button>"), s_ = /* @__PURE__ */ W("<button type=\"button\"><!><span> </span><span> </span></button>"), c_ = /* @__PURE__ */ W("<button type=\"button\" aria-pressed=\"true\"><!><span> </span><span> </span></button>"), l_ = /* @__PURE__ */ W("<option> </option>"), u_ = /* @__PURE__ */ W("<button class=\"tl-scope\" type=\"button\"> </button>"), d_ = /* @__PURE__ */ W("<section class=\"tl-group\"><header><!><h2> </h2><span> </span></header> <ul></ul></section>"), f_ = /* @__PURE__ */ W("<div class=\"tl-empty\"><!><p> </p><button type=\"button\"> </button></div>"), p_ = /* @__PURE__ */ W("<section class=\"tl-panel\" aria-labelledby=\"tl-heading\"><!> <div class=\"tl-heading\"><div><h1 id=\"tl-heading\" tabindex=\"-1\"> </h1><p> </p></div> <div class=\"tl-add-actions\"><button type=\"button\" class=\"tl-add\"><!> </button> <button type=\"button\" class=\"tl-add-more\" popovertarget=\"tl-add-menu\"><!></button> <div id=\"tl-add-menu\" class=\"tl-popover\" popover=\"\"></div></div></div> <div class=\"tl-body\"><details class=\"tl-filters\"><summary> <!></summary> <div class=\"tl-filter-content\"><fieldset><legend> </legend> <!></fieldset> <fieldset><legend> </legend> <!> <!></fieldset> <fieldset><legend> </legend> <!></fieldset> <details class=\"tl-more\"><summary> <!></summary> <label> <select><option> </option><option> </option><!></select></label> <label> <select><option> </option><!></select></label> <label> <select><option> </option><!></select></label> <button type=\"button\"> </button></details></div></details> <section class=\"tl-workspace\"><div class=\"tl-tools\"><!> <!> <label><input id=\"pw-task-select-page\" type=\"checkbox\"/> </label> <select><option> </option><!></select> <select><option> </option><option> </option><option> </option><option> </option></select> <select><option> </option><option> </option><option> </option></select> <div class=\"tl-layout\" role=\"group\"><button type=\"button\"><!> </button> <button type=\"button\"><!> </button></div></div> <div></div> <footer class=\"tl-pagination\"><span aria-live=\"polite\"> </span> <div><span> </span> <button type=\"button\"><!></button> <span class=\"tl-page\" aria-current=\"page\"> </span> <button type=\"button\"><!></button> <select></select></div></footer></section></div></section>");
+function m_(e, t) {
 	$e(t, !0);
-	let n = () => qo(Es, "$t", i), r = () => qo(Ts, "$language", i), [i, a] = Jo(), o = (e, i = f) => {
+	let n = () => Ko(Es, "$t", i), r = () => Ko(Ts, "$language", i), [i, a] = qo(), o = (e, i = f) => {
 		let a = /* @__PURE__ */ F(() => H(s)[le(i())]);
-		var o = i_(), c = R(o), l = R(c);
-		Co(l), P(c);
+		var o = a_(), c = R(o), l = R(c);
+		So(l), P(c);
 		var u = B(c, 2), d = z(u, !0), p = B(u, 2), m = z(p, !0), h = B(p, 2);
 		let g;
 		var _ = R(h);
@@ -10444,17 +10453,17 @@ function p_(e, t) {
 			"aria-hidden": "true"
 		});
 		var v = B(_, 2), y = (e) => {
-			var a = $g(), o = Cn(a), s = z(o, !0), c = B(o), l = (e) => {
-				var t = Qg(), r = z(t, !0);
+			var a = e_(), o = Cn(a), s = z(o, !0), c = B(o), l = (e) => {
+				var t = $g(), r = z(t, !0);
 				V((e) => K(r, e), [() => n()("已到时间", "Due now")]), G(e, t);
 			}, u = /* @__PURE__ */ F(() => sh(i(), t.now));
 			q(c, (e) => {
 				H(u) && e(l);
 			}), V((e) => {
-				J(o, "datetime", i().dueTime ? `${i().dueDate}T${i().dueTime}` : i().dueDate), K(s, e);
+				Y(o, "datetime", i().dueTime ? `${i().dueDate}T${i().dueTime}` : i().dueDate), K(s, e);
 			}, [() => oh(i().dueDate, i().dueTime, t.today, r())]), G(e, a);
 		}, b = (e) => {
-			var t = e_(), r = z(t, !0);
+			var t = t_(), r = z(t, !0);
 			V((e) => K(r, e), [() => n()("未设日期", "No date")]), G(e, t);
 		};
 		q(v, (e) => {
@@ -10465,21 +10474,21 @@ function p_(e, t) {
 		var S = B(x, 2);
 		let C;
 		var w = z(S, !0), T = B(S, 2), E = R(T), ee = (e) => {
-			var r = n_(), a = Cn(r), o = (e) => {
-				var t = t_();
-				Hg(R(t), {
+			var r = r_(), a = Cn(r), o = (e) => {
+				var t = n_();
+				Ug(R(t), {
 					size: 19,
 					"aria-hidden": "true"
-				}), P(t), V((e) => J(t, "aria-label", e), [() => n()("开始 ", "Start ") + i().title]), U("click", t, () => he(i())), G(e, t);
+				}), P(t), V((e) => Y(t, "aria-label", e), [() => n()("开始 ", "Start ") + i().title]), U("click", t, () => he(i())), G(e, t);
 			};
 			q(a, (e) => {
 				i().status === "待办" && e(o);
 			});
 			var s = B(a, 2);
-			Jg(R(s), {
+			Yg(R(s), {
 				size: 19,
 				"aria-hidden": "true"
-			}), P(s), V((e) => J(s, "aria-label", e), [() => n()("编辑 ", "Edit ") + i().title]), U("click", s, ({ currentTarget: e }) => t.editTask(i(), e)), G(e, r);
+			}), P(s), V((e) => Y(s, "aria-label", e), [() => n()("编辑 ", "Edit ") + i().title]), U("click", s, ({ currentTarget: e }) => t.editTask(i(), e)), G(e, r);
 		};
 		q(E, (e) => {
 			H(a).id === "first" && e(ee);
@@ -10490,13 +10499,13 @@ function p_(e, t) {
 			"aria-hidden": "true"
 		}), P(te);
 		var ie = B(te, 2), D = R(ie), O = z(D);
-		qa(B(D, 2), 16, () => Fm.filter((e) => e !== i().status), (e) => e, (e, t) => {
-			var r = r_(), a = z(r, !0);
+		J(B(D, 2), 16, () => Fm.filter((e) => e !== i().status), (e) => e, (e, t) => {
+			var r = i_(), a = z(r, !0);
 			V((e) => K(a, e), [() => n()(`设为${t}`, `Set to ${ks(n(), t)}`)]), U("click", r, ({ currentTarget: e }) => {
 				e.parentElement && ge(i(), t, e.parentElement);
 			}), G(e, r);
 		}), P(ie), P(T), P(o), V((e, n, r, s, c) => {
-			J(o, "id", "pw-item-" + i().id), J(o, "data-tone", H(a).id), To(l, e), J(l, "aria-label", n), J(u, "title", H(a).title), K(d, H(a).rank), K(m, i().title), g = ro(h, 1, "tl-date", null, g, { today: i().dueDate === t.today }), J(x, "title", t.owner), J(x, "aria-label", t.owner), C = ro(S, 1, "tl-tag", null, C, { empty: !i().tags?.length && !H(re)[i().project] }), K(w, r), J(te, "aria-label", s), J(te, "popovertarget", "tl-actions-" + i().id), J(ie, "id", "tl-actions-" + i().id), K(O, `${c ?? ""}`);
+			Y(o, "id", "pw-item-" + i().id), Y(o, "data-tone", H(a).id), wo(l, e), Y(l, "aria-label", n), Y(u, "title", H(a).title), K(d, H(a).rank), K(m, i().title), g = no(h, 1, "tl-date", null, g, { today: i().dueDate === t.today }), Y(x, "title", t.owner), Y(x, "aria-label", t.owner), C = no(S, 1, "tl-tag", null, C, { empty: !i().tags?.length && !H(re)[i().project] }), K(w, r), Y(te, "aria-label", s), Y(te, "popovertarget", "tl-actions-" + i().id), Y(ie, "id", "tl-actions-" + i().id), K(O, `${c ?? ""}`);
 		}, [
 			() => ne.has(i().id),
 			() => n()("选择 ", "Select ") + i().title,
@@ -10533,28 +10542,28 @@ function p_(e, t) {
 			id: "later",
 			title: n()("不重要 · 不紧急", "Not important · Not urgent"),
 			rank: n()("低", "Low"),
-			icon: Gg
+			icon: Kg
 		}
 	]), c = /* @__PURE__ */ F(() => [
 		{
 			value: "",
 			title: n()("全部", "All"),
-			icon: Ih
+			icon: Lh
 		},
 		{
 			value: "待办",
 			title: n()("未开始", "To do"),
-			icon: Ih
+			icon: Lh
 		},
 		{
 			value: "进行中",
 			title: n()("进行中", "In progress"),
-			icon: Hg
+			icon: Ug
 		},
 		{
 			value: "已完成",
 			title: n()("已完成", "Completed"),
-			icon: Ih
+			icon: Lh
 		}
 	]), l = /* @__PURE__ */ F(() => [
 		{
@@ -10573,7 +10582,7 @@ function p_(e, t) {
 			value: "month",
 			title: n()("本月", "This month")
 		}
-	]), u = $o(t, "filter", 15), d = $o(t, "scope", 15, ""), p = $o(t, "project", 15, ""), m = $o(t, "heading", 15), h = /* @__PURE__ */ I(""), g = /* @__PURE__ */ I(""), _ = /* @__PURE__ */ I(""), v = /* @__PURE__ */ I(""), y = /* @__PURE__ */ I("default"), b = /* @__PURE__ */ I("priority"), x = /* @__PURE__ */ I("rows"), S = /* @__PURE__ */ I(20), C = /* @__PURE__ */ I(1), w = /* @__PURE__ */ I(void 0), T, E, ee, te = matchMedia("(min-width: 40rem)").matches, ne = new zg(), re = /* @__PURE__ */ F(() => Object.fromEntries(t.projects.map((e) => [e.id, e.name]))), ie = /* @__PURE__ */ F(() => [...new Set(t.tasks.flatMap((e) => e.tags ?? []))]), D = /* @__PURE__ */ F(() => rh(t.today)), O = /* @__PURE__ */ F(() => {
+	]), u = $o(t, "filter", 15), d = $o(t, "scope", 15, ""), p = $o(t, "project", 15, ""), m = $o(t, "heading", 15), h = /* @__PURE__ */ I(""), g = /* @__PURE__ */ I(""), _ = /* @__PURE__ */ I(""), v = /* @__PURE__ */ I(""), y = /* @__PURE__ */ I("default"), b = /* @__PURE__ */ I("priority"), x = /* @__PURE__ */ I("rows"), S = /* @__PURE__ */ I(20), C = /* @__PURE__ */ I(1), w = /* @__PURE__ */ I(void 0), T, E, ee, te = matchMedia("(min-width: 40rem)").matches, ne = new Bg(), re = /* @__PURE__ */ F(() => Object.fromEntries(t.projects.map((e) => [e.id, e.name]))), ie = /* @__PURE__ */ F(() => [...new Set(t.tasks.flatMap((e) => e.tags ?? []))]), D = /* @__PURE__ */ F(() => rh(t.today)), O = /* @__PURE__ */ F(() => {
 		let e = H(h).trim().toLowerCase(), n = t.tasks.filter((n) => nh(n, d(), t.today) && (!H(g) || ih(n) === H(g)) && ue(n, u()) && A(n, H(_)) && (!p() || n.project === p()) && (!H(v) || n.tags?.includes(H(v))) && (!e || [
 			n.title,
 			n.description,
@@ -10589,7 +10598,7 @@ function p_(e, t) {
 	}] : H(b) === "status" ? Fm.map((e) => ({
 		id: e,
 		title: ks(n(), e),
-		icon: Ih,
+		icon: Lh,
 		tasks: H(k).filter((t) => t.status === e)
 	})) : H(s).map((e) => ({
 		...e,
@@ -10643,7 +10652,7 @@ function p_(e, t) {
 	async function ge(e, n, r) {
 		r.hidePopover(), t.setStatus(e.id, n), await Li(), (document.getElementById(`pw-item-${e.id}`) ?? m())?.focus();
 	}
-	var N = { reveal: M }, _e = f_(), ve = R(_e);
+	var N = { reveal: M }, _e = p_(), ve = R(_e);
 	th(ve, {
 		get reminderBell() {
 			return t.reminderBell;
@@ -10657,7 +10666,7 @@ function p_(e, t) {
 		}
 	});
 	var ye = B(ve, 2), be = R(ye), xe = R(be), Se = z(xe, !0);
-	Io(xe, (e) => m(e), () => m());
+	Fo(xe, (e) => m(e), () => m());
 	var Ce = z(B(xe), !0);
 	P(be);
 	var we = B(be, 2), Te = R(we), Ee = R(Te);
@@ -10671,35 +10680,35 @@ function p_(e, t) {
 	Qp(R(Oe), {
 		size: 18,
 		"aria-hidden": "true"
-	}), P(Oe), Io(Oe, (e) => E = e, () => E);
+	}), P(Oe), Fo(Oe, (e) => E = e, () => E);
 	var ke = B(Oe, 2);
-	qa(ke, 21, () => H(s), (e) => e.id, (e, n) => {
-		var r = r_(), i = z(r, !0);
+	J(ke, 21, () => H(s), (e) => e.id, (e, n) => {
+		var r = i_(), i = z(r, !0);
 		V(() => K(i, H(n).title)), U("click", r, () => {
 			T.hidePopover(), t.createTask(E, {
 				priority: H(n).id === "first" || H(n).id === "plan" ? "高" : "普通",
 				urgent: H(n).id === "first" || H(n).id === "urgent"
 			});
 		}), G(e, r);
-	}), P(ke), Io(ke, (e) => T = e, () => T), P(we), P(ye);
+	}), P(ke), Fo(ke, (e) => T = e, () => T), P(we), P(ye);
 	var Ae = B(ye, 2), je = R(Ae), Me = R(je), Ne = R(Me);
 	Qp(B(Ne), {
 		size: 16,
 		"aria-hidden": "true"
 	}), P(Me);
 	var Pe = B(Me, 2), Fe = R(Pe), Ie = R(Fe), Le = z(Ie, !0);
-	qa(B(Ie, 2), 17, () => H(s), (e) => e.id, (e, n) => {
-		var r = a_(), i = B(R(r)), a = z(i, !0), o = z(B(i), !0);
+	J(B(Ie, 2), 17, () => H(s), (e) => e.id, (e, n) => {
+		var r = o_(), i = B(R(r)), a = z(i, !0), o = z(B(i), !0);
 		P(r), V((e) => {
-			J(r, "data-tone", H(n).id), J(r, "aria-pressed", H(g) === H(n).id), K(a, H(n).title), K(o, e);
+			Y(r, "data-tone", H(n).id), Y(r, "aria-pressed", H(g) === H(n).id), K(a, H(n).title), K(o, e);
 		}, [() => t.tasks.filter((e) => ih(e) === H(n).id).length]), U("click", r, () => {
 			L(g, H(g) === H(n).id ? "" : H(n).id, !0), j();
 		}), G(e, r);
 	}), P(Fe);
 	var Re = B(Fe, 2), ze = R(Re), Be = z(ze, !0), Ve = B(ze, 2);
-	qa(Ve, 17, () => H(c), (e) => e.value, (e, n) => {
-		var r = o_(), i = R(r);
-		eo(i, () => H(n).icon, (e, t) => {
+	J(Ve, 17, () => H(c), (e) => e.value, (e, n) => {
+		var r = s_(), i = R(r);
+		$a(i, () => H(n).icon, (e, t) => {
 			t(e, {
 				size: 17,
 				"aria-hidden": "true"
@@ -10707,14 +10716,14 @@ function p_(e, t) {
 		});
 		var a = B(i), o = z(a, !0), s = z(B(a), !0);
 		P(r), V((e) => {
-			J(r, "aria-pressed", u() === H(n).value), K(o, H(n).title), K(s, e);
+			Y(r, "aria-pressed", u() === H(n).value), K(o, H(n).title), K(s, e);
 		}, [() => t.tasks.filter((e) => ue(e, H(n).value)).length]), U("click", r, () => {
 			u(H(n).value), j();
 		}), G(e, r);
 	});
 	var He = B(Ve, 2), Ue = (e) => {
-		var r = s_(), i = R(r);
-		Ih(i, {
+		var r = c_(), i = R(r);
+		Lh(i, {
 			size: 17,
 			"aria-hidden": "true"
 		});
@@ -10729,15 +10738,15 @@ function p_(e, t) {
 		(u() === "pending" || u() === "待验收") && e(Ue);
 	}), P(Re);
 	var We = B(Re, 2), Ge = R(We), Ke = z(Ge, !0);
-	qa(B(Ge, 2), 17, () => H(l), (e) => e.value, (e, n) => {
-		var r = o_(), i = R(r);
+	J(B(Ge, 2), 17, () => H(l), (e) => e.value, (e, n) => {
+		var r = s_(), i = R(r);
 		Tc(i, {
 			size: 17,
 			"aria-hidden": "true"
 		});
 		var a = B(i), o = z(a, !0), s = z(B(a), !0);
 		P(r), V((e) => {
-			J(r, "aria-pressed", H(_) === H(n).value), K(o, H(n).title), K(s, e);
+			Y(r, "aria-pressed", H(_) === H(n).value), K(o, H(n).title), K(s, e);
 		}, [() => H(n).value ? t.tasks.filter((e) => A(e, H(n).value)).length : ""]), U("click", r, () => {
 			L(_, H(n).value, !0), j();
 		}), G(e, r);
@@ -10750,32 +10759,32 @@ function p_(e, t) {
 	var Xe = B(Je, 2), Ze = R(Xe, !0), Qe = B(Ze), tt = R(Qe), nt = z(tt, !0);
 	tt.value = tt.__value = "";
 	var rt = B(tt), it = z(rt, !0);
-	rt.value = rt.__value = "pending", qa(B(rt), 16, () => Fm, (e) => e, (e, t) => {
-		var r = c_(), i = z(r, !0), a = {};
+	rt.value = rt.__value = "pending", J(B(rt), 16, () => Fm, (e) => e, (e, t) => {
+		var r = l_(), i = z(r, !0), a = {};
 		V((e) => {
 			K(i, e), a !== (a = t) && (r.value = (r.__value = a) ?? "");
 		}, [() => ks(n(), t)]), G(e, r);
-	}), P(Qe), uo(Qe), P(Xe);
+	}), P(Qe), lo(Qe), P(Xe);
 	var at = B(Xe, 2), ot = R(at, !0), st = B(ot), ct = R(st), lt = z(ct, !0);
-	ct.value = ct.__value = "", qa(B(ct), 17, () => t.projects, (e) => e.id, (e, t) => {
-		var n = c_(), r = z(n, !0), i = {};
+	ct.value = ct.__value = "", J(B(ct), 17, () => t.projects, (e) => e.id, (e, t) => {
+		var n = l_(), r = z(n, !0), i = {};
 		V(() => {
 			K(r, H(t).name), i !== (i = H(t).id) && (n.value = (n.__value = i) ?? "");
 		}), G(e, n);
-	}), P(st), uo(st), P(at);
+	}), P(st), lo(st), P(at);
 	var ut = B(at, 2), dt = R(ut, !0), ft = B(dt), pt = R(ft), mt = z(pt, !0);
-	pt.value = pt.__value = "", qa(B(pt), 16, () => H(ie), (e) => e, (e, t) => {
-		var r = c_(), i = z(r, !0), a = {};
+	pt.value = pt.__value = "", J(B(pt), 16, () => H(ie), (e) => e, (e, t) => {
+		var r = l_(), i = z(r, !0), a = {};
 		V((e) => {
 			K(i, e), a !== (a = t) && (r.value = (r.__value = a) ?? "");
 		}, [() => Ms(n(), t)]), G(e, r);
-	}), P(ft), uo(ft), P(ut);
+	}), P(ft), lo(ft), P(ut);
 	var ht = B(ut, 2), gt = z(ht, !0);
 	P(qe), P(Pe), P(je);
 	var _t = B(je, 2), vt = R(_t), yt = R(vt), bt = (e) => {
-		var t = l_(), r = z(t);
+		var t = u_(), r = z(t);
 		V((e, n) => {
-			J(t, "aria-label", e), K(r, `${n ?? ""} ×`);
+			Y(t, "aria-label", e), K(r, `${n ?? ""} ×`);
 		}, [() => n()("清除工作台筛选", "Clear workbench filter"), () => d() === "due" ? n()("今日到期", "Due today") : d() === "urgent" ? n()("紧急待办", "Urgent tasks") : n()("今日完成", "Completed today")]), U("click", t, () => {
 			d(""), j();
 		}), G(e, t);
@@ -10784,9 +10793,9 @@ function p_(e, t) {
 		d() && e(bt);
 	});
 	var xt = B(yt, 2), St = (e) => {
-		var t = l_(), r = z(t);
+		var t = u_(), r = z(t);
 		V((e, n) => {
-			J(t, "aria-label", e), K(r, `${n ?? ""} ×`);
+			Y(t, "aria-label", e), K(r, `${n ?? ""} ×`);
 		}, [() => n()("清除项目筛选", "Clear project filter"), () => H(re)[p()] ?? n()("未知项目", "Unknown project")]), U("click", t, () => {
 			p(""), j();
 		}), G(e, t);
@@ -10795,12 +10804,12 @@ function p_(e, t) {
 		p() && e(St);
 	});
 	var Ct = B(xt, 2), wt = R(Ct);
-	Co(wt);
+	So(wt);
 	var Tt = B(wt, 1, !0);
 	P(Ct);
 	var Et = B(Ct, 2), Dt = R(Et), Ot = z(Dt, !0);
-	Dt.value = Dt.__value = "", qa(B(Dt), 16, () => Fm, (e) => e, (e, t) => {
-		var r = c_(), i = z(r, !0), a = {};
+	Dt.value = Dt.__value = "", J(B(Dt), 16, () => Fm, (e) => e, (e, t) => {
+		var r = l_(), i = z(r, !0), a = {};
 		V((e) => {
 			K(i, e), a !== (a = t) && (r.value = (r.__value = a) ?? "");
 		}, [() => n()(`设为${t}`, `Set to ${ks(n(), t)}`)]), G(e, r);
@@ -10812,13 +10821,13 @@ function p_(e, t) {
 	var Pt = B(Mt), Ft = z(Pt, !0);
 	Pt.value = Pt.__value = "name";
 	var It = B(Pt), Lt = z(It, !0);
-	It.value = It.__value = "newest", P(kt), uo(kt);
+	It.value = It.__value = "newest", P(kt), lo(kt);
 	var Rt = B(kt, 2), zt = R(Rt), Bt = z(zt, !0);
 	zt.value = zt.__value = "priority";
 	var Vt = B(zt), Ht = z(Vt, !0);
 	Vt.value = Vt.__value = "status";
 	var Ut = B(Vt), Wt = z(Ut, !0);
-	Ut.value = Ut.__value = "none", P(Rt), uo(Rt);
+	Ut.value = Ut.__value = "none", P(Rt), lo(Rt);
 	var Gt = B(Rt, 2), Kt = R(Gt), qt = R(Kt);
 	Sm(qt, {
 		size: 19,
@@ -10835,9 +10844,9 @@ function p_(e, t) {
 	P(Yt), P(Gt), P(vt);
 	var Qt = B(vt, 2);
 	let $t;
-	qa(Qt, 21, () => H(se).filter((e) => e.tasks.length), (e) => e.id, (e, t) => {
-		var r = u_(), i = R(r), a = R(i);
-		eo(a, () => H(t).icon, (e, t) => {
+	J(Qt, 21, () => H(se).filter((e) => e.tasks.length), (e) => e.id, (e, t) => {
+		var r = d_(), i = R(r), a = R(i);
+		$a(a, () => H(t).icon, (e, t) => {
 			t(e, {
 				size: 25,
 				"aria-hidden": "true"
@@ -10846,13 +10855,13 @@ function p_(e, t) {
 		var s = B(a), c = z(s, !0), l = z(B(s), !0);
 		P(i);
 		var u = B(i, 2);
-		qa(u, 21, () => H(t).tasks, (e) => e.id, (e, t) => {
+		J(u, 21, () => H(t).tasks, (e) => e.id, (e, t) => {
 			o(e, () => H(t));
 		}), P(u), P(r), V((e) => {
-			J(r, "data-tone", H(t).id), J(r, "aria-labelledby", "tl-group-" + H(t).id), J(s, "id", "tl-group-" + H(t).id), K(c, H(t).title), K(l, e);
+			Y(r, "data-tone", H(t).id), Y(r, "aria-labelledby", "tl-group-" + H(t).id), Y(s, "id", "tl-group-" + H(t).id), K(c, H(t).title), K(l, e);
 		}, [() => n()(`（${H(t).tasks.length} 项）`, `(${H(t).tasks.length})`)]), G(e, r);
 	}, (e) => {
-		var t = d_(), r = R(t);
+		var t = f_(), r = R(t);
 		Sm(r, {
 			size: 28,
 			"aria-hidden": "true"
@@ -10861,29 +10870,29 @@ function p_(e, t) {
 		P(t), V((e, t) => {
 			K(a, e), K(s, t);
 		}, [() => n()("没有符合条件的任务", "No matching tasks"), () => n()("清除筛选", "Clear filters")]), U("click", o, de), G(e, t);
-	}), P(Qt), Io(Qt, (e) => ee = e, () => ee);
+	}), P(Qt), Fo(Qt, (e) => ee = e, () => ee);
 	var en = B(Qt, 2), tn = R(en), nn = z(tn, !0), rn = B(tn, 2), an = R(rn), on = z(an, !0), sn = B(an, 2);
-	Zg(R(sn), {
+	Qg(R(sn), {
 		size: 17,
 		"aria-hidden": "true"
 	}), P(sn);
 	var cn = B(sn, 2), ln = z(cn, !0), un = B(cn, 2);
-	zh(R(un), {
+	Bh(R(un), {
 		size: 17,
 		"aria-hidden": "true"
 	}), P(un);
 	var dn = B(un, 2);
-	qa(dn, 20, () => [
+	J(dn, 20, () => [
 		20,
 		50,
 		100
 	], (e) => e, (e, t) => {
-		var r = c_(), i = z(r), a = {};
+		var r = l_(), i = z(r), a = {};
 		V((e) => {
 			K(i, `${t ?? ""} / ${e ?? ""}`), a !== (a = t) && (r.value = (r.__value = a) ?? "");
 		}, [() => n()("页", "page")]), G(e, r);
-	}), P(dn), uo(dn), P(rn), P(en), P(_t), P(Ae), P(_e), V((e, t, n, r, i, a, o, s, c, l, u, d, f, p, m, h, g, _, v, y, b, S, C, w, T, E, ee, re, ie, D, O, se, le, ue, A, j, de, fe) => {
-		K(Se, e), K(Ce, t), K(De, n), J(Oe, "aria-label", r), je.open = te, K(Ne, `${i ?? ""} `), K(Le, a), K(Be, o), K(Ke, s), K(Ye, `${c ?? ""} `), K(Ze, l), K(nt, u), K(it, d), K(ot, f), K(lt, p), K(dt, m), K(mt, h), K(gt, g), J(_t, "aria-label", _), To(wt, H(k).length > 0 && H(ce) === H(k).length), wt.indeterminate = H(ce) > 0 && H(ce) < H(k).length, wt.disabled = !H(k).length, K(Tt, v), J(Et, "aria-label", y), Et.disabled = !ne.size, K(Ot, b), J(kt, "aria-label", S), K(jt, C), K(Nt, w), K(Ft, T), K(Lt, E), J(Rt, "aria-label", ee), K(Bt, re), K(Ht, ie), K(Wt, D), J(Gt, "aria-label", O), J(Kt, "aria-pressed", H(x) === "rows"), K(Jt, se), J(Yt, "aria-pressed", H(x) === "cards"), K(Zt, le), $t = ro(Qt, 1, "tl-groups", null, $t, { cards: H(x) === "cards" }), K(nn, ue), K(on, A), J(sn, "aria-label", j), sn.disabled = H(oe) <= 1, K(ln, H(oe)), J(un, "aria-label", de), un.disabled = H(oe) >= H(ae), J(dn, "aria-label", fe);
+	}), P(dn), lo(dn), P(rn), P(en), P(_t), P(Ae), P(_e), V((e, t, n, r, i, a, o, s, c, l, u, d, f, p, m, h, g, _, v, y, b, S, C, w, T, E, ee, re, ie, D, O, se, le, ue, A, j, de, fe) => {
+		K(Se, e), K(Ce, t), K(De, n), Y(Oe, "aria-label", r), je.open = te, K(Ne, `${i ?? ""} `), K(Le, a), K(Be, o), K(Ke, s), K(Ye, `${c ?? ""} `), K(Ze, l), K(nt, u), K(it, d), K(ot, f), K(lt, p), K(dt, m), K(mt, h), K(gt, g), Y(_t, "aria-label", _), wo(wt, H(k).length > 0 && H(ce) === H(k).length), wt.indeterminate = H(ce) > 0 && H(ce) < H(k).length, wt.disabled = !H(k).length, K(Tt, v), Y(Et, "aria-label", y), Et.disabled = !ne.size, K(Ot, b), Y(kt, "aria-label", S), K(jt, C), K(Nt, w), K(Ft, T), K(Lt, E), Y(Rt, "aria-label", ee), K(Bt, re), K(Ht, ie), K(Wt, D), Y(Gt, "aria-label", O), Y(Kt, "aria-pressed", H(x) === "rows"), K(Jt, se), Y(Yt, "aria-pressed", H(x) === "cards"), K(Zt, le), $t = no(Qt, 1, "tl-groups", null, $t, { cards: H(x) === "cards" }), K(nn, ue), K(on, A), Y(sn, "aria-label", j), sn.disabled = H(oe) <= 1, K(ln, H(oe)), Y(un, "aria-label", de), un.disabled = H(oe) >= H(ae), Y(dn, "aria-label", fe);
 	}, [
 		() => n()("任务清单", "Task list"),
 		() => n()("管理所有任务，按优先级高效处理", "Manage and prioritize all your tasks"),
@@ -10923,13 +10932,13 @@ function p_(e, t) {
 		() => n()("上一页", "Previous page"),
 		() => n()("下一页", "Next page"),
 		() => n()("每页任务数", "Tasks per page")
-	]), U("click", Te, ({ currentTarget: e }) => t.createTask(e)), U("change", Qe, j), fo(Qe, u), U("change", st, j), fo(st, p), U("change", ft, j), fo(ft, () => H(v), (e) => L(v, e)), U("click", ht, de), U("change", wt, ({ currentTarget: e }) => pe(e.checked)), U("change", Et, me), U("change", kt, () => L(C, 1)), fo(kt, () => H(y), (e) => L(y, e)), U("change", Rt, () => L(C, 1)), fo(Rt, () => H(b), (e) => L(b, e)), U("click", Kt, () => L(x, "rows")), U("click", Yt, () => L(x, "cards")), U("click", sn, () => fe(H(oe) - 1)), U("click", un, () => fe(H(oe) + 1)), U("change", dn, () => fe(1)), fo(dn, () => H(S), (e) => L(S, e)), G(e, _e);
+	]), U("click", Te, ({ currentTarget: e }) => t.createTask(e)), U("change", Qe, j), uo(Qe, u), U("change", st, j), uo(st, p), U("change", ft, j), uo(ft, () => H(v), (e) => L(v, e)), U("click", ht, de), U("change", wt, ({ currentTarget: e }) => pe(e.checked)), U("change", Et, me), U("change", kt, () => L(C, 1)), uo(kt, () => H(y), (e) => L(y, e)), U("change", Rt, () => L(C, 1)), uo(Rt, () => H(b), (e) => L(b, e)), U("click", Kt, () => L(x, "rows")), U("click", Yt, () => L(x, "cards")), U("click", sn, () => fe(H(oe) - 1)), U("click", un, () => fe(H(oe) + 1)), U("change", dn, () => fe(1)), uo(dn, () => H(S), (e) => L(S, e)), G(e, _e);
 	var fn = et(N);
 	return a(), fn;
 }
 sa(["change", "click"]);
 // node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/circle-plus.svelte
-var m_ = {
+var h_ = {
 	name: "circle-plus",
 	size: 24,
 	node: [
@@ -10943,56 +10952,56 @@ var m_ = {
 	],
 	aliases: ["plus-circle"]
 };
-m_.node;
-var h_ = /* @__PURE__ */ new Set([
+h_.node;
+var g_ = /* @__PURE__ */ new Set([
 	"$$slots",
 	"$$events",
 	"$$legacy"
 ]);
-function g_(e, t) {
-	let n = /* @__PURE__ */ Y(t, h_);
+function __(e, t) {
+	let n = /* @__PURE__ */ Xo(t, g_);
 	ls(e, Qo(() => n, { get icon() {
-		return m_;
+		return h_;
 	} }));
 }
 // node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/x.svelte
-var __ = {
+var v_ = {
 	name: "x",
 	size: 24,
 	node: [["path", { d: "M18 6 6 18" }], ["path", { d: "m6 6 12 12" }]]
 };
-__.node;
-var v_ = /* @__PURE__ */ new Set([
+v_.node;
+var y_ = /* @__PURE__ */ new Set([
 	"$$slots",
 	"$$events",
 	"$$legacy"
 ]);
-function y_(e, t) {
-	let n = /* @__PURE__ */ Y(t, v_);
+function b_(e, t) {
+	let n = /* @__PURE__ */ Xo(t, y_);
 	ls(e, Qo(() => n, { get icon() {
-		return __;
+		return v_;
 	} }));
 }
 // node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/star.svelte
-var b_ = {
+var x_ = {
 	name: "star",
 	size: 24,
 	node: [["path", { d: "M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z" }]]
 };
-b_.node;
-var x_ = /* @__PURE__ */ new Set([
+x_.node;
+var S_ = /* @__PURE__ */ new Set([
 	"$$slots",
 	"$$events",
 	"$$legacy"
 ]);
-function S_(e, t) {
-	let n = /* @__PURE__ */ Y(t, x_);
+function C_(e, t) {
+	let n = /* @__PURE__ */ Xo(t, S_);
 	ls(e, Qo(() => n, { get icon() {
-		return b_;
+		return x_;
 	} }));
 }
 // node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/tag.svelte
-var C_ = {
+var w_ = {
 	name: "tag",
 	size: 24,
 	node: [["path", { d: "M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" }], ["circle", {
@@ -11002,23 +11011,23 @@ var C_ = {
 		fill: "currentColor"
 	}]]
 };
-C_.node;
-var w_ = /* @__PURE__ */ new Set([
+w_.node;
+var T_ = /* @__PURE__ */ new Set([
 	"$$slots",
 	"$$events",
 	"$$legacy"
 ]);
-function T_(e, t) {
-	let n = /* @__PURE__ */ Y(t, w_);
+function E_(e, t) {
+	let n = /* @__PURE__ */ Xo(t, T_);
 	ls(e, Qo(() => n, { get icon() {
-		return C_;
+		return w_;
 	} }));
 }
 // src/TaskCreateForm.svelte
-var E_ = /* @__PURE__ */ W("<div class=\"pw-task-calendar\"><button type=\"button\" class=\"wp-secondary-action\"> </button> <small> </small></div>"), D_ = /* @__PURE__ */ W("<button type=\"button\"> </button>"), O_ = /* @__PURE__ */ W("<li><span> </span><button type=\"button\"><!></button></li>"), k_ = /* @__PURE__ */ W("<ul class=\"pw-task-subtasks\"></ul>"), A_ = /* @__PURE__ */ W("<option> </option>"), j_ = /* @__PURE__ */ W("<p class=\"ws-form-error\" role=\"alert\"> </p>"), M_ = /* @__PURE__ */ W("<form class=\"pw-task-form\"><header><h2 id=\"pw-task-drawer-title\"><!> </h2> <button type=\"button\" class=\"pw-task-drawer-close\"><!></button></header> <div class=\"pw-task-form-body\"><label class=\"pw-task-field\"><span> <span class=\"pw-task-required\" aria-hidden=\"true\">*</span></span> <input name=\"title\" required=\"\" pattern=\".*\\S.*\"/> <span class=\"pw-task-counter\"> </span></label> <label class=\"pw-task-field pw-task-description\"><span> </span> <textarea name=\"description\" rows=\"4\"></textarea> <span class=\"pw-task-counter\"> </span></label> <fieldset class=\"pw-task-dimensions\"><legend> </legend> <div class=\"pw-task-segment\" role=\"group\" aria-labelledby=\"pw-task-importance\"><span id=\"pw-task-importance\"><!> </span> <div><label><input type=\"radio\" name=\"priority\" value=\"高\"/><span> </span></label> <label><input type=\"radio\" name=\"priority\" value=\"普通\"/><span> </span></label></div></div> <div class=\"pw-task-segment\" role=\"group\" aria-labelledby=\"pw-task-urgency\"><span id=\"pw-task-urgency\"><!> </span> <div><label><input type=\"radio\" name=\"urgent\" value=\"yes\"/><span> </span></label> <label><input type=\"radio\" name=\"urgent\" value=\"no\"/><span> </span></label></div></div></fieldset> <div class=\"pw-task-schedule\"><label class=\"pw-task-field\"><span> </span><span class=\"pw-task-field-icon\"><!><input name=\"dueDate\" type=\"date\"/></span></label> <label class=\"pw-task-field\"><span> </span><input name=\"dueTime\" type=\"time\"/></label> <label class=\"pw-task-field\"><span> </span><select name=\"reminderMinutes\"><option> </option><option> </option><option> </option><option> </option><option> </option></select></label> <small> </small></div> <!> <div class=\"pw-task-field\"><label for=\"pw-task-tag\"> </label> <div class=\"pw-task-field-icon\"><!> <input id=\"pw-task-tag\" maxlength=\"24\"/></div> <div class=\"pw-task-tags\"><!> <!></div></div> <div class=\"pw-task-field\"><label for=\"pw-task-subtask\"> </label> <!> <div class=\"pw-task-subtask-input\"><input id=\"pw-task-subtask\" maxlength=\"80\"/><button type=\"button\"><!></button></div></div> <details class=\"pw-task-options\"><summary> <!></summary> <label class=\"pw-task-field\"><span> </span><select name=\"project\"><option> </option><!></select></label></details> <!></div> <footer><button type=\"button\"> </button> <button type=\"submit\"><!> </button></footer></form>");
-function N_(e, t) {
+var D_ = /* @__PURE__ */ W("<div class=\"pw-task-calendar\"><button type=\"button\" class=\"wp-secondary-action\"> </button> <small> </small></div>"), O_ = /* @__PURE__ */ W("<button type=\"button\"> </button>"), k_ = /* @__PURE__ */ W("<li><span> </span><button type=\"button\"><!></button></li>"), A_ = /* @__PURE__ */ W("<ul class=\"pw-task-subtasks\"></ul>"), j_ = /* @__PURE__ */ W("<option> </option>"), M_ = /* @__PURE__ */ W("<p class=\"ws-form-error\" role=\"alert\"> </p>"), N_ = /* @__PURE__ */ W("<form class=\"pw-task-form\"><header><h2 id=\"pw-task-drawer-title\"><!> </h2> <button type=\"button\" class=\"pw-task-drawer-close\"><!></button></header> <div class=\"pw-task-form-body\"><label class=\"pw-task-field\"><span> <span class=\"pw-task-required\" aria-hidden=\"true\">*</span></span> <input name=\"title\" required=\"\" pattern=\".*\\S.*\"/> <span class=\"pw-task-counter\"> </span></label> <label class=\"pw-task-field pw-task-description\"><span> </span> <textarea name=\"description\" rows=\"4\"></textarea> <span class=\"pw-task-counter\"> </span></label> <fieldset class=\"pw-task-dimensions\"><legend> </legend> <div class=\"pw-task-segment\" role=\"group\" aria-labelledby=\"pw-task-importance\"><span id=\"pw-task-importance\"><!> </span> <div><label><input type=\"radio\" name=\"priority\" value=\"高\"/><span> </span></label> <label><input type=\"radio\" name=\"priority\" value=\"普通\"/><span> </span></label></div></div> <div class=\"pw-task-segment\" role=\"group\" aria-labelledby=\"pw-task-urgency\"><span id=\"pw-task-urgency\"><!> </span> <div><label><input type=\"radio\" name=\"urgent\" value=\"yes\"/><span> </span></label> <label><input type=\"radio\" name=\"urgent\" value=\"no\"/><span> </span></label></div></div></fieldset> <div class=\"pw-task-schedule\"><label class=\"pw-task-field\"><span> </span><span class=\"pw-task-field-icon\"><!><input name=\"dueDate\" type=\"date\"/></span></label> <label class=\"pw-task-field\"><span> </span><input name=\"dueTime\" type=\"time\"/></label> <label class=\"pw-task-field\"><span> </span><select name=\"reminderMinutes\"><option> </option><option> </option><option> </option><option> </option><option> </option></select></label> <small> </small></div> <!> <div class=\"pw-task-field\"><label for=\"pw-task-tag\"> </label> <div class=\"pw-task-field-icon\"><!> <input id=\"pw-task-tag\" maxlength=\"24\"/></div> <div class=\"pw-task-tags\"><!> <!></div></div> <div class=\"pw-task-field\"><label for=\"pw-task-subtask\"> </label> <!> <div class=\"pw-task-subtask-input\"><input id=\"pw-task-subtask\" maxlength=\"80\"/><button type=\"button\"><!></button></div></div> <details class=\"pw-task-options\"><summary> <!></summary> <label class=\"pw-task-field\"><span> </span><select name=\"project\"><option> </option><!></select></label></details> <!></div> <footer><button type=\"button\"> </button> <button type=\"submit\"><!> </button></footer></form>");
+function P_(e, t) {
 	$e(t, !0);
-	let n = () => qo(Es, "$t", r), [r, i] = Jo(), a = /* @__PURE__ */ I(un(Hi(() => t.existing?.title ?? ""))), o = /* @__PURE__ */ I(un(Hi(() => t.existing?.description ?? ""))), s = /* @__PURE__ */ I(un(Hi(() => t.existing?.tags?.slice() ?? []))), c = /* @__PURE__ */ I(""), l = un(Hi(() => t.existing?.subtasks?.map((e) => ({ ...e })) ?? [])), u = /* @__PURE__ */ I(""), d = /* @__PURE__ */ I(un(Hi(() => t.existing?.dueDate ?? ""))), f = /* @__PURE__ */ I(un(Hi(() => t.existing?.dueTime ?? ""))), p = /* @__PURE__ */ I(un(Hi(() => String(t.existing?.reminderMinutes ?? "")))), m = /* @__PURE__ */ F(() => t.existing?.dueDate === H(d) && t.existing?.dueTime === H(f) && String(t.existing?.reminderMinutes ?? "") === H(p)), h = /* @__PURE__ */ I(!1), g = /* @__PURE__ */ I(void 0);
+	let n = () => Ko(Es, "$t", r), [r, i] = qo(), a = /* @__PURE__ */ I(un(Hi(() => t.existing?.title ?? ""))), o = /* @__PURE__ */ I(un(Hi(() => t.existing?.description ?? ""))), s = /* @__PURE__ */ I(un(Hi(() => t.existing?.tags?.slice() ?? []))), c = /* @__PURE__ */ I(""), l = un(Hi(() => t.existing?.subtasks?.map((e) => ({ ...e })) ?? [])), u = /* @__PURE__ */ I(""), d = /* @__PURE__ */ I(un(Hi(() => t.existing?.dueDate ?? ""))), f = /* @__PURE__ */ I(un(Hi(() => t.existing?.dueTime ?? ""))), p = /* @__PURE__ */ I(un(Hi(() => String(t.existing?.reminderMinutes ?? "")))), m = /* @__PURE__ */ F(() => t.existing?.dueDate === H(d) && t.existing?.dueTime === H(f) && String(t.existing?.reminderMinutes ?? "") === H(p)), h = /* @__PURE__ */ I(!1), g = /* @__PURE__ */ I(void 0);
 	function _(e) {
 		let t = e.trim();
 		t && !H(s).includes(t) && H(s).push(t), L(c, "");
@@ -11054,41 +11063,41 @@ function N_(e, t) {
 			L(h, !1);
 		}
 	}
-	var b = M_(), x = R(b), S = R(x), C = R(S);
-	g_(C, {
+	var b = N_(), x = R(b), S = R(x), C = R(S);
+	__(C, {
 		size: 32,
 		"aria-hidden": "true"
 	});
 	var w = B(C, 1, !0);
 	P(S);
 	var T = B(S, 2);
-	y_(R(T), {
+	b_(R(T), {
 		size: 22,
 		"aria-hidden": "true"
 	}), P(T), P(x);
 	var E = B(x, 2), ee = R(E), te = R(ee), ne = R(te);
 	xe(), P(te);
 	var re = B(te, 2);
-	Co(re), J(re, "maxlength", 200);
+	So(re), Y(re, "maxlength", 200);
 	var ie = z(B(re, 2));
 	P(ee);
 	var D = B(ee, 2), O = R(D), ae = z(O, !0), oe = B(O, 2);
-	Pr(oe), J(oe, "maxlength", 500);
+	Pr(oe), Y(oe, "maxlength", 500);
 	var k = z(B(oe, 2));
 	P(D);
 	var se = B(D, 2), ce = R(se), le = z(ce, !0), ue = B(ce, 2), A = R(ue), j = R(A);
-	S_(j, {
+	C_(j, {
 		size: 18,
 		"aria-hidden": "true"
 	});
 	var de = B(j, 1, !0);
 	P(A);
 	var fe = B(A, 2), M = R(fe), pe = R(M);
-	Co(pe);
+	So(pe);
 	var me = z(B(pe), !0);
 	P(M);
 	var he = B(M, 2), ge = R(he);
-	Co(ge);
+	So(ge);
 	var N = z(B(ge), !0);
 	P(he), P(fe), P(ue);
 	var _e = B(ue, 2), ve = R(_e), ye = R(ve);
@@ -11099,11 +11108,11 @@ function N_(e, t) {
 	var be = B(ye, 1, !0);
 	P(ve);
 	var Se = B(ve, 2), Ce = R(Se), we = R(Ce);
-	Co(we);
+	So(we);
 	var Te = z(B(we), !0);
 	P(Ce);
 	var Ee = B(Ce, 2), De = R(Ee);
-	Co(De);
+	So(De);
 	var Oe = z(B(De), !0);
 	P(Ee), P(Se), P(_e), P(se);
 	var ke = B(se, 2), Ae = R(ke), je = R(Ae), Me = z(je, !0), Ne = B(je), Pe = R(Ne);
@@ -11112,9 +11121,9 @@ function N_(e, t) {
 		"aria-hidden": "true"
 	});
 	var Fe = B(Pe);
-	Co(Fe), P(Ne), P(Ae);
+	So(Fe), P(Ne), P(Ae);
 	var Ie = B(Ae, 2), Le = R(Ie), Re = z(Le, !0), ze = B(Le);
-	Co(ze), P(Ie);
+	So(ze), P(Ie);
 	var Be = B(Ie, 2), Ve = R(Be), He = z(Ve, !0), Ue = B(Ve), We = R(Ue), Ge = z(We, !0);
 	We.value = We.__value = "";
 	var Ke = B(We), qe = z(Ke, !0);
@@ -11124,48 +11133,48 @@ function N_(e, t) {
 	var Xe = B(Je), Ze = z(Xe, !0);
 	Xe.value = Xe.__value = "15";
 	var Qe = B(Xe), tt = z(Qe, !0);
-	Qe.value = Qe.__value = "60", P(Ue), uo(Ue), P(Be);
+	Qe.value = Qe.__value = "60", P(Ue), lo(Ue), P(Be);
 	var nt = z(B(Be, 2), !0);
 	P(ke);
 	var rt = B(ke, 2), it = (e) => {
-		var r = E_(), i = R(r), a = z(i, !0), o = z(B(i, 2), !0);
+		var r = D_(), i = R(r), a = z(i, !0), o = z(B(i, 2), !0);
 		P(r), V((e, t) => {
 			i.disabled = !H(m) || H(h), K(a, e), K(o, t);
-		}, [() => n()("加入系统日历 (.ics)", "Add to system calendar (.ics)"), () => H(m) ? n()("导入日历后请确认通知已开启；改期不会自动同步。", "Confirm notifications are enabled after importing; rescheduling does not sync automatically.") : n()("请先保存时间和提醒设置，再从任务详情导出。", "Save time and reminder settings before exporting from task details.")]), U("click", i, () => _h(t.existing)), G(e, r);
+		}, [() => n()("加入系统日历 (.ics)", "Add to system calendar (.ics)"), () => H(m) ? n()("导入日历后请确认通知已开启；改期不会自动同步。", "Confirm notifications are enabled after importing; rescheduling does not sync automatically.") : n()("请先保存时间和提醒设置，再从任务详情导出。", "Save time and reminder settings before exporting from task details.")]), U("click", i, () => vh(t.existing)), G(e, r);
 	};
 	q(rt, (e) => {
 		t.existing?.dueAt != null && e(it);
 	});
 	var at = B(rt, 2), ot = R(at), st = z(ot, !0), ct = B(ot, 2), lt = R(ct);
-	T_(lt, {
+	E_(lt, {
 		size: 18,
 		"aria-hidden": "true"
 	});
 	var ut = B(lt, 2);
-	Co(ut), P(ct);
+	So(ut), P(ct);
 	var dt = B(ct, 2), ft = R(dt);
-	qa(ft, 16, () => js, (e) => e, (e, t) => {
-		var r = D_(), i = z(r, !0);
+	J(ft, 16, () => js, (e) => e, (e, t) => {
+		var r = O_(), i = z(r, !0);
 		V((e, t) => {
-			J(r, "aria-pressed", e), K(i, t);
+			Y(r, "aria-pressed", e), K(i, t);
 		}, [() => H(s).includes(t), () => Ms(n(), t)]), U("click", r, () => {
 			H(s).includes(t) ? L(s, H(s).filter((e) => e !== t), !0) : _(t);
 		}), G(e, r);
-	}), qa(B(ft, 2), 16, () => H(s).filter((e) => !js.includes(e)), (e) => e, (e, t) => {
-		var r = D_(), i = z(r);
+	}), J(B(ft, 2), 16, () => H(s).filter((e) => !js.includes(e)), (e) => e, (e, t) => {
+		var r = O_(), i = z(r);
 		V((e) => {
-			J(r, "aria-label", e), K(i, `${t ?? ""} ×`);
+			Y(r, "aria-label", e), K(i, `${t ?? ""} ×`);
 		}, [() => n()("移除标签 ", "Remove tag ") + t]), U("click", r, () => L(s, H(s).filter((e) => e !== t), !0)), G(e, r);
 	}), P(dt), P(at);
 	var pt = B(at, 2), mt = R(pt), ht = z(mt, !0), gt = B(mt, 2), _t = (e) => {
-		var t = k_();
-		qa(t, 21, () => l, za, (e, t, r) => {
-			var i = O_(), a = R(i), o = z(a, !0), s = B(a);
-			y_(R(s), {
+		var t = A_();
+		J(t, 21, () => l, za, (e, t, r) => {
+			var i = k_(), a = R(i), o = z(a, !0), s = B(a);
+			b_(R(s), {
 				size: 16,
 				"aria-hidden": "true"
 			}), P(s), P(i), V((e) => {
-				K(o, H(t).title), J(s, "aria-label", e);
+				K(o, H(t).title), Y(s, "aria-label", e);
 			}, [() => n()("移除子任务 ", "Remove subtask ") + H(t).title]), U("click", s, () => l.splice(r, 1)), G(e, i);
 		}), P(t), G(e, t);
 	};
@@ -11173,9 +11182,9 @@ function N_(e, t) {
 		l.length && e(_t);
 	});
 	var vt = B(gt, 2), yt = R(vt);
-	Co(yt);
+	So(yt);
 	var bt = B(yt);
-	g_(R(bt), {
+	__(R(bt), {
 		size: 18,
 		"aria-hidden": "true"
 	}), P(bt), P(vt), P(pt);
@@ -11185,16 +11194,16 @@ function N_(e, t) {
 		"aria-hidden": "true"
 	}), P(St);
 	var wt = B(St, 2), Tt = R(wt), Et = z(Tt, !0), Dt = B(Tt), Ot = R(Dt), kt = z(Ot, !0);
-	Ot.value = Ot.__value = "", qa(B(Ot), 17, () => t.projects, (e) => e.id, (e, t) => {
-		var n = A_(), r = z(n, !0), i = {};
+	Ot.value = Ot.__value = "", J(B(Ot), 17, () => t.projects, (e) => e.id, (e, t) => {
+		var n = j_(), r = z(n, !0), i = {};
 		V(() => {
 			K(r, H(t).name), i !== (i = H(t).id) && (n.value = (n.__value = i) ?? "");
 		}), G(e, n);
 	}), P(Dt);
 	var At;
-	uo(Dt), P(wt), P(xt);
+	lo(Dt), P(wt), P(xt);
 	var jt = B(xt, 2), Mt = (e) => {
-		var t = j_(), r = z(t, !0);
+		var t = M_(), r = z(t, !0);
 		V((e) => K(r, e), [() => qs(H(g), n())]), G(e, t);
 	};
 	q(jt, (e) => {
@@ -11207,7 +11216,7 @@ function N_(e, t) {
 	});
 	var Rt = B(Lt, 1, !0);
 	P(It), P(Nt), P(b), V((e, n, r, i, s, c, l, u, p, m, g, _, v, y, b, x, S, C, E, ee, te, D, O, se, ce, ue, A, j, fe, M, he, _e, ve) => {
-		K(w, e), J(T, "aria-label", n), K(ne, `${r ?? ""} `), J(re, "placeholder", i), K(ie, `${H(a).length ?? ""}/200`), K(ae, s), J(oe, "placeholder", c), K(k, `${H(o).length ?? ""}/500`), K(le, l), K(de, u), To(pe, (t.existing ?? t.defaults)?.priority === "高"), K(me, p), To(ge, (t.existing ?? t.defaults)?.priority !== "高"), K(N, m), K(be, g), To(we, (t.existing ?? t.defaults)?.urgent === !0), K(Te, _), To(De, (t.existing ?? t.defaults)?.urgent !== !0), K(Oe, v), K(Me, y), K(Re, b), ze.disabled = !H(d), K(He, x), Ue.disabled = !H(d) || !H(f), K(Ge, S), K(qe, C), K(Ye, E), K(Ze, ee), K(tt, te), K(nt, D), K(st, O), J(ut, "placeholder", se), K(ht, ce), J(yt, "placeholder", ue), J(bt, "aria-label", A), bt.disabled = j, K(Ct, `${fe ?? ""} `), K(Et, M), K(kt, he), At !== (At = t.existing?.project ?? "") && (Dt.value = (Dt.__value = At) ?? "", lo(Dt, At)), Pt.disabled = H(h), K(Ft, _e), It.disabled = H(h), K(Rt, ve);
+		K(w, e), Y(T, "aria-label", n), K(ne, `${r ?? ""} `), Y(re, "placeholder", i), K(ie, `${H(a).length ?? ""}/200`), K(ae, s), Y(oe, "placeholder", c), K(k, `${H(o).length ?? ""}/500`), K(le, l), K(de, u), wo(pe, (t.existing ?? t.defaults)?.priority === "高"), K(me, p), wo(ge, (t.existing ?? t.defaults)?.priority !== "高"), K(N, m), K(be, g), wo(we, (t.existing ?? t.defaults)?.urgent === !0), K(Te, _), wo(De, (t.existing ?? t.defaults)?.urgent !== !0), K(Oe, v), K(Me, y), K(Re, b), ze.disabled = !H(d), K(He, x), Ue.disabled = !H(d) || !H(f), K(Ge, S), K(qe, C), K(Ye, E), K(Ze, ee), K(tt, te), K(nt, D), K(st, O), Y(ut, "placeholder", se), K(ht, ce), Y(yt, "placeholder", ue), Y(bt, "aria-label", A), bt.disabled = j, K(Ct, `${fe ?? ""} `), K(Et, M), K(kt, he), At !== (At = t.existing?.project ?? "") && (Dt.value = (Dt.__value = At) ?? "", co(Dt, At)), Pt.disabled = H(h), K(Ft, _e), It.disabled = H(h), K(Rt, ve);
 	}, [
 		() => t.existing ? n()("编辑任务", "Edit task") : n()("添加任务", "Add task"),
 		() => n()("关闭", "Close"),
@@ -11230,7 +11239,7 @@ function N_(e, t) {
 		() => n()("提前 5 分钟", "5 minutes before"),
 		() => n()("提前 15 分钟", "15 minutes before"),
 		() => n()("提前 1 小时", "1 hour before"),
-		() => H(d) && H(f) ? n()(`按工作台时区 ${gh(t.utcOffsetMinutes)} 提醒`, `Reminder in workspace timezone ${gh(t.utcOffsetMinutes)}`) : n()("填写日期和时间后可设置定时提醒", "Set a reminder after entering a date and time"),
+		() => H(d) && H(f) ? n()(`按工作台时区 ${_h(t.utcOffsetMinutes)} 提醒`, `Reminder in workspace timezone ${_h(t.utcOffsetMinutes)}`) : n()("填写日期和时间后可设置定时提醒", "Set a reminder after entering a date and time"),
 		() => n()("任务标签", "Task tags"),
 		() => n()("添加标签…", "Add tag…"),
 		() => n()("任务清单（子任务）", "Subtasks"),
@@ -11244,20 +11253,20 @@ function N_(e, t) {
 		() => n()("保存任务", "Save task")
 	]), oa("submit", b, y), U("click", T, function(...e) {
 		t.close?.apply(this, e);
-	}), jo(re, () => H(a), (e) => L(a, e)), jo(oe, () => H(o), (e) => L(o, e)), jo(Fe, () => H(d), (e) => L(d, e)), jo(ze, () => H(f), (e) => L(f, e)), fo(Ue, () => H(p), (e) => L(p, e)), U("keydown", ut, (e) => {
+	}), Ao(re, () => H(a), (e) => L(a, e)), Ao(oe, () => H(o), (e) => L(o, e)), Ao(Fe, () => H(d), (e) => L(d, e)), Ao(ze, () => H(f), (e) => L(f, e)), uo(Ue, () => H(p), (e) => L(p, e)), U("keydown", ut, (e) => {
 		e.key === "Enter" && (e.preventDefault(), _(H(c)));
-	}), jo(ut, () => H(c), (e) => L(c, e)), U("keydown", yt, (e) => {
+	}), Ao(ut, () => H(c), (e) => L(c, e)), U("keydown", yt, (e) => {
 		e.key === "Enter" && (e.preventDefault(), v());
-	}), jo(yt, () => H(u), (e) => L(u, e)), U("click", bt, v), U("click", Pt, function(...e) {
+	}), Ao(yt, () => H(u), (e) => L(u, e)), U("click", bt, v), U("click", Pt, function(...e) {
 		t.close?.apply(this, e);
 	}), G(e, b), et(), i();
 }
 sa(["click", "keydown"]);
 // src/DueReminderDialog.svelte
-var P_ = /* @__PURE__ */ W("<li><p><strong> </strong><time> </time></p> <div class=\"pw-reminder-actions\"><!> <!></div></li>"), F_ = /* @__PURE__ */ W("<p class=\"ws-form-error\" role=\"alert\"> </p>"), I_ = /* @__PURE__ */ W("<dialog class=\"pw-dialog pw-due-dialog\" aria-labelledby=\"pw-due-dialog-title\"><header class=\"pw-reminder-message\"><span class=\"pw-reminder-icon\"><!></span> <h2 id=\"pw-due-dialog-title\"> </h2></header> <ul class=\"pw-due-dialog-list\"></ul> <!> <footer><!></footer></dialog>");
-function L_(e, t) {
+var F_ = /* @__PURE__ */ W("<li><p><strong> </strong><time> </time></p> <div class=\"pw-reminder-actions\"><!> <!></div></li>"), I_ = /* @__PURE__ */ W("<p class=\"ws-form-error\" role=\"alert\"> </p>"), L_ = /* @__PURE__ */ W("<dialog class=\"pw-dialog pw-due-dialog\" aria-labelledby=\"pw-due-dialog-title\"><header class=\"pw-reminder-message\"><span class=\"pw-reminder-icon\"><!></span> <h2 id=\"pw-due-dialog-title\"> </h2></header> <ul class=\"pw-due-dialog-list\"></ul> <!> <footer><!></footer></dialog>");
+function R_(e, t) {
 	$e(t, !0);
-	let n = () => qo(Es, "$t", r), [r, i] = Jo(), a = /* @__PURE__ */ I(void 0), o = /* @__PURE__ */ new Set(), s = new zg(), c = /* @__PURE__ */ F(() => t.dueTasks.filter((e) => s.has(lh(e))));
+	let n = () => Ko(Es, "$t", r), [r, i] = qo(), a = /* @__PURE__ */ I(void 0), o = /* @__PURE__ */ new Set(), s = new Bg(), c = /* @__PURE__ */ F(() => t.dueTasks.filter((e) => s.has(lh(e))));
 	dr(() => {
 		let e = H(a), n = t.openedAt, r = t.dueTasks;
 		if (!e || n === void 0 || (e.open && !H(c).length && e.close(), document.hidden || !document.hasFocus()) || !e.open && document.querySelector("dialog[open], :popover-open, :is(input, textarea, select, [contenteditable]:not([contenteditable=\"false\"])):focus")) return;
@@ -11271,7 +11280,7 @@ function L_(e, t) {
 			e.open || e.showModal();
 		}
 	});
-	var l = I_(), u = R(l), d = R(u);
+	var l = L_(), u = R(l), d = R(u);
 	sc(R(d), {
 		size: 22,
 		"aria-hidden": "true"
@@ -11279,8 +11288,8 @@ function L_(e, t) {
 	var f = z(B(d, 2), !0);
 	P(u);
 	var p = B(u, 2);
-	qa(p, 21, () => H(c), (e) => lh(e), (e, r) => {
-		var i = P_(), o = R(i), s = R(o), c = z(s, !0), l = B(s), u = z(l, !0);
+	J(p, 21, () => H(c), (e) => lh(e), (e, r) => {
+		var i = F_(), o = R(i), s = R(o), c = z(s, !0), l = B(s), u = z(l, !0);
 		P(o);
 		var d = B(o, 2), f = R(d);
 		{
@@ -11321,11 +11330,11 @@ function L_(e, t) {
 			});
 		}
 		P(d), P(i), V(() => {
-			K(c, H(r).title), J(l, "datetime", `${H(r).dueDate}T${H(r).dueTime}`), K(u, H(r).dueTime);
+			K(c, H(r).title), Y(l, "datetime", `${H(r).dueDate}T${H(r).dueTime}`), K(u, H(r).dueTime);
 		}), G(e, i);
 	}), P(p);
 	var m = B(p, 2), h = (e) => {
-		var r = F_(), i = z(r, !0);
+		var r = I_(), i = z(r, !0);
 		V((e) => K(i, e), [() => t.error(n())]), G(e, r);
 	};
 	q(m, (e) => {
@@ -11341,10 +11350,10 @@ function L_(e, t) {
 			V((e) => K(r, e), [() => n()("稍后处理", "Later")]), G(e, r);
 		},
 		$$slots: { default: !0 }
-	}), P(g), P(l), Io(l, (e) => L(a, e), () => H(a)), V((e) => K(f, e), [() => n()("任务时间到了", "Tasks due now")]), G(e, l), et(), i();
+	}), P(g), P(l), Fo(l, (e) => L(a, e), () => H(a)), V((e) => K(f, e), [() => n()("任务时间到了", "Tasks due now")]), G(e, l), et(), i();
 }
 // node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/clock-3.svelte
-var R_ = {
+var z_ = {
 	name: "clock-3",
 	size: 24,
 	node: [["circle", {
@@ -11353,20 +11362,20 @@ var R_ = {
 		r: "10"
 	}], ["path", { d: "M12 6v6h4" }]]
 };
-R_.node;
-var z_ = /* @__PURE__ */ new Set([
+z_.node;
+var B_ = /* @__PURE__ */ new Set([
 	"$$slots",
 	"$$events",
 	"$$legacy"
 ]);
-function B_(e, t) {
-	let n = /* @__PURE__ */ Y(t, z_);
+function V_(e, t) {
+	let n = /* @__PURE__ */ Xo(t, B_);
 	ls(e, Qo(() => n, { get icon() {
-		return R_;
+		return z_;
 	} }));
 }
 // node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/map-pin.svelte
-var V_ = {
+var H_ = {
 	name: "map-pin",
 	size: 24,
 	node: [["path", { d: "M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" }], ["circle", {
@@ -11375,23 +11384,23 @@ var V_ = {
 		r: "3"
 	}]]
 };
-V_.node;
-var H_ = /* @__PURE__ */ new Set([
+H_.node;
+var U_ = /* @__PURE__ */ new Set([
 	"$$slots",
 	"$$events",
 	"$$legacy"
 ]);
-function U_(e, t) {
-	let n = /* @__PURE__ */ Y(t, H_);
+function W_(e, t) {
+	let n = /* @__PURE__ */ Xo(t, U_);
 	ls(e, Qo(() => n, { get icon() {
-		return V_;
+		return H_;
 	} }));
 }
 // src/CalendarSchedule.svelte
-var W_ = /* @__PURE__ */ W("<button type=\"button\"> </button>"), G_ = /* @__PURE__ */ W("<button class=\"cs-create\" type=\"button\"><!> </button>"), K_ = /* @__PURE__ */ W("<span> </span>"), q_ = /* @__PURE__ */ W("<span class=\"cs-event-chip\"> </span>"), J_ = /* @__PURE__ */ W("<button type=\"button\"><span class=\"cs-day-number\"> </span> <span class=\"cs-cell-events\"></span></button>"), Y_ = /* @__PURE__ */ W("<div class=\"cs-calendar\"><div class=\"cs-weekdays\"></div> <div class=\"cs-grid\"></div></div>"), X_ = /* @__PURE__ */ W("<button type=\"button\"><small> </small><strong> </strong> <span> </span></button>"), Z_ = /* @__PURE__ */ W("<div></div>"), Q_ = /* @__PURE__ */ W("<!> ", 1), $_ = /* @__PURE__ */ W("<li><time> <!></time><div><strong> </strong><span><!><em> </em></span></div></li>"), e1 = /* @__PURE__ */ W("<li class=\"cs-empty\"> </li>"), t1 = /* @__PURE__ */ W("<div class=\"cs-tools\"><div class=\"cs-period\"><button type=\"button\"><!></button> <strong> </strong> <button type=\"button\"><!></button> <button class=\"cs-today\" type=\"button\"> </button></div> <div class=\"cs-controls\"><div class=\"cs-view-switch\" role=\"group\"></div> <!></div></div> <!> <section class=\"cs-selected\" aria-labelledby=\"cs-selected-title\"><div class=\"cs-section-head\"><h2 id=\"cs-selected-title\"> </h2><a href=\"#schedule\"> <!></a></div> <ul class=\"cs-day-list\"></ul></section>", 1), n1 = /* @__PURE__ */ W("<small> </small>"), r1 = /* @__PURE__ */ W("<li tabindex=\"-1\"><time> <br/><strong> </strong><!></time><i aria-hidden=\"true\"></i><div><strong> </strong><span> <!></span></div><em> </em></li>"), i1 = /* @__PURE__ */ W("<section class=\"cs-timeline-group\"><h3> </h3> <ul class=\"cs-timeline\"></ul></section>"), a1 = /* @__PURE__ */ W("<div class=\"cs-timeline-groups\"></div>"), o1 = /* @__PURE__ */ W("<p class=\"cs-empty\"> </p>"), s1 = /* @__PURE__ */ W("<div class=\"cs-schedule\" id=\"schedule\"><div class=\"cs-scope-tabs\" role=\"group\"></div> <!></div>"), c1 = /* @__PURE__ */ W("<section class=\"cs-panel\"><!></section>");
-function l1(e, t) {
+var G_ = /* @__PURE__ */ W("<button type=\"button\"> </button>"), K_ = /* @__PURE__ */ W("<button class=\"cs-create\" type=\"button\"><!> </button>"), q_ = /* @__PURE__ */ W("<span> </span>"), J_ = /* @__PURE__ */ W("<span class=\"cs-event-chip\"> </span>"), Y_ = /* @__PURE__ */ W("<button type=\"button\"><span class=\"cs-day-number\"> </span> <span class=\"cs-cell-events\"></span></button>"), X_ = /* @__PURE__ */ W("<div class=\"cs-calendar\"><div class=\"cs-weekdays\"></div> <div class=\"cs-grid\"></div></div>"), Z_ = /* @__PURE__ */ W("<button type=\"button\"><small> </small><strong> </strong> <span> </span></button>"), Q_ = /* @__PURE__ */ W("<div></div>"), $_ = /* @__PURE__ */ W("<!> ", 1), e1 = /* @__PURE__ */ W("<li><time> <!></time><div><strong> </strong><span><!><em> </em></span></div></li>"), t1 = /* @__PURE__ */ W("<li class=\"cs-empty\"> </li>"), n1 = /* @__PURE__ */ W("<div class=\"cs-tools\"><div class=\"cs-period\"><button type=\"button\"><!></button> <strong> </strong> <button type=\"button\"><!></button> <button class=\"cs-today\" type=\"button\"> </button></div> <div class=\"cs-controls\"><div class=\"cs-view-switch\" role=\"group\"></div> <!></div></div> <!> <section class=\"cs-selected\" aria-labelledby=\"cs-selected-title\"><div class=\"cs-section-head\"><h2 id=\"cs-selected-title\"> </h2><a href=\"#schedule\"> <!></a></div> <ul class=\"cs-day-list\"></ul></section>", 1), r1 = /* @__PURE__ */ W("<small> </small>"), i1 = /* @__PURE__ */ W("<li tabindex=\"-1\"><time> <br/><strong> </strong><!></time><i aria-hidden=\"true\"></i><div><strong> </strong><span> <!></span></div><em> </em></li>"), a1 = /* @__PURE__ */ W("<section class=\"cs-timeline-group\"><h3> </h3> <ul class=\"cs-timeline\"></ul></section>"), o1 = /* @__PURE__ */ W("<div class=\"cs-timeline-groups\"></div>"), s1 = /* @__PURE__ */ W("<p class=\"cs-empty\"> </p>"), c1 = /* @__PURE__ */ W("<div class=\"cs-schedule\" id=\"schedule\"><div class=\"cs-scope-tabs\" role=\"group\"></div> <!></div>"), l1 = /* @__PURE__ */ W("<section class=\"cs-panel\"><!></section>");
+function u1(e, t) {
 	$e(t, !0);
-	let n = () => qo(Es, "$t", i), r = () => qo(Ts, "$language", i), [i, a] = Jo(), o = {
+	let n = () => Ko(Es, "$t", i), r = () => Ko(Ts, "$language", i), [i, a] = qo(), o = {
 		"zh-CN": [
 			"一",
 			"二",
@@ -11545,28 +11554,28 @@ function l1(e, t) {
 			}
 		].filter((e) => e.items.length);
 	});
-	var j = c1(), de = R(j), fe = (e) => {
-		var r = t1(), i = Cn(r), a = R(i), o = R(a);
-		Zg(R(o), {
+	var j = l1(), de = R(j), fe = (e) => {
+		var r = n1(), i = Cn(r), a = R(i), o = R(a);
+		Qg(R(o), {
 			size: 18,
 			"aria-hidden": "true"
 		}), P(o);
 		var c = B(o, 2), l = z(c, !0), u = B(c, 2);
-		zh(R(u), {
+		Bh(R(u), {
 			size: 18,
 			"aria-hidden": "true"
 		}), P(u);
 		var f = B(u, 2), m = z(f, !0);
 		P(a);
 		var h = B(a, 2), v = R(h);
-		qa(v, 21, () => H(s), (e) => e.id, (e, t) => {
-			var n = W_(), r = z(n, !0);
+		J(v, 21, () => H(s), (e) => e.id, (e, t) => {
+			var n = G_(), r = z(n, !0);
 			V(() => {
-				J(n, "aria-pressed", H(_) === H(t).id), K(r, H(t).label);
+				Y(n, "aria-pressed", H(_) === H(t).id), K(r, H(t).label);
 			}), U("click", n, () => L(_, H(t).id, !0)), G(e, n);
 		}), P(v);
 		var b = B(v, 2), x = (e) => {
-			var r = G_(), i = R(r);
+			var r = K_(), i = R(r);
 			Kc(i, {
 				size: 16,
 				"aria-hidden": "true"
@@ -11578,41 +11587,41 @@ function l1(e, t) {
 			t.create && e(x);
 		}), P(h), P(i);
 		var C = B(i, 2), T = (e) => {
-			var n = Y_(), r = R(n);
-			qa(r, 21, () => H(d), za, (e, t) => {
-				var n = K_(), r = z(n, !0);
+			var n = X_(), r = R(n);
+			J(r, 21, () => H(d), za, (e, t) => {
+				var n = q_(), r = z(n, !0);
 				V(() => K(r, H(t))), G(e, n);
 			}), P(r);
 			var i = B(r, 2);
-			qa(i, 21, () => H(se), (e) => e.date, (e, n) => {
+			J(i, 21, () => H(se), (e) => e.date, (e, n) => {
 				let r = /* @__PURE__ */ F(() => w(H(n).date));
-				var i = J_();
+				var i = Y_();
 				let a;
 				var o = R(i), s = z(o, !0), c = B(o, 2);
-				qa(c, 21, () => H(r), (e) => e.id, (e, t) => {
-					var n = q_(), r = z(n);
+				J(c, 21, () => H(r), (e) => e.id, (e, t) => {
+					var n = J_(), r = z(n);
 					V((e, i) => {
-						J(n, "data-tone", e), J(n, "title", H(t).title), K(r, `${i ?? ""} ${H(t).title ?? ""}`);
+						Y(n, "data-tone", e), Y(n, "title", H(t).title), K(r, `${i ?? ""} ${H(t).title ?? ""}`);
 					}, [() => E(H(t)), () => re(H(t).time)]), G(e, n);
 				}), P(c), P(i), V((e, r) => {
-					J(i, "aria-label", e), J(i, "aria-pressed", H(y) === H(n).date), a = ro(i, 1, "cs-cell", null, a, {
+					Y(i, "aria-label", e), Y(i, "aria-pressed", H(y) === H(n).date), a = no(i, 1, "cs-cell", null, a, {
 						adjacent: !H(n).current,
 						selected: H(y) === H(n).date,
 						current: t.today === H(n).date
 					}), K(s, r);
 				}, [() => ie(H(n).date, H(r).length), () => H(g).format(H(n).day)]), U("click", i, () => D(H(n).date)), G(e, i);
-			}), P(i), P(n), V(() => J(n, "aria-label", H(le))), G(e, n);
+			}), P(i), P(n), V(() => Y(n, "aria-label", H(le))), G(e, n);
 		}, ee = (e) => {
 			let r = /* @__PURE__ */ F(() => H(_) === "week" ? H(ce) : [H(y)]);
-			var i = Z_();
+			var i = Q_();
 			let a;
-			qa(i, 20, () => H(r), (e) => e, (e, r) => {
+			J(i, 20, () => H(r), (e) => e, (e, r) => {
 				let i = /* @__PURE__ */ F(() => w(r).length), a = /* @__PURE__ */ F(() => H(g).format(H(i)));
-				var o = X_();
+				var o = Z_();
 				let s;
 				var c = R(o), l = z(c, !0), u = B(c), f = z(u, !0), p = z(B(u, 2), !0);
 				P(o), V((e, n, i, a) => {
-					J(o, "aria-label", e), J(o, "aria-pressed", r === H(y)), s = ro(o, 1, "", null, s, {
+					Y(o, "aria-label", e), Y(o, "aria-pressed", r === H(y)), s = no(o, 1, "", null, s, {
 						selected: r === H(y),
 						current: r === t.today
 					}), K(l, n), K(f, i), K(p, a);
@@ -11622,7 +11631,7 @@ function l1(e, t) {
 					() => r.slice(8),
 					() => n()(`${H(a)} 项`, `${H(a)} ${H(i) === 1 ? "event" : "events"}`)
 				]), U("click", o, () => D(r)), G(e, o);
-			}), P(i), V(() => a = ro(i, 1, "cs-range-grid", null, a, { single: H(_) === "day" })), G(e, i);
+			}), P(i), V(() => a = no(i, 1, "cs-range-grid", null, a, { single: H(_) === "day" })), G(e, i);
 		};
 		q(C, (e) => {
 			H(_) === "month" ? e(T) : e(ee, -1);
@@ -11633,8 +11642,8 @@ function l1(e, t) {
 			"aria-hidden": "true"
 		}), P(j), P(oe);
 		var fe = B(oe, 2);
-		qa(fe, 21, () => H(ue), (e) => e.id, (e, t) => {
-			var n = $_(), r = R(n), i = R(r, !0), a = B(i), o = (e) => {
+		J(fe, 21, () => H(ue), (e) => e.id, (e, t) => {
+			var n = e1(), r = R(n), i = R(r, !0), a = B(i), o = (e) => {
 				var n = ya();
 				V((e) => K(n, `–${e ?? ""}`), [() => re(H(t).endTime)]), G(e, n);
 			};
@@ -11642,8 +11651,8 @@ function l1(e, t) {
 				H(t).endTime && e(o);
 			}), P(r);
 			var s = B(r), c = R(s), l = z(c, !0), u = B(c), d = R(u), f = (e) => {
-				var n = Q_(), r = Cn(n);
-				U_(r, {
+				var n = $_(), r = Cn(n);
+				W_(r, {
 					size: 14,
 					"aria-hidden": "true"
 				});
@@ -11655,17 +11664,17 @@ function l1(e, t) {
 			});
 			var p = z(B(d), !0);
 			P(u), P(s), P(n), V((e, a, o) => {
-				J(n, "data-tone", e), J(r, "datetime", `${H(t).date}T${H(t).time}`), K(i, a), K(l, H(t).title), K(p, o);
+				Y(n, "data-tone", e), Y(r, "datetime", `${H(t).date}T${H(t).time}`), K(i, a), K(l, H(t).title), K(p, o);
 			}, [
 				() => E(H(t)),
 				() => re(H(t).time),
 				() => te(H(t))
 			]), G(e, n);
 		}, (e) => {
-			var t = e1(), r = z(t, !0);
+			var t = t1(), r = z(t, !0);
 			V((e) => K(r, e), [() => n()("这一天暂无日程", "No events on this day")]), G(e, t);
 		}), P(fe), P(ne), V((e, t, n, r, i, a, s) => {
-			J(o, "aria-label", e), K(l, H(le)), J(u, "aria-label", t), K(m, n), J(v, "aria-label", r), K(A, `${i ?? ""} · ${a ?? ""}`), K(de, `${s ?? ""} `);
+			Y(o, "aria-label", e), K(l, H(le)), Y(u, "aria-label", t), K(m, n), Y(v, "aria-label", r), K(A, `${i ?? ""} · ${a ?? ""}`), K(de, `${s ?? ""} `);
 		}, [
 			() => n()("上一个时段", "Previous period"),
 			() => n()("下一个时段", "Next period"),
@@ -11676,20 +11685,20 @@ function l1(e, t) {
 			() => n()("全部", "All events")
 		]), U("click", o, () => O(-1)), U("click", u, () => O(1)), U("click", f, ae), G(e, r);
 	}, M = (e) => {
-		var t = s1(), r = R(t);
-		qa(r, 20, () => u, (e) => e, (e, t) => {
-			var n = W_(), r = z(n, !0);
+		var t = c1(), r = R(t);
+		J(r, 20, () => u, (e) => e, (e, t) => {
+			var n = G_(), r = z(n, !0);
 			V(() => {
-				J(n, "aria-pressed", H(v) === t), K(r, H(c)[t]);
+				Y(n, "aria-pressed", H(v) === t), K(r, H(c)[t]);
 			}), U("click", n, () => L(v, t, !0)), G(e, n);
 		}), P(r);
 		var i = B(r, 2), a = (e) => {
-			var t = a1();
-			qa(t, 23, () => H(A), (e) => e.id, (e, t, n) => {
-				var r = i1(), i = R(r), a = z(i, !0), o = B(i, 2);
-				qa(o, 21, () => H(t).items, (e) => e.id, (e, t) => {
-					var n = r1(), r = R(n), i = R(r, !0), a = B(i, 2), o = z(a, !0), s = B(a), l = (e) => {
-						var n = n1(), r = z(n);
+			var t = o1();
+			J(t, 23, () => H(A), (e) => e.id, (e, t, n) => {
+				var r = a1(), i = R(r), a = z(i, !0), o = B(i, 2);
+				J(o, 21, () => H(t).items, (e) => e.id, (e, t) => {
+					var n = i1(), r = R(n), i = R(r, !0), a = B(i, 2), o = z(a, !0), s = B(a), l = (e) => {
+						var n = r1(), r = z(n);
 						V((e) => K(r, `–${e ?? ""}`), [() => re(H(t).endTime)]), G(e, n);
 					};
 					q(s, (e) => {
@@ -11704,7 +11713,7 @@ function l1(e, t) {
 					}), P(p), P(u);
 					var _ = z(B(u), !0);
 					P(n), V((e, a, s, c, l) => {
-						J(n, "id", "pw-item-" + H(t).id), J(n, "data-tone", e), J(r, "datetime", `${H(t).date}T${H(t).time}`), K(i, a), K(o, s), K(f, H(t).title), K(m, c), K(_, l);
+						Y(n, "id", "pw-item-" + H(t).id), Y(n, "data-tone", e), Y(r, "datetime", `${H(t).date}T${H(t).time}`), K(i, a), K(o, s), K(f, H(t).title), K(m, c), K(_, l);
 					}, [
 						() => E(H(t)),
 						() => ne(H(t).date),
@@ -11713,24 +11722,24 @@ function l1(e, t) {
 						() => te(H(t))
 					]), G(e, n);
 				}), P(o), P(r), V(() => {
-					J(r, "aria-labelledby", "cs-group-" + H(n)), J(i, "id", "cs-group-" + H(n)), K(a, H(l)[H(t).id]);
+					Y(r, "aria-labelledby", "cs-group-" + H(n)), Y(i, "id", "cs-group-" + H(n)), K(a, H(l)[H(t).id]);
 				}), G(e, r);
 			}), P(t), G(e, t);
 		}, o = (e) => {
-			var t = o1(), r = z(t, !0);
+			var t = s1(), r = z(t, !0);
 			V((e) => K(r, e), [() => n()("暂无匹配的日程", "No matching events")]), G(e, t);
 		};
 		q(i, (e) => {
 			H(A).length ? e(a) : e(o, -1);
-		}), P(t), V((e) => J(r, "aria-label", e), [() => n()("日程范围", "Schedule scope")]), G(e, t);
+		}), P(t), V((e) => Y(r, "aria-label", e), [() => n()("日程范围", "Schedule scope")]), G(e, t);
 	};
 	q(de, (e) => {
 		t.calendar ? e(fe) : e(M, -1);
-	}), P(j), V((e) => J(j, "aria-label", e), [() => t.calendar ? n()("日历", "Calendar") : n()("日程安排", "Schedule")]), G(e, j), et(), a();
+	}), P(j), V((e) => Y(j, "aria-label", e), [() => t.calendar ? n()("日历", "Calendar") : n()("日程安排", "Schedule")]), G(e, j), et(), a();
 }
 sa(["click"]);
 // node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/folder-kanban.svelte
-var u1 = {
+var d1 = {
 	name: "folder-kanban",
 	size: 24,
 	node: [
@@ -11740,23 +11749,23 @@ var u1 = {
 		["path", { d: "M16 10v6" }]
 	]
 };
-u1.node;
-var d1 = /* @__PURE__ */ new Set([
+d1.node;
+var f1 = /* @__PURE__ */ new Set([
 	"$$slots",
 	"$$events",
 	"$$legacy"
 ]);
-function f1(e, t) {
-	let n = /* @__PURE__ */ Y(t, d1);
+function p1(e, t) {
+	let n = /* @__PURE__ */ Xo(t, f1);
 	ls(e, Qo(() => n, { get icon() {
-		return u1;
+		return d1;
 	} }));
 }
 // src/ProjectBoard.svelte
-var p1 = /* @__PURE__ */ W("<time> </time>"), m1 = /* @__PURE__ */ W("<span> </span>"), h1 = /* @__PURE__ */ W("<article class=\"project-card\" tabindex=\"-1\"><div class=\"project-card-title\"><h3> </h3><span> </span></div> <progress max=\"100\"></progress> <p> </p> <footer><span> </span><!></footer> <a class=\"project-task-link\"> </a></article>"), g1 = /* @__PURE__ */ W("<p class=\"project-empty\"> </p>"), _1 = /* @__PURE__ */ W("<section><header><h2><!> </h2><span> </span></header> <div class=\"project-cards\"></div></section>"), v1 = /* @__PURE__ */ W("<div class=\"project-columns\"></div>"), y1 = /* @__PURE__ */ W("<span class=\"project-no-date\"> </span>"), b1 = /* @__PURE__ */ W("<article class=\"project-list-row\" role=\"listitem\" tabindex=\"-1\"><span class=\"project-list-icon\"><!></span> <div><h2> </h2><p> </p></div> <progress max=\"100\"></progress> <strong> </strong> <!> <a class=\"project-task-link\"> </a></article>"), x1 = /* @__PURE__ */ W("<div class=\"project-list\" role=\"list\"></div>"), S1 = /* @__PURE__ */ W("<section class=\"project-board\"><div class=\"project-toolbar\"><div class=\"project-switcher\" role=\"group\"><button type=\"button\"><!> </button> <button type=\"button\"><!> </button></div> <button type=\"button\" class=\"project-create\"><!> </button></div> <!></section>");
-function C1(e, t) {
+var m1 = /* @__PURE__ */ W("<time> </time>"), h1 = /* @__PURE__ */ W("<span> </span>"), g1 = /* @__PURE__ */ W("<article class=\"project-card\" tabindex=\"-1\"><div class=\"project-card-title\"><h3> </h3><span> </span></div> <progress max=\"100\"></progress> <p> </p> <footer><span> </span><!></footer> <a class=\"project-task-link\"> </a></article>"), _1 = /* @__PURE__ */ W("<p class=\"project-empty\"> </p>"), v1 = /* @__PURE__ */ W("<section><header><h2><!> </h2><span> </span></header> <div class=\"project-cards\"></div></section>"), y1 = /* @__PURE__ */ W("<div class=\"project-columns\"></div>"), b1 = /* @__PURE__ */ W("<span class=\"project-no-date\"> </span>"), x1 = /* @__PURE__ */ W("<article class=\"project-list-row\" role=\"listitem\" tabindex=\"-1\"><span class=\"project-list-icon\"><!></span> <div><h2> </h2><p> </p></div> <progress max=\"100\"></progress> <strong> </strong> <!> <a class=\"project-task-link\"> </a></article>"), S1 = /* @__PURE__ */ W("<div class=\"project-list\" role=\"list\"></div>"), C1 = /* @__PURE__ */ W("<section class=\"project-board\"><div class=\"project-toolbar\"><div class=\"project-switcher\" role=\"group\"><button type=\"button\"><!> </button> <button type=\"button\"><!> </button></div> <button type=\"button\" class=\"project-create\"><!> </button></div> <!></section>");
+function w1(e, t) {
 	$e(t, !0);
-	let n = () => qo(Es, "$t", i), r = () => qo(Ts, "$language", i), [i, a] = Jo(), o = /* @__PURE__ */ I("board"), s = /* @__PURE__ */ F(() => t.query.trim().toLowerCase()), c = /* @__PURE__ */ F(() => H(s) ? t.projects.filter((e) => `${e.name} ${e.detail}`.toLowerCase().includes(H(s))) : t.projects), l = /* @__PURE__ */ F(() => {
+	let n = () => Ko(Es, "$t", i), r = () => Ko(Ts, "$language", i), [i, a] = qo(), o = /* @__PURE__ */ I("board"), s = /* @__PURE__ */ F(() => t.query.trim().toLowerCase()), c = /* @__PURE__ */ F(() => H(s) ? t.projects.filter((e) => `${e.name} ${e.detail}`.toLowerCase().includes(H(s))) : t.projects), l = /* @__PURE__ */ F(() => {
 		let e = {
 			active: [],
 			done: [],
@@ -11772,13 +11781,13 @@ function C1(e, t) {
 			id: "active",
 			label: n()("进行中", "In progress"),
 			tone: "active",
-			icon: B_
+			icon: V_
 		},
 		{
 			id: "done",
 			label: n()("已完成", "Completed"),
 			tone: "done",
-			icon: Ih
+			icon: Lh
 		},
 		{
 			id: "overdue",
@@ -11796,7 +11805,7 @@ function C1(e, t) {
 	function h(e) {
 		return Bm(t.tasks, e.id);
 	}
-	var g = S1(), _ = R(g), v = R(_), y = R(v), b = R(y);
+	var g = C1(), _ = R(g), v = R(_), y = R(v), b = R(y);
 	gm(b, {
 		size: 17,
 		"aria-hidden": "true"
@@ -11811,17 +11820,17 @@ function C1(e, t) {
 	var w = B(C, 1, !0);
 	P(S), P(v);
 	var T = B(v, 2), E = R(T);
-	f1(E, {
+	p1(E, {
 		size: 17,
 		"aria-hidden": "true"
 	});
 	var ee = B(E, 1, !0);
 	P(T), P(_);
 	var te = B(_, 2), ne = (e) => {
-		var t = v1();
-		qa(t, 21, () => H(u), (e) => e.id, (e, t) => {
-			var r = _1(), i = R(r), a = R(i), o = R(a);
-			eo(o, () => H(t).icon, (e, t) => {
+		var t = y1();
+		J(t, 21, () => H(u), (e) => e.id, (e, t) => {
+			var r = v1(), i = R(r), a = R(i), o = R(a);
+			$a(o, () => H(t).icon, (e, t) => {
 				t(e, {
 					size: 19,
 					"aria-hidden": "true"
@@ -11832,17 +11841,17 @@ function C1(e, t) {
 			var c = z(B(a), !0);
 			P(i);
 			var u = B(i, 2);
-			qa(u, 21, () => H(l)[H(t).id], (e) => e.id, (e, t) => {
+			J(u, 21, () => H(l)[H(t).id], (e) => e.id, (e, t) => {
 				let r = /* @__PURE__ */ F(() => h(H(t)));
-				var i = h1(), a = R(i), o = R(a), s = z(o, !0), c = z(B(o), !0);
+				var i = g1(), a = R(i), o = R(a), s = z(o, !0), c = z(B(o), !0);
 				P(a);
 				var l = B(a, 2), u = B(l, 2), d = z(u, !0), g = B(u, 2), _ = R(g), v = z(_), y = B(_), b = (e) => {
-					var n = p1(), r = z(n, !0);
+					var n = m1(), r = z(n, !0);
 					V((e) => {
-						J(n, "datetime", H(t).dueDate), K(r, e);
+						Y(n, "datetime", H(t).dueDate), K(r, e);
 					}, [() => m(H(t).dueDate)]), G(e, n);
 				}, x = (e) => {
-					var t = m1(), n = z(t, !0);
+					var t = h1(), n = z(t, !0);
 					V((e) => K(n, e), [() => m()]), G(e, t);
 				};
 				q(y, (e) => {
@@ -11850,7 +11859,7 @@ function C1(e, t) {
 				}), P(g);
 				var S = B(g, 2), C = z(S, !0);
 				P(i), V((e, n, a, o, u, f, p, m, h) => {
-					J(i, "id", "pw-item-" + H(t).id), K(s, H(t).name), K(c, e), wo(l, H(r).percent), J(l, "aria-label", n), K(d, a), K(v, `${o ?? ""}/${u ?? ""} ${f ?? ""}`), J(S, "href", p), J(S, "aria-label", m), K(C, h);
+					Y(i, "id", "pw-item-" + H(t).id), K(s, H(t).name), K(c, e), Co(l, H(r).percent), Y(l, "aria-label", n), K(d, a), K(v, `${o ?? ""}/${u ?? ""} ${f ?? ""}`), Y(S, "href", p), Y(S, "aria-label", m), K(C, h);
 				}, [
 					() => H(p).format(H(r).percent / 100),
 					() => n()(`${H(t).name}完成度`, `Progress for ${H(t).name}`),
@@ -11863,30 +11872,30 @@ function C1(e, t) {
 					() => n()("查看任务", "View tasks")
 				]), G(e, i);
 			}, (e) => {
-				var t = g1(), r = z(t, !0);
+				var t = _1(), r = z(t, !0);
 				V((e) => K(r, e), [() => n()("暂无项目", "No projects")]), G(e, t);
 			}), P(u), P(r), V((e) => {
-				ro(r, 1, "project-column project-column-" + H(t).tone), J(r, "aria-labelledby", "project-" + H(t).id), J(a, "id", "project-" + H(t).id), K(s, H(t).label), K(c, e);
+				no(r, 1, "project-column project-column-" + H(t).tone), Y(r, "aria-labelledby", "project-" + H(t).id), Y(a, "id", "project-" + H(t).id), K(s, H(t).label), K(c, e);
 			}, [() => H(f).format(H(l)[H(t).id].length)]), G(e, r);
 		}), P(t), G(e, t);
 	}, re = (e) => {
-		var t = x1();
-		qa(t, 21, () => H(c), (e) => e.id, (e, t) => {
+		var t = S1();
+		J(t, 21, () => H(c), (e) => e.id, (e, t) => {
 			let r = /* @__PURE__ */ F(() => h(H(t)));
-			var i = b1(), a = R(i);
-			f1(R(a), {
+			var i = x1(), a = R(i);
+			p1(R(a), {
 				size: 19,
 				"aria-hidden": "true"
 			}), P(a);
 			var o = B(a, 2), s = R(o), c = z(s, !0), l = z(B(s), !0);
 			P(o);
 			var u = B(o, 2), d = B(u, 2), f = z(d, !0), g = B(d, 2), _ = (e) => {
-				var n = p1(), r = z(n, !0);
+				var n = m1(), r = z(n, !0);
 				V((e) => {
-					J(n, "datetime", H(t).dueDate), K(r, e);
+					Y(n, "datetime", H(t).dueDate), K(r, e);
 				}, [() => m(H(t).dueDate)]), G(e, n);
 			}, v = (e) => {
-				var t = y1(), n = z(t, !0);
+				var t = b1(), n = z(t, !0);
 				V((e) => K(n, e), [() => m()]), G(e, t);
 			};
 			q(g, (e) => {
@@ -11894,7 +11903,7 @@ function C1(e, t) {
 			});
 			var y = B(g, 2), b = z(y, !0);
 			P(i), V((e, n, a, o, s, d) => {
-				J(i, "id", "pw-item-" + H(t).id), K(c, H(t).name), K(l, e), wo(u, H(r).percent), J(u, "aria-label", n), K(f, a), J(y, "href", o), J(y, "aria-label", s), K(b, d);
+				Y(i, "id", "pw-item-" + H(t).id), K(c, H(t).name), K(l, e), Co(u, H(r).percent), Y(u, "aria-label", n), K(f, a), Y(y, "href", o), Y(y, "aria-label", s), K(b, d);
 			}, [
 				() => H(t).detail || n()("暂无项目描述", "No project description"),
 				() => n()(`${H(t).name}完成度`, `Progress for ${H(t).name}`),
@@ -11904,14 +11913,14 @@ function C1(e, t) {
 				() => n()("查看任务", "View tasks")
 			]), G(e, i);
 		}, (e) => {
-			var t = g1(), r = z(t, !0);
+			var t = _1(), r = z(t, !0);
 			V((e) => K(r, e), [() => n()("暂无匹配项目", "No matching projects")]), G(e, t);
 		}), P(t), G(e, t);
 	};
 	q(te, (e) => {
 		H(o) === "board" ? e(ne) : e(re, -1);
 	}), P(g), V((e, t, n, r, i) => {
-		J(g, "aria-label", e), J(v, "aria-label", t), J(y, "aria-pressed", H(o) === "board"), K(x, n), J(S, "aria-pressed", H(o) === "list"), K(w, r), K(ee, i);
+		Y(g, "aria-label", e), Y(v, "aria-label", t), Y(y, "aria-pressed", H(o) === "board"), K(x, n), Y(S, "aria-pressed", H(o) === "list"), K(w, r), K(ee, i);
 	}, [
 		() => n()("项目看板", "Project board"),
 		() => n()("项目视图", "Project view"),
@@ -11924,7 +11933,7 @@ function C1(e, t) {
 }
 sa(["click"]);
 // node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/download.svelte
-var w1 = {
+var T1 = {
 	name: "download",
 	size: 24,
 	node: [
@@ -11933,20 +11942,20 @@ var w1 = {
 		["path", { d: "m7 10 5 5 5-5" }]
 	]
 };
-w1.node;
-var T1 = /* @__PURE__ */ new Set([
+T1.node;
+var E1 = /* @__PURE__ */ new Set([
 	"$$slots",
 	"$$events",
 	"$$legacy"
 ]);
-function E1(e, t) {
-	let n = /* @__PURE__ */ Y(t, T1);
+function D1(e, t) {
+	let n = /* @__PURE__ */ Xo(t, E1);
 	ls(e, Qo(() => n, { get icon() {
-		return w1;
+		return T1;
 	} }));
 }
 // node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/circle.svelte
-var D1 = {
+var O1 = {
 	name: "circle",
 	size: 24,
 	node: [["circle", {
@@ -11955,41 +11964,41 @@ var D1 = {
 		r: "10"
 	}]]
 };
-D1.node;
-var O1 = /* @__PURE__ */ new Set([
+O1.node;
+var k1 = /* @__PURE__ */ new Set([
 	"$$slots",
 	"$$events",
 	"$$legacy"
 ]);
-function k1(e, t) {
-	let n = /* @__PURE__ */ Y(t, O1);
+function A1(e, t) {
+	let n = /* @__PURE__ */ Xo(t, k1);
 	ls(e, Qo(() => n, { get icon() {
-		return D1;
+		return O1;
 	} }));
 }
 // node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/sticky-note.svelte
-var A1 = {
+var j1 = {
 	name: "sticky-note",
 	size: 24,
 	node: [["path", { d: "M21 9a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2z" }], ["path", { d: "M15 3v5a1 1 0 0 0 1 1h5" }]]
 };
-A1.node;
-var j1 = /* @__PURE__ */ new Set([
+j1.node;
+var M1 = /* @__PURE__ */ new Set([
 	"$$slots",
 	"$$events",
 	"$$legacy"
 ]);
-function M1(e, t) {
-	let n = /* @__PURE__ */ Y(t, j1);
+function N1(e, t) {
+	let n = /* @__PURE__ */ Xo(t, M1);
 	ls(e, Qo(() => n, { get icon() {
-		return A1;
+		return j1;
 	} }));
 }
 // src/WorkspaceRecords.svelte
-var N1 = /* @__PURE__ */ W("<button type=\"button\"> </button>"), P1 = /* @__PURE__ */ W("<div><!> <strong> </strong><span> </span></div>"), F1 = /* @__PURE__ */ W("<div class=\"review-metrics\"></div>"), I1 = /* @__PURE__ */ W("<h2 class=\"records-subtitle\"> </h2>"), L1 = /* @__PURE__ */ W("<p> </p>"), R1 = /* @__PURE__ */ W("<span> </span>"), z1 = /* @__PURE__ */ W("<time> </time>"), B1 = /* @__PURE__ */ W("<button type=\"button\"><!></button>"), V1 = /* @__PURE__ */ W("<a><!></a>"), H1 = /* @__PURE__ */ W("<article class=\"record-row\" tabindex=\"-1\"><span class=\"record-icon\"><!></span> <div class=\"record-main\"><h2> </h2><!></div> <div class=\"record-meta\"><span> </span> <!> <!></div> <div class=\"record-actions\"><!> <!> <button type=\"button\"><!></button> <button type=\"button\"><!></button></div></article>"), U1 = /* @__PURE__ */ W("<button type=\"button\" class=\"ws-add\"><!> </button>"), W1 = /* @__PURE__ */ W("<div class=\"records-empty\"><p> </p> <!></div>"), G1 = /* @__PURE__ */ W("<nav class=\"records-pagination\"><span> </span><button type=\"button\"> </button><span role=\"status\"> </span><button type=\"button\"> </button></nav>"), K1 = /* @__PURE__ */ W("<section><header class=\"records-toolbar\"><div class=\"records-tabs\" role=\"group\"></div></header> <!> <!> <div class=\"records-list\"></div> <!></section>");
-function q1(e, t) {
+var P1 = /* @__PURE__ */ W("<button type=\"button\"> </button>"), F1 = /* @__PURE__ */ W("<div><!> <strong> </strong><span> </span></div>"), I1 = /* @__PURE__ */ W("<div class=\"review-metrics\"></div>"), L1 = /* @__PURE__ */ W("<h2 class=\"records-subtitle\"> </h2>"), R1 = /* @__PURE__ */ W("<p> </p>"), z1 = /* @__PURE__ */ W("<span> </span>"), B1 = /* @__PURE__ */ W("<time> </time>"), V1 = /* @__PURE__ */ W("<button type=\"button\"><!></button>"), H1 = /* @__PURE__ */ W("<a><!></a>"), U1 = /* @__PURE__ */ W("<article class=\"record-row\" tabindex=\"-1\"><span class=\"record-icon\"><!></span> <div class=\"record-main\"><h2> </h2><!></div> <div class=\"record-meta\"><span> </span> <!> <!></div> <div class=\"record-actions\"><!> <!> <button type=\"button\"><!></button> <button type=\"button\"><!></button></div></article>"), W1 = /* @__PURE__ */ W("<button type=\"button\" class=\"ws-add\"><!> </button>"), G1 = /* @__PURE__ */ W("<div class=\"records-empty\"><p> </p> <!></div>"), K1 = /* @__PURE__ */ W("<nav class=\"records-pagination\"><span> </span><button type=\"button\"> </button><span role=\"status\"> </span><button type=\"button\"> </button></nav>"), q1 = /* @__PURE__ */ W("<section><header class=\"records-toolbar\"><div class=\"records-tabs\" role=\"group\"></div></header> <!> <!> <div class=\"records-list\"></div> <!></section>");
+function J1(e, t) {
 	$e(t, !0);
-	let n = () => qo(Es, "$t", i), r = () => qo(Ts, "$language", i), [i, a] = Jo(), o = [
+	let n = () => Ko(Es, "$t", i), r = () => Ko(Ts, "$language", i), [i, a] = qo(), o = [
 		"全部",
 		"文档",
 		"图片",
@@ -12054,7 +12063,7 @@ function q1(e, t) {
 		return e === t.today ? n()("今天", "Today") : H(b).format(/* @__PURE__ */ new Date(`${e}T12:00`));
 	}
 	function C(e) {
-		return t.kind === "notes" ? M1 : t.kind === "files" ? pm : e.completed ? Yp : k1;
+		return t.kind === "notes" ? N1 : t.kind === "files" ? pm : e.completed ? Yp : A1;
 	}
 	function w(e) {
 		L(l, e, !0), L(u, 1);
@@ -12065,17 +12074,17 @@ function q1(e, t) {
 			completed: !e.completed
 		});
 	}
-	var E = K1(), ee = R(E), te = R(ee);
-	qa(te, 20, () => H(f), (e) => e, (e, t) => {
-		var n = N1(), r = z(n, !0);
+	var E = q1(), ee = R(E), te = R(ee);
+	J(te, 20, () => H(f), (e) => e, (e, t) => {
+		var n = P1(), r = z(n, !0);
 		V(() => {
-			J(n, "aria-pressed", H(l) === t), K(r, H(p)[t]);
+			Y(n, "aria-pressed", H(l) === t), K(r, H(p)[t]);
 		}), U("click", n, () => w(t)), G(e, n);
 	}), P(te), P(ee);
 	var ne = B(ee, 2), re = (e) => {
-		var t = F1();
-		qa(t, 21, () => H(y), (e) => e.tone, (e, t) => {
-			var n = P1(), r = R(n), i = (e) => {
+		var t = I1();
+		J(t, 21, () => H(y), (e) => e.tone, (e, t) => {
+			var n = F1(), r = R(n), i = (e) => {
 				Bp(e, {
 					size: 22,
 					"aria-hidden": "true"
@@ -12096,61 +12105,61 @@ function q1(e, t) {
 			});
 			var s = B(r, 2), c = z(s, !0), l = z(B(s), !0);
 			P(n), V((e) => {
-				ro(n, 1, "review-metric metric-" + H(t).tone), K(c, e), K(l, H(t).label);
+				no(n, 1, "review-metric metric-" + H(t).tone), K(c, e), K(l, H(t).label);
 			}, [() => H(x).format(H(t).value)]), G(e, n);
-		}), P(t), V((e) => J(t, "aria-label", e), [() => n()("复盘统计", "Review statistics")]), G(e, t);
+		}), P(t), V((e) => Y(t, "aria-label", e), [() => n()("复盘统计", "Review statistics")]), G(e, t);
 	};
 	q(ne, (e) => {
 		t.kind === "reviews" && e(re);
 	});
 	var ie = B(ne, 2), D = (e) => {
-		var t = I1(), r = z(t, !0);
+		var t = L1(), r = z(t, !0);
 		V((e) => K(r, e), [() => n()("复盘列表", "Reviews")]), G(e, t);
 	};
 	q(ie, (e) => {
 		t.kind === "reviews" && e(D);
 	});
 	var O = B(ie, 2);
-	qa(O, 21, () => H(v), (e) => e.id, (e, r) => {
+	J(O, 21, () => H(v), (e) => e.id, (e, r) => {
 		let i = /* @__PURE__ */ F(() => C(H(r)));
-		var a = H1(), o = R(a);
-		eo(R(o), () => H(i), (e, t) => {
+		var a = U1(), o = R(a);
+		$a(R(o), () => H(i), (e, t) => {
 			t(e, {
 				size: 21,
 				"aria-hidden": "true"
 			});
 		}), P(o);
 		var s = B(o, 2), c = R(s), l = z(c, !0), u = B(c), d = (e) => {
-			var t = L1(), n = z(t, !0);
+			var t = R1(), n = z(t, !0);
 			V((e) => K(n, e), [() => [H(r).detail, H(r).fileName === H(r).title ? void 0 : H(r).fileName].filter(Boolean).join(" · ")]), G(e, t);
 		};
 		q(u, (e) => {
 			(H(r).detail || H(r).fileName && H(r).fileName !== H(r).title) && e(d);
 		}), P(s);
 		var f = B(s, 2), h = R(f), g = z(h, !0), _ = B(h, 2), v = (e) => {
-			var t = R1(), r = z(t, !0);
+			var t = z1(), r = z(t, !0);
 			V((e) => K(r, e), [() => n()("无附件", "No attachment")]), G(e, t);
 		};
 		q(_, (e) => {
 			t.kind === "files" && !H(r).hasAttachment && e(v);
 		});
 		var y = B(_, 2), b = (e) => {
-			var t = z1(), n = z(t, !0);
+			var t = B1(), n = z(t, !0);
 			V((e) => {
-				J(t, "datetime", H(r).date), K(n, e);
+				Y(t, "datetime", H(r).date), K(n, e);
 			}, [() => S(H(r).date)]), G(e, t);
 		};
 		q(y, (e) => {
 			H(r).date && e(b);
 		}), P(f);
 		var x = B(f, 2), w = R(x), E = (e) => {
-			var t = B1(), i = R(t), a = (e) => {
+			var t = V1(), i = R(t), a = (e) => {
 				Yp(e, {
 					size: 17,
 					"aria-hidden": "true"
 				});
 			}, o = (e) => {
-				k1(e, {
+				A1(e, {
 					size: 17,
 					"aria-hidden": "true"
 				});
@@ -12158,19 +12167,19 @@ function q1(e, t) {
 			q(i, (e) => {
 				H(r).completed ? e(a) : e(o, -1);
 			}), P(t), V((e, n) => {
-				J(t, "aria-label", e), J(t, "title", n);
+				Y(t, "aria-label", e), Y(t, "title", n);
 			}, [() => H(r).completed ? n()(`标记进行中 ${H(r).title}`, `Mark ${H(r).title} as in progress`) : n()(`完成 ${H(r).title}`, `Complete ${H(r).title}`), () => H(r).completed ? n()("标记进行中", "Mark as in progress") : n()("标记已完成", "Mark as completed")]), U("click", t, () => T(H(r))), G(e, t);
 		};
 		q(w, (e) => {
 			t.kind === "reviews" && e(E);
 		});
 		var ee = B(w, 2), te = (e) => {
-			var t = V1();
-			E1(R(t), {
+			var t = H1();
+			D1(R(t), {
 				size: 17,
 				"aria-hidden": "true"
 			}), P(t), V((e, n, i) => {
-				J(t, "href", e), J(t, "download", H(r).fileName || H(r).title), J(t, "aria-label", n), J(t, "title", i);
+				Y(t, "href", e), Y(t, "download", H(r).fileName || H(r).title), Y(t, "aria-label", n), Y(t, "title", i);
 			}, [
 				() => Ws.attachment(H(r).id),
 				() => n()(`下载 ${H(r).title}`, `Download ${H(r).title}`),
@@ -12181,16 +12190,16 @@ function q1(e, t) {
 			t.kind === "files" && H(r).hasAttachment && e(te);
 		});
 		var ne = B(ee, 2);
-		Jg(R(ne), {
+		Yg(R(ne), {
 			size: 17,
 			"aria-hidden": "true"
 		}), P(ne);
 		var re = B(ne, 2);
-		Zh(R(re), {
+		Qh(R(re), {
 			size: 17,
 			"aria-hidden": "true"
 		}), P(re), P(x), P(a), V((e, t, n, i, o) => {
-			J(a, "id", "pw-item-" + H(r).id), K(l, H(r).title), K(g, e), J(ne, "aria-label", t), J(ne, "title", n), J(re, "aria-label", i), J(re, "title", o);
+			Y(a, "id", "pw-item-" + H(r).id), K(l, H(r).title), K(g, e), Y(ne, "aria-label", t), Y(ne, "title", n), Y(re, "aria-label", i), Y(re, "title", o);
 		}, [
 			() => H(p)[t.kind === "files" ? m(H(r)) : t.kind === "reviews" ? H(r).completed ? "已完成" : "进行中" : H(r).shared ? "团队共享" : "仅自己"],
 			() => n()(`编辑 ${H(r).title}`, `Edit ${H(r).title}`),
@@ -12199,8 +12208,8 @@ function q1(e, t) {
 			() => n()("删除", "Delete")
 		]), U("click", ne, () => t.edit(H(r))), U("click", re, () => t.remove(H(r))), G(e, a);
 	}, (e) => {
-		var r = W1(), i = R(r), a = z(i, !0), o = B(i, 2), s = (e) => {
-			var r = U1(), i = R(r);
+		var r = G1(), i = R(r), a = z(i, !0), o = B(i, 2), s = (e) => {
+			var r = W1(), i = R(r);
 			Kc(i, {
 				size: 17,
 				"aria-hidden": "true"
@@ -12215,9 +12224,9 @@ function q1(e, t) {
 		}), P(r), V((e) => K(a, e), [() => t.entries.length ? n()("没有匹配的记录", "No matching records") : n()("暂无记录", "No records yet")]), G(e, r);
 	}), P(O);
 	var ae = B(O, 2), oe = (e) => {
-		var t = G1(), r = R(t), i = z(r, !0), a = B(r), o = z(a, !0), s = B(a), c = z(s), l = B(s), d = z(l, !0);
+		var t = K1(), r = R(t), i = z(r, !0), a = B(r), o = z(a, !0), s = B(a), c = z(s), l = B(s), d = z(l, !0);
 		P(t), V((e, n, r, s, u, f) => {
-			J(t, "aria-label", e), K(i, n), a.disabled = H(_) === 1, K(o, r), K(c, `${s ?? ""} / ${u ?? ""}`), l.disabled = H(_) === H(g), K(d, f);
+			Y(t, "aria-label", e), K(i, n), a.disabled = H(_) === 1, K(o, r), K(c, `${s ?? ""} / ${u ?? ""}`), l.disabled = H(_) === H(g), K(d, f);
 		}, [
 			() => n()("记录分页", "Records pagination"),
 			() => n()(`共 ${H(x).format(H(h).length)} 项`, `${H(x).format(H(h).length)} ${H(h).length === 1 ? "record" : "records"}`),
@@ -12230,15 +12239,15 @@ function q1(e, t) {
 	q(ae, (e) => {
 		t.kind === "files" && e(oe);
 	}), P(E), V((e, n) => {
-		ro(E, 1, "workspace-records workspace-records-" + t.kind), J(E, "aria-label", e), J(te, "aria-label", n);
+		no(E, 1, "workspace-records workspace-records-" + t.kind), Y(E, "aria-label", e), Y(te, "aria-label", n);
 	}, [() => t.kind === "files" ? n()("资料归档列表", "Archived files") : t.kind === "reviews" ? n()("复盘列表", "Reviews") : n()("工作纪要列表", "Work notes"), () => n()("筛选记录", "Filter records")]), G(e, E), et(), a();
 }
 sa(["click"]);
 // src/WorkspacePeople.svelte
-var J1 = /* @__PURE__ */ W("<button type=\"button\"> </button>"), Y1 = /* @__PURE__ */ W("<li><span class=\"wp-avatar\" aria-hidden=\"true\"> </span><div class=\"wp-message-body\"><header><strong> </strong><time> </time></header><p> </p><button type=\"button\"> </button></div></li>"), X1 = /* @__PURE__ */ W("<ul class=\"wp-messages\"></ul>"), Z1 = /* @__PURE__ */ W("<p class=\"wp-empty\"> </p>"), Q1 = /* @__PURE__ */ W("<p class=\"ws-form-error\" role=\"alert\"> </p>"), $1 = /* @__PURE__ */ W("<section class=\"wp-content\"><div class=\"wp-list-head\"><h2> </h2><span> </span></div> <!> <form class=\"wp-composer\"><label for=\"wp-message\"> </label><textarea id=\"wp-message\" rows=\"3\" maxlength=\"2000\"></textarea><!><div><span> </span><button type=\"submit\"> </button></div></form></section>"), e0 = /* @__PURE__ */ W("<time> </time>"), t0 = /* @__PURE__ */ W("<li><span class=\"wp-notice-mark\" aria-hidden=\"true\">•</span><div><strong> </strong><p> </p></div><!></li>"), n0 = /* @__PURE__ */ W("<ul class=\"wp-notifications\"></ul>"), r0 = /* @__PURE__ */ W("<section class=\"wp-content\"><div class=\"wp-list-head\"><h2> </h2><span> </span></div> <!></section>"), i0 = /* @__PURE__ */ W("<a> </a>"), a0 = /* @__PURE__ */ W("<li><span aria-hidden=\"true\">▤</span><div><strong> </strong><p> <!></p><p> </p></div><!></li>"), o0 = /* @__PURE__ */ W("<ul class=\"wp-files\"></ul>"), s0 = /* @__PURE__ */ W("<div class=\"wp-people\"><nav class=\"wp-tabs\"></nav> <!></div>");
-function c0(e, t) {
+var Y1 = /* @__PURE__ */ W("<button type=\"button\"> </button>"), X1 = /* @__PURE__ */ W("<li><span class=\"wp-avatar\" aria-hidden=\"true\"> </span><div class=\"wp-message-body\"><header><strong> </strong><time> </time></header><p> </p><button type=\"button\"> </button></div></li>"), Z1 = /* @__PURE__ */ W("<ul class=\"wp-messages\"></ul>"), Q1 = /* @__PURE__ */ W("<p class=\"wp-empty\"> </p>"), $1 = /* @__PURE__ */ W("<p class=\"ws-form-error\" role=\"alert\"> </p>"), e0 = /* @__PURE__ */ W("<section class=\"wp-content\"><div class=\"wp-list-head\"><h2> </h2><span> </span></div> <!> <form class=\"wp-composer\"><label for=\"wp-message\"> </label><textarea id=\"wp-message\" rows=\"3\" maxlength=\"2000\"></textarea><!><div><span> </span><button type=\"submit\"> </button></div></form></section>"), t0 = /* @__PURE__ */ W("<time> </time>"), n0 = /* @__PURE__ */ W("<li><span class=\"wp-notice-mark\" aria-hidden=\"true\">•</span><div><strong> </strong><p> </p></div><!></li>"), r0 = /* @__PURE__ */ W("<ul class=\"wp-notifications\"></ul>"), i0 = /* @__PURE__ */ W("<section class=\"wp-content\"><div class=\"wp-list-head\"><h2> </h2><span> </span></div> <!></section>"), a0 = /* @__PURE__ */ W("<a> </a>"), o0 = /* @__PURE__ */ W("<li><span aria-hidden=\"true\">▤</span><div><strong> </strong><p> <!></p><p> </p></div><!></li>"), s0 = /* @__PURE__ */ W("<ul class=\"wp-files\"></ul>"), c0 = /* @__PURE__ */ W("<div class=\"wp-people\"><nav class=\"wp-tabs\"></nav> <!></div>");
+function l0(e, t) {
 	$e(t, !0);
-	let n = () => qo(Es, "$t", i), r = () => qo(Ts, "$language", i), [i, a] = Jo(), o = $o(t, "messagesEnabled", 3, !0), s = /* @__PURE__ */ F(() => [
+	let n = () => Ko(Es, "$t", i), r = () => Ko(Ts, "$language", i), [i, a] = qo(), o = $o(t, "messagesEnabled", 3, !0), s = /* @__PURE__ */ F(() => [
 		{
 			id: "discussion",
 			label: n()("讨论", "Discussion")
@@ -12325,22 +12334,22 @@ function c0(e, t) {
 		for (let n = 0; n < e.length; n++) t = e.charCodeAt(n) + ((t << 5) - t);
 		return Math.abs(t) % 360;
 	}
-	var ie = s0(), D = R(ie);
-	qa(D, 21, () => H(s), (e) => e.id, (e, t) => {
-		var n = J1();
+	var ie = c0(), D = R(ie);
+	J(D, 21, () => H(s), (e) => e.id, (e, t) => {
+		var n = Y1();
 		let r;
 		var i = z(n, !0);
 		V(() => {
-			J(n, "aria-pressed", H(c) === H(t).id), r = ro(n, 1, "", null, r, { active: H(c) === H(t).id }), K(i, H(t).label);
+			Y(n, "aria-pressed", H(c) === H(t).id), r = no(n, 1, "", null, r, { active: H(c) === H(t).id }), K(i, H(t).label);
 		}), U("click", n, () => L(c, H(t).id, !0)), G(e, n);
 	}), P(D);
 	var O = B(D, 2), ae = (e) => {
-		var r = $1(), i = R(r), a = R(i), o = z(a, !0), s = z(B(a), !0);
+		var r = e0(), i = R(r), a = R(i), o = z(a, !0), s = z(B(a), !0);
 		P(i);
 		var c = B(i, 2), d = (e) => {
-			var r = X1();
-			qa(r, 21, () => H(m), (e) => e.id, (e, r) => {
-				var i = Y1(), a = R(i);
+			var r = Z1();
+			J(r, 21, () => H(m), (e) => e.id, (e, r) => {
+				var i = X1(), a = R(i);
 				let o;
 				var s = z(a, !0), c = B(a), l = R(c), u = R(l), d = z(u, !0), f = B(u), p = z(f, !0);
 				P(l);
@@ -12348,7 +12357,7 @@ function c0(e, t) {
 				let _;
 				var v = z(g);
 				P(c), P(i), V((e, t, n, i, c) => {
-					o = ao(a, "", o, { "--wp-avatar-hue": e }), K(s, t), K(d, H(r).author), J(f, "datetime", H(r).at), K(p, n), K(h, H(r).text), J(g, "aria-pressed", !!H(r).liked), J(g, "aria-label", i), _ = ro(g, 1, "", null, _, { liked: H(r).liked }), K(v, `♥ ${c ?? ""}`);
+					o = io(a, "", o, { "--wp-avatar-hue": e }), K(s, t), K(d, H(r).author), Y(f, "datetime", H(r).at), K(p, n), K(h, H(r).text), Y(g, "aria-pressed", !!H(r).liked), Y(g, "aria-label", i), _ = no(g, 1, "", null, _, { liked: H(r).liked }), K(v, `♥ ${c ?? ""}`);
 				}, [
 					() => re(H(r).author),
 					() => H(r).author.slice(0, 1),
@@ -12358,7 +12367,7 @@ function c0(e, t) {
 				]), U("click", g, () => t.toggleLike(H(r).id)), G(e, i);
 			}), P(r), G(e, r);
 		}, p = (e) => {
-			var t = Z1(), r = z(t, !0);
+			var t = Q1(), r = z(t, !0);
 			V((e) => K(r, e), [() => n()("还没有讨论消息，发出第一条消息吧。", "No messages yet. Start the conversation.")]), G(e, t);
 		};
 		q(c, (e) => {
@@ -12367,7 +12376,7 @@ function c0(e, t) {
 		var g = B(c, 2), _ = R(g), v = z(_, !0), b = B(_);
 		Pr(b);
 		var x = B(b), C = (e) => {
-			var t = Q1(), n = z(t, !0);
+			var t = $1(), n = z(t, !0);
 			V(() => K(n, H(f))), G(e, t);
 		};
 		q(x, (e) => {
@@ -12375,7 +12384,7 @@ function c0(e, t) {
 		});
 		var w = B(x), T = R(w), te = z(T), ie = B(T), D = z(ie, !0);
 		P(w), P(g), P(r), V((e, t, n, i, a, c, l, u, d) => {
-			J(r, "aria-label", e), K(o, t), K(s, n), K(v, i), J(b, "placeholder", a), K(te, `${c ?? ""}/${l ?? ""}`), ie.disabled = u, K(D, d);
+			Y(r, "aria-label", e), K(o, t), K(s, n), K(v, i), Y(b, "placeholder", a), K(te, `${c ?? ""}/${l ?? ""}`), ie.disabled = u, K(D, d);
 		}, [
 			() => n()("团队讨论", "Team discussion"),
 			() => n()("团队讨论", "Team discussion"),
@@ -12386,19 +12395,19 @@ function c0(e, t) {
 			() => H(y).format(2e3),
 			() => H(u) || !H(l).trim(),
 			() => n()("发送消息", "Send message")
-		]), oa("submit", g, ne), jo(b, () => H(l), (e) => L(l, e)), G(e, r);
+		]), oa("submit", g, ne), Ao(b, () => H(l), (e) => L(l, e)), G(e, r);
 	}, oe = (e) => {
-		var t = r0(), r = R(t), i = R(r), a = z(i, !0), o = z(B(i), !0);
+		var t = i0(), r = R(t), i = R(r), a = z(i, !0), o = z(B(i), !0);
 		P(r);
 		var s = B(r, 2), c = (e) => {
-			var t = n0();
-			qa(t, 21, () => H(w), (e) => e.id, (e, t) => {
-				var n = t0(), r = B(R(n)), i = R(r), a = z(i, !0), o = z(B(i), !0);
+			var t = r0();
+			J(t, 21, () => H(w), (e) => e.id, (e, t) => {
+				var n = n0(), r = B(R(n)), i = R(r), a = z(i, !0), o = z(B(i), !0);
 				P(r);
 				var s = B(r), c = (e) => {
-					var n = e0(), r = z(n, !0);
+					var n = t0(), r = z(n, !0);
 					V(() => {
-						J(n, "datetime", H(t).datetime), K(r, H(t).labelTime);
+						Y(n, "datetime", H(t).datetime), K(r, H(t).labelTime);
 					}), G(e, n);
 				};
 				q(s, (e) => {
@@ -12408,28 +12417,28 @@ function c0(e, t) {
 				}), G(e, n);
 			}), P(t), G(e, t);
 		}, l = (e) => {
-			var t = Z1(), r = z(t, !0);
+			var t = Q1(), r = z(t, !0);
 			V((e) => K(r, e), [() => n()("暂无团队动态", "No team activity yet")]), G(e, t);
 		};
 		q(s, (e) => {
 			H(w).length ? e(c) : e(l, -1);
 		}), P(t), V((e, n, r) => {
-			J(t, "aria-label", e), K(a, n), K(o, r);
+			Y(t, "aria-label", e), K(a, n), K(o, r);
 		}, [
 			() => n()("团队通知", "Team notifications"),
 			() => n()("团队动态", "Team activity"),
 			() => n()("来自本地成员、消息与文件记录", "From local member, message, and file records")
 		]), G(e, t);
 	}, k = (e) => {
-		var t = r0(), r = R(t), i = R(r), a = z(i, !0), o = z(B(i), !0);
+		var t = i0(), r = R(t), i = R(r), a = z(i, !0), o = z(B(i), !0);
 		P(r);
 		var s = B(r, 2), c = (e) => {
-			var t = o0();
-			qa(t, 21, () => H(g), (e) => e.id, (e, t) => {
-				var r = a0(), i = B(R(r)), a = R(i), o = z(a, !0), s = B(a), c = R(s), l = B(c), u = (e) => {
-					var n = e0(), r = z(n, !0);
+			var t = s0();
+			J(t, 21, () => H(g), (e) => e.id, (e, t) => {
+				var r = o0(), i = B(R(r)), a = R(i), o = z(a, !0), s = B(a), c = R(s), l = B(c), u = (e) => {
+					var n = t0(), r = z(n, !0);
 					V((e) => {
-						J(n, "datetime", H(t).date), K(r, e);
+						Y(n, "datetime", H(t).date), K(r, e);
 					}, [() => S(H(t).date)]), G(e, n);
 				}, d = (e) => {
 					var t = ya();
@@ -12441,9 +12450,9 @@ function c0(e, t) {
 				var f = z(B(s), !0);
 				P(i);
 				var p = B(i), m = (e) => {
-					var r = i0(), i = z(r, !0);
+					var r = a0(), i = z(r, !0);
 					V((e, n) => {
-						J(r, "href", e), J(r, "download", H(t).fileName || H(t).title), K(i, n);
+						Y(r, "href", e), Y(r, "download", H(t).fileName || H(t).title), K(i, n);
 					}, [() => Ws.attachment(H(t).id), () => n()("下载", "Download")]), G(e, r);
 				};
 				q(p, (e) => {
@@ -12453,13 +12462,13 @@ function c0(e, t) {
 				}, [() => H(t).fileName ?? T(H(t).category)]), G(e, r);
 			}), P(t), G(e, t);
 		}, l = (e) => {
-			var t = Z1(), r = z(t, !0);
+			var t = Q1(), r = z(t, !0);
 			V((e) => K(r, e), [() => n()("暂无匹配文件", "No matching files")]), G(e, t);
 		};
 		q(s, (e) => {
 			H(g).length ? e(c) : e(l, -1);
 		}), P(t), V((e, n, r) => {
-			J(t, "aria-label", e), K(a, n), K(o, r);
+			Y(t, "aria-label", e), K(a, n), K(o, r);
 		}, [
 			() => n()("团队文件", "Team files"),
 			() => n()("共享文件", "Shared files"),
@@ -12468,164 +12477,196 @@ function c0(e, t) {
 	};
 	q(O, (e) => {
 		H(c) === "discussion" ? e(ae) : H(c) === "notifications" ? e(oe, 1) : e(k, -1);
-	}), P(ie), V((e) => J(D, "aria-label", e), [() => n()("团队协同分区", "Team collaboration sections")]), G(e, ie), et(), a();
+	}), P(ie), V((e) => Y(D, "aria-label", e), [() => n()("团队协同分区", "Team collaboration sections")]), G(e, ie), et(), a();
 }
 sa(["click"]);
 // src/WorkspaceSettings.svelte
-var l0 = /* @__PURE__ */ W("<small> </small>"), u0 = /* @__PURE__ */ W("<button type=\"button\" class=\"wp-secondary-action\"> </button>"), d0 = /* @__PURE__ */ W("<input type=\"checkbox\"/>"), f0 = /* @__PURE__ */ W("<p class=\"ws-form-error\" role=\"alert\"> </p>"), p0 = /* @__PURE__ */ W("<p role=\"status\"> </p>"), m0 = /* @__PURE__ */ W("<div class=\"wp-settings\"><section class=\"wp-settings-group\" aria-labelledby=\"wp-general-title\"><header><h2 id=\"wp-general-title\"> </h2><p> </p></header> <div class=\"wp-setting-row\"><span><strong> </strong><small> </small></span><!></div> <label class=\"wp-setting-row\"><span><strong> </strong><small> </small></span><input maxlength=\"40\"/></label> <label class=\"wp-setting-row\"><span><strong> </strong><small> </small></span><input type=\"checkbox\"/></label> <label class=\"wp-setting-row\"><span><strong> </strong><small> </small></span><input type=\"checkbox\"/></label> <div class=\"wp-setting-row\"><span><strong> </strong></span><!></div></section> <section class=\"wp-settings-group\" aria-labelledby=\"wp-notification-title\"><header><h2 id=\"wp-notification-title\"> </h2><p> </p></header> <label class=\"wp-setting-row\"><span><strong> </strong><small> </small></span><input type=\"checkbox\"/></label> <div class=\"wp-setting-row\"><span><strong> </strong><small> </small></span> <!></div> <label class=\"wp-setting-row\"><span><strong> </strong><small> </small></span><input type=\"checkbox\"/></label> <label class=\"wp-setting-row\"><span><strong> </strong><small> </small></span><input type=\"checkbox\"/></label></section> <section class=\"wp-settings-group\" aria-labelledby=\"wp-advanced-title\"><header><h2 id=\"wp-advanced-title\"> </h2><p> </p></header> <div class=\"wp-setting-row\"><span><strong> </strong><small> </small></span><button type=\"button\" class=\"wp-secondary-action\"> </button></div> <div class=\"wp-setting-row\"><span><strong> </strong><small> </small></span><button type=\"button\" class=\"wp-secondary-action\"> </button></div></section> <section class=\"wp-settings-group wp-about\" aria-labelledby=\"wp-about-title\"><header><h2 id=\"wp-about-title\"> </h2><p> </p></header> <p> </p></section> <!> <!> <footer class=\"wp-settings-footer\"><span aria-live=\"polite\"> </span><button type=\"button\"> </button></footer></div>");
-function h0(e, t) {
+var u0 = /* @__PURE__ */ W("<small> </small>"), d0 = /* @__PURE__ */ W("<button type=\"button\" class=\"wp-secondary-action\"> </button>"), f0 = /* @__PURE__ */ W("<input type=\"checkbox\"/>"), p0 = /* @__PURE__ */ W("<small role=\"alert\"> </small>"), m0 = /* @__PURE__ */ W("<div class=\"wp-setting-row\"><span><strong> </strong> <small> </small> <!></span> <button type=\"button\" class=\"wp-secondary-action\"> </button></div>"), h0 = /* @__PURE__ */ W("<p class=\"ws-form-error\" role=\"alert\"> </p>"), g0 = /* @__PURE__ */ W("<p role=\"status\"> </p>"), _0 = /* @__PURE__ */ W("<div class=\"wp-settings\"><section class=\"wp-settings-group\" aria-labelledby=\"wp-general-title\"><header><h2 id=\"wp-general-title\"> </h2><p> </p></header> <div class=\"wp-setting-row\"><span><strong> </strong><small> </small></span><!></div> <label class=\"wp-setting-row\"><span><strong> </strong><small> </small></span><input maxlength=\"40\"/></label> <label class=\"wp-setting-row\"><span><strong> </strong><small> </small></span><input type=\"checkbox\"/></label> <label class=\"wp-setting-row\"><span><strong> </strong><small> </small></span><input type=\"checkbox\"/></label> <div class=\"wp-setting-row\"><span><strong> </strong></span><!></div></section> <section class=\"wp-settings-group\" aria-labelledby=\"wp-notification-title\"><header><h2 id=\"wp-notification-title\"> </h2><p> </p></header> <label class=\"wp-setting-row\"><span><strong> </strong><small> </small></span><input type=\"checkbox\"/></label> <div class=\"wp-setting-row\"><span><strong> </strong><small> </small></span> <!></div> <!> <label class=\"wp-setting-row\"><span><strong> </strong><small> </small></span><input type=\"checkbox\"/></label> <label class=\"wp-setting-row\"><span><strong> </strong><small> </small></span><input type=\"checkbox\"/></label></section> <section class=\"wp-settings-group\" aria-labelledby=\"wp-advanced-title\"><header><h2 id=\"wp-advanced-title\"> </h2><p> </p></header> <div class=\"wp-setting-row\"><span><strong> </strong><small> </small></span><button type=\"button\" class=\"wp-secondary-action\"> </button></div> <div class=\"wp-setting-row\"><span><strong> </strong><small> </small></span><button type=\"button\" class=\"wp-secondary-action\"> </button></div></section> <section class=\"wp-settings-group wp-about\" aria-labelledby=\"wp-about-title\"><header><h2 id=\"wp-about-title\"> </h2><p> </p></header> <p> </p></section> <!> <!> <footer class=\"wp-settings-footer\"><span aria-live=\"polite\"> </span><button type=\"button\"> </button></footer></div>");
+function v0(e, t) {
 	$e(t, !0);
-	let n = () => qo(Es, "$t", r), [r, i] = Jo(), a = /* @__PURE__ */ I(un(Hi(() => t.data.name))), o = /* @__PURE__ */ I(un(Hi(() => t.data.compact))), s = un(Hi(() => ({
+	let n = () => Ko(Es, "$t", r), [r, i] = qo(), a = /* @__PURE__ */ I(un(Hi(() => t.data.name))), o = /* @__PURE__ */ I(un(Hi(() => t.data.compact))), s = un(Hi(() => ({
 		tasks: t.data.notifications?.tasks ?? !0,
 		messages: t.data.notifications?.messages ?? !0,
 		email: t.data.notifications?.email ?? !1
-	}))), c = /* @__PURE__ */ I(!1), l = /* @__PURE__ */ I(un(Hi(() => t.data.startInCalendar ?? !1))), u = /* @__PURE__ */ I(!1), d = /* @__PURE__ */ I(!1), f = /* @__PURE__ */ I(void 0), p = /* @__PURE__ */ I(!1);
-	function m(e) {
+	}))), c = /* @__PURE__ */ I(!1), l = /* @__PURE__ */ I(!1), u = /* @__PURE__ */ I(un(Hi(() => t.data.startInCalendar ?? !1))), d = /* @__PURE__ */ I(!1), f = /* @__PURE__ */ I(!1), p = /* @__PURE__ */ I(void 0), m = /* @__PURE__ */ I(!1);
+	function h(e) {
 		return JSON.stringify(e);
 	}
-	let h = /* @__PURE__ */ F(() => H(a).trim()), g = /* @__PURE__ */ F(() => ({
-		name: H(h),
+	let g = /* @__PURE__ */ F(() => H(a).trim()), _ = /* @__PURE__ */ F(() => ({
+		name: H(g),
 		compact: H(o),
 		notifications: { ...s },
-		startInCalendar: H(l)
-	})), _ = /* @__PURE__ */ I(un(m(Hi(() => H(g))))), v = /* @__PURE__ */ F(() => m(H(g)) === H(_) ? H(u) ? "saved" : "unchanged" : "dirty");
-	async function y() {
-		if (H(d) || H(v) !== "dirty") return;
+		startInCalendar: H(u)
+	})), v = /* @__PURE__ */ I(un(h(Hi(() => H(_))))), y = /* @__PURE__ */ F(() => h(H(_)) === H(v) ? H(d) ? "saved" : "unchanged" : "dirty");
+	async function b() {
+		if (H(f) || H(y) !== "dirty") return;
 		let e = {
-			...H(g),
-			notifications: { ...H(g).notifications }
+			...H(_),
+			notifications: { ...H(_).notifications }
 		};
-		L(d, !0), L(f, void 0);
+		L(f, !0), L(p, void 0);
 		try {
-			await t.save(e), L(_, m(e), !0), L(u, !0);
+			await t.save(e), L(v, h(e), !0), L(d, !0);
 		} catch (e) {
-			L(f, (t) => qs(e, t));
+			L(p, (t) => qs(e, t));
 		} finally {
-			L(d, !1);
+			L(f, !1);
 		}
 	}
-	async function b() {
+	async function x() {
 		if (!H(c)) {
 			L(c, !0);
 			try {
 				await t.enableDesktopNotifications() === "granted" && t.setDesktopNotifications(!0);
 			} catch (e) {
-				L(f, (t) => qs(e, t));
+				L(p, (t) => qs(e, t));
 			} finally {
 				L(c, !1);
 			}
 		}
 	}
-	async function x() {
-		if (!H(d)) {
-			L(d, !0), L(f, void 0), L(p, !1);
+	function S() {
+		L(l, !1);
+		try {
+			let e = dh(n()("个人工作台 · 测试通知", "Workbench · Test notification"), n()("这是一条测试通知，不会影响任务提醒。", "This test notification does not affect task reminders."), "workbench-test");
+			e.onerror = () => {
+				L(l, !0);
+			};
+		} catch (e) {
+			if (!(e instanceof TypeError || e instanceof DOMException)) throw e;
+			L(l, !0);
+		}
+	}
+	async function C() {
+		if (!H(f)) {
+			L(f, !0), L(p, void 0), L(m, !1);
 			try {
 				let e = zm();
 				if (!e) {
-					L(p, !0);
+					L(m, !0);
 					return;
 				}
 				let r = await Ws.me(), i = `${e.tasks.length} ${n()("项任务", "tasks")}, ${e.projects.length} ${n()("个项目", "projects")}, ${e.schedule.length} ${n()("项日程", "events")}, ${e.files.length + e.reviews.length + e.notes.length + e.people.length} ${n()("条记录", "records")}, ${e.messages?.length ?? 0} ${n()("条讨论", "messages")} ${n()("及工作台设置", "and workbench settings")}`;
 				window.confirm(n()(`导入到 ${r.email}？\n导入范围：${i}。原浏览器数据不会删除。`, `Import into ${r.email}?\nScope: ${i}. The original browser data will be kept.`)) && await t.importWorkspace(e);
 			} catch (e) {
-				L(f, e instanceof SyntaxError ? (e) => e("浏览器中的旧版工作台数据格式无效。", "The legacy workbench data in this browser is invalid.") : (t) => qs(e, t), !0);
+				L(p, e instanceof SyntaxError ? (e) => e("浏览器中的旧版工作台数据格式无效。", "The legacy workbench data in this browser is invalid.") : (t) => qs(e, t), !0);
 			} finally {
-				L(d, !1);
+				L(f, !1);
 			}
 		}
 	}
-	function S() {
+	function w() {
 		try {
 			localStorage.removeItem("portico.ssr-svelte.appearance"), window.dispatchEvent(new StorageEvent("storage", { key: "portico.ssr-svelte.appearance" }));
 		} catch (e) {
-			L(f, (t) => qs(e, t));
+			L(p, (t) => qs(e, t));
 		}
 	}
-	var C = m0(), w = R(C), T = R(w), E = R(T), ee = z(E, !0), te = z(B(E), !0);
-	P(T);
-	var ne = B(T, 2), re = R(ne), ie = R(re), D = z(ie, !0), O = z(B(ie), !0);
-	P(re), Pp(B(re), {}), P(ne);
-	var ae = B(ne, 2), oe = R(ae), k = R(oe), se = z(k, !0), ce = z(B(k), !0);
-	P(oe);
-	var le = B(oe);
-	Co(le), P(ae);
-	var ue = B(ae, 2), A = R(ue), j = R(A), de = z(j, !0), fe = z(B(j), !0);
-	P(A);
-	var M = B(A);
-	Co(M), P(ue);
-	var pe = B(ue, 2), me = R(pe), he = R(me), ge = z(he, !0), N = z(B(he), !0);
-	P(me);
-	var _e = B(me);
-	Co(_e), P(pe);
-	var ve = B(pe, 2), ye = R(ve), be = z(R(ye), !0);
-	P(ye), Bs(B(ye), {}), P(ve), P(w);
-	var xe = B(w, 2), Se = R(xe), Ce = R(Se), we = z(Ce, !0), Te = z(B(Ce), !0);
-	P(Se);
-	var Ee = B(Se, 2), De = R(Ee), Oe = R(De), ke = z(Oe, !0), Ae = z(B(Oe), !0);
-	P(De);
-	var je = B(De);
-	Co(je), P(Ee);
-	var Me = B(Ee, 2), Ne = R(Me), Pe = R(Ne), Fe = z(Pe, !0), Ie = z(B(Pe), !0);
-	P(Ne);
-	var Le = B(Ne, 2), Re = (e) => {
-		var t = l0(), r = z(t, !0);
-		V((e) => K(r, e), [() => n()("需要受支持的桌面浏览器和 HTTPS 或本地地址。", "Requires a supported desktop browser and HTTPS or a local address.")]), G(e, t);
-	}, ze = (e) => {
-		var t = l0(), r = z(t, !0);
-		V((e) => K(r, e), [() => n()("浏览器已阻止。请在此站点的权限设置中允许通知。", "Blocked by your browser. Allow notifications in this site’s permissions.")]), G(e, t);
-	}, Be = (e) => {
+	var T = _0(), E = R(T), ee = R(E), te = R(ee), ne = z(te, !0), re = z(B(te), !0);
+	P(ee);
+	var ie = B(ee, 2), D = R(ie), O = R(D), ae = z(O, !0), oe = z(B(O), !0);
+	P(D), Pp(B(D), {}), P(ie);
+	var k = B(ie, 2), se = R(k), ce = R(se), le = z(ce, !0), ue = z(B(ce), !0);
+	P(se);
+	var A = B(se);
+	So(A), P(k);
+	var j = B(k, 2), de = R(j), fe = R(de), M = z(fe, !0), pe = z(B(fe), !0);
+	P(de);
+	var me = B(de);
+	So(me), P(j);
+	var he = B(j, 2), ge = R(he), N = R(ge), _e = z(N, !0), ve = z(B(N), !0);
+	P(ge);
+	var ye = B(ge);
+	So(ye), P(he);
+	var be = B(he, 2), xe = R(be), Se = z(R(xe), !0);
+	P(xe), Bs(B(xe), {}), P(be), P(E);
+	var Ce = B(E, 2), we = R(Ce), Te = R(we), Ee = z(Te, !0), De = z(B(Te), !0);
+	P(we);
+	var Oe = B(we, 2), ke = R(Oe), Ae = R(ke), je = z(Ae, !0), Me = z(B(Ae), !0);
+	P(ke);
+	var Ne = B(ke);
+	So(Ne), P(Oe);
+	var Pe = B(Oe, 2), Fe = R(Pe), Ie = R(Fe), Le = z(Ie, !0), Re = z(B(Ie), !0);
+	P(Fe);
+	var ze = B(Fe, 2), Be = (e) => {
 		var t = u0(), r = z(t, !0);
+		V((e) => K(r, e), [() => n()("需要受支持的桌面浏览器和 HTTPS 或本地地址。", "Requires a supported desktop browser and HTTPS or a local address.")]), G(e, t);
+	}, Ve = (e) => {
+		var t = u0(), r = z(t, !0);
+		V((e) => K(r, e), [() => n()("浏览器已阻止。请在此站点的权限设置中允许通知。", "Blocked by your browser. Allow notifications in this site’s permissions.")]), G(e, t);
+	}, He = (e) => {
+		var t = d0(), r = z(t, !0);
 		V((e) => {
 			t.disabled = H(c), K(r, e);
-		}, [() => H(c) ? n()("正在请求…", "Requesting…") : n()("开启桌面通知", "Enable desktop notifications")]), U("click", t, b), G(e, t);
-	}, Ve = (e) => {
-		var r = d0();
-		Co(r), V((e) => {
-			J(r, "aria-label", e), To(r, t.desktopNotifications);
+		}, [() => H(c) ? n()("正在请求…", "Requesting…") : n()("开启桌面通知", "Enable desktop notifications")]), U("click", t, x), G(e, t);
+	}, Ue = (e) => {
+		var r = f0();
+		So(r), V((e) => {
+			Y(r, "aria-label", e), wo(r, t.desktopNotifications);
 		}, [() => n()("浏览器桌面通知", "Browser desktop notifications")]), U("change", r, ({ currentTarget: e }) => t.setDesktopNotifications(e.checked)), G(e, r);
 	};
-	q(Le, (e) => {
-		t.desktopNotificationPermission === "unsupported" ? e(Re) : t.desktopNotificationPermission === "denied" ? e(ze, 1) : t.desktopNotificationPermission === "default" ? e(Be, 2) : e(Ve, -1);
-	}), P(Me);
-	var He = B(Me, 2), Ue = R(He), We = R(Ue), Ge = z(We, !0), Ke = z(B(We), !0);
-	P(Ue);
-	var qe = B(Ue);
-	Co(qe), P(He);
-	var Je = B(He, 2), Ye = R(Je), Xe = R(Ye), Ze = z(Xe, !0), Qe = z(B(Xe), !0);
-	P(Ye);
-	var tt = B(Ye);
-	Co(tt), P(Je), P(xe);
-	var nt = B(xe, 2), rt = R(nt), it = R(rt), at = z(it, !0), ot = z(B(it), !0);
-	P(rt);
-	var st = B(rt, 2), ct = R(st), lt = R(ct), ut = z(lt, !0), dt = z(B(lt), !0);
-	P(ct);
-	var ft = B(ct), pt = z(ft, !0);
-	P(st);
-	var mt = B(st, 2), ht = R(mt), gt = R(ht), _t = z(gt, !0), vt = z(B(gt), !0);
-	P(ht);
-	var yt = B(ht), bt = z(yt, !0);
-	P(mt), P(nt);
-	var xt = B(nt, 2), St = R(xt), Ct = R(St), wt = z(Ct, !0), Tt = z(B(Ct), !0);
-	P(St);
-	var Et = z(B(St, 2), !0);
-	P(xt);
-	var Dt = B(xt, 2), Ot = (e) => {
-		var t = f0(), r = z(t, !0);
-		V((e) => K(r, e), [() => H(f)(n())]), G(e, t);
+	q(ze, (e) => {
+		t.desktopNotificationPermission === "unsupported" ? e(Be) : t.desktopNotificationPermission === "denied" ? e(Ve, 1) : t.desktopNotificationPermission === "default" ? e(He, 2) : e(Ue, -1);
+	}), P(Pe);
+	var We = B(Pe, 2), Ge = (e) => {
+		var t = m0(), r = R(t), i = R(r), a = z(i, !0), o = B(i, 2), s = z(o, !0), c = B(o, 2), u = (e) => {
+			var t = p0(), r = z(t, !0);
+			V((e) => K(r, e), [() => n()("发送失败，请检查浏览器和系统的通知设置。", "Could not send a notification. Check your browser and system notification settings.")]), G(e, t);
+		};
+		q(c, (e) => {
+			H(l) && e(u);
+		}), P(r);
+		var d = B(r, 2), f = z(d, !0);
+		P(t), V((e, t, n) => {
+			K(a, e), K(s, t), K(f, n);
+		}, [
+			() => n()("测试桌面通知", "Test desktop notification"),
+			() => n()("立即发送一条测试通知，不必等待任务到期。", "Send a test notification now, without waiting for a task to be due."),
+			() => n()("发送测试通知", "Send test notification")
+		]), U("click", d, S), G(e, t);
 	};
-	q(Dt, (e) => {
-		H(f) && e(Ot);
+	q(We, (e) => {
+		t.desktopNotificationPermission === "granted" && e(Ge);
 	});
-	var kt = B(Dt, 2), At = (e) => {
-		var t = p0(), r = z(t, !0);
+	var Ke = B(We, 2), qe = R(Ke), Je = R(qe), Ye = z(Je, !0), Xe = z(B(Je), !0);
+	P(qe);
+	var Ze = B(qe);
+	So(Ze), P(Ke);
+	var Qe = B(Ke, 2), tt = R(Qe), nt = R(tt), rt = z(nt, !0), it = z(B(nt), !0);
+	P(tt);
+	var at = B(tt);
+	So(at), P(Qe), P(Ce);
+	var ot = B(Ce, 2), st = R(ot), ct = R(st), lt = z(ct, !0), ut = z(B(ct), !0);
+	P(st);
+	var dt = B(st, 2), ft = R(dt), pt = R(ft), mt = z(pt, !0), ht = z(B(pt), !0);
+	P(ft);
+	var gt = B(ft), _t = z(gt, !0);
+	P(dt);
+	var vt = B(dt, 2), yt = R(vt), bt = R(yt), xt = z(bt, !0), St = z(B(bt), !0);
+	P(yt);
+	var Ct = B(yt), wt = z(Ct, !0);
+	P(vt), P(ot);
+	var Tt = B(ot, 2), Et = R(Tt), Dt = R(Et), Ot = z(Dt, !0), kt = z(B(Dt), !0);
+	P(Et);
+	var At = z(B(Et, 2), !0);
+	P(Tt);
+	var jt = B(Tt, 2), Mt = (e) => {
+		var t = h0(), r = z(t, !0);
+		V((e) => K(r, e), [() => H(p)(n())]), G(e, t);
+	};
+	q(jt, (e) => {
+		H(p) && e(Mt);
+	});
+	var Nt = B(jt, 2), Pt = (e) => {
+		var t = g0(), r = z(t, !0);
 		V((e) => K(r, e), [() => n()("此浏览器没有旧版工作台数据。", "No legacy workbench data was found in this browser.")]), G(e, t);
 	};
-	q(kt, (e) => {
-		H(p) && e(At);
+	q(Nt, (e) => {
+		H(m) && e(Pt);
 	});
-	var jt = B(kt, 2), Mt = R(jt), Nt = z(Mt, !0), Pt = B(Mt), Ft = z(Pt, !0);
-	P(jt), P(C), V((e, t, n, r, i, a, o, s, c, l, u, f, p, m, h, g, _, y, b, x, S, C, w, T, E, ne, re, ie, ae, oe, k, ue, A, j, M, pe) => {
-		K(ee, e), K(te, t), K(D, n), K(O, r), K(se, i), K(ce, a), J(le, "aria-label", o), J(le, "placeholder", s), K(de, c), K(fe, l), K(ge, u), K(N, f), K(be, p), K(we, m), K(Te, h), K(ke, g), K(Ae, _), K(Fe, y), K(Ie, b), K(Ge, x), K(Ke, S), K(Ze, C), K(Qe, w), K(at, T), K(ot, E), K(ut, ne), K(dt, re), K(pt, ie), K(_t, ae), K(vt, oe), yt.disabled = H(d), K(bt, k), K(wt, ue), K(Tt, A), K(Et, j), K(Nt, M), Pt.disabled = H(d) || H(v) !== "dirty", K(Ft, pe);
+	var Ft = B(Nt, 2), It = R(Ft), Lt = z(It, !0), Rt = B(It), zt = z(Rt, !0);
+	P(Ft), P(T), V((e, t, n, r, i, a, o, s, c, l, u, d, p, m, h, g, _, v, b, x, S, C, w, T, E, ee, te, ie, D, O, k, se, ce, j, de, fe) => {
+		K(ne, e), K(re, t), K(ae, n), K(oe, r), K(le, i), K(ue, a), Y(A, "aria-label", o), Y(A, "placeholder", s), K(M, c), K(pe, l), K(_e, u), K(ve, d), K(Se, p), K(Ee, m), K(De, h), K(je, g), K(Me, _), K(Le, v), K(Re, b), K(Ye, x), K(Xe, S), K(rt, C), K(it, w), K(lt, T), K(ut, E), K(mt, ee), K(ht, te), K(_t, ie), K(xt, D), K(St, O), Ct.disabled = H(f), K(wt, k), K(Ot, se), K(kt, ce), K(At, j), K(Lt, de), Rt.disabled = H(f) || H(y) !== "dirty", K(zt, fe);
 	}, [
 		() => n()("通用设置", "General settings"),
 		() => n()("管理工作台显示和启动方式", "Configure your workbench"),
@@ -12661,13 +12702,13 @@ function h0(e, t) {
 		() => n()("关于工作台", "About"),
 		() => n()("个人工作台 · 本地工作管理工具", "Personal workbench · Work management"),
 		() => n()("任务、项目、日程和业务记录按账号保存在服务端。语言与外观偏好保存在此浏览器。", "Tasks, projects, events, and records are stored per account on the server. Language and appearance preferences are stored in this browser."),
-		() => H(v) === "saved" ? n()("设置已保存", "Settings saved") : H(v) === "dirty" ? n()("有未保存的更改", "Unsaved changes") : n()("设置未更改", "No changes"),
+		() => H(y) === "saved" ? n()("设置已保存", "Settings saved") : H(y) === "dirty" ? n()("有未保存的更改", "Unsaved changes") : n()("设置未更改", "No changes"),
 		() => n()("保存设置", "Save settings")
-	]), jo(le, () => H(a), (e) => L(a, e)), Mo(M, () => H(o), (e) => L(o, e)), Mo(_e, () => H(l), (e) => L(l, e)), Mo(je, () => s.tasks, (e) => s.tasks = e), Mo(qe, () => s.messages, (e) => s.messages = e), Mo(tt, () => s.email, (e) => s.email = e), U("click", ft, S), U("click", yt, x), U("click", Pt, y), G(e, C), et(), i();
+	]), Ao(A, () => H(a), (e) => L(a, e)), jo(me, () => H(o), (e) => L(o, e)), jo(ye, () => H(u), (e) => L(u, e)), jo(Ne, () => s.tasks, (e) => s.tasks = e), jo(Ze, () => s.messages, (e) => s.messages = e), jo(at, () => s.email, (e) => s.email = e), U("click", gt, w), U("click", Ct, C), U("click", Rt, b), G(e, T), et(), i();
 }
 sa(["click", "change"]);
 // node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/log-out.svelte
-var g0 = {
+var y0 = {
 	name: "log-out",
 	size: 24,
 	node: [
@@ -12676,27 +12717,27 @@ var g0 = {
 		["path", { d: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" }]
 	]
 };
-g0.node;
-var _0 = /* @__PURE__ */ new Set([
+y0.node;
+var b0 = /* @__PURE__ */ new Set([
 	"$$slots",
 	"$$events",
 	"$$legacy"
 ]);
-function v0(e, t) {
-	let n = /* @__PURE__ */ Y(t, _0);
+function x0(e, t) {
+	let n = /* @__PURE__ */ Xo(t, b0);
 	ls(e, Qo(() => n, { get icon() {
-		return g0;
+		return y0;
 	} }));
 }
 // src/PersonalWorkbench.svelte
-var y0 = /* @__PURE__ */ W("<a><!><span> </span></a>"), b0 = /* @__PURE__ */ W("<sup> </sup>"), x0 = /* @__PURE__ */ W("<li><button type=\"button\"><strong> </strong><small> </small></button> <button type=\"button\"> </button></li>"), S0 = /* @__PURE__ */ W("<h3> </h3> <ul></ul>", 1), C0 = /* @__PURE__ */ W("<button type=\"button\"> </button>"), w0 = /* @__PURE__ */ W("<h3> </h3> <!>", 1), T0 = /* @__PURE__ */ W("<p> </p>"), E0 = /* @__PURE__ */ W("<button type=\"button\" class=\"tl-bell\" popovertarget=\"pw-reminders\"><!><!></button> <div id=\"pw-reminders\" popover=\"\" class=\"tl-popover pw-reminder-list\"><h2> </h2> <!> <!> <!></div>", 1), D0 = /* @__PURE__ */ W("<button type=\"button\" class=\"pw-search-clear\"> </button>"), O0 = /* @__PURE__ */ W("<!> ", 1), k0 = /* @__PURE__ */ W("<div class=\"pw-search\"><!><input type=\"search\"/><!></div> <!> <!> <!>", 1), A0 = /* @__PURE__ */ W("<li><button><strong> </strong><small> </small></button></li>"), j0 = /* @__PURE__ */ W("<li class=\"pw-empty\"> </li>"), M0 = /* @__PURE__ */ W("<section class=\"pw-card pw-search-results\"><ul class=\"pw-records\"></ul></section>"), N0 = /* @__PURE__ */ W("<p class=\"pw-muted\" role=\"status\"> </p>"), P0 = /* @__PURE__ */ W("<h1 class=\"sr-only\" tabindex=\"-1\"> </h1>"), F0 = /* @__PURE__ */ W("<p class=\"ws-form-error\" role=\"alert\"> </p>"), I0 = /* @__PURE__ */ W("<p class=\"ws-form-error pw-reminder-error\" role=\"alert\"> </p>"), L0 = /* @__PURE__ */ W("<aside aria-labelledby=\"pw-reminder-title\"><div class=\"pw-reminder-message\"><span class=\"pw-reminder-icon\"><!></span> <div><h2 id=\"pw-reminder-title\"> </h2> <p><strong> </strong><span> </span></p></div></div> <div class=\"pw-reminder-actions\"><!> <!> <!></div> <!></aside>"), R0 = /* @__PURE__ */ W("<label class=\"tl-search\"><!><input type=\"search\"/></label> <button type=\"button\" class=\"tl-profile\" popovertarget=\"ws-appearance\"><!></button> <div id=\"ws-appearance\" popover=\"\" class=\"tl-popover\"><!></div>", 1), z0 = /* @__PURE__ */ W("<button class=\"ws-add\" type=\"button\"><!> </button>"), B0 = /* @__PURE__ */ W("<section class=\"ws-panel\" aria-labelledby=\"pw-workspace-title\"><header class=\"ws-heading\"><div><h1 id=\"pw-workspace-title\" tabindex=\"-1\"> </h1><p> </p></div> <div class=\"ws-heading-actions\"><!> <!> <!></div></header> <!></section>"), V0 = /* @__PURE__ */ W("<label> <input name=\"date\" type=\"date\" required=\"\"/></label> <label> <input name=\"time\" type=\"time\" required=\"\"/></label> <label> <input name=\"endTime\" type=\"time\"/></label> <label> <input name=\"location\" maxlength=\"80\"/></label> <label> <select name=\"scope\"><option> </option><option> </option><option> </option></select></label>", 1), H0 = /* @__PURE__ */ W("<label> <input name=\"date\" type=\"date\"/></label>"), U0 = /* @__PURE__ */ W("<option> </option>"), W0 = /* @__PURE__ */ W("<label> <select name=\"category\"></select></label> <label> <input name=\"file\" type=\"file\"/></label>", 1), G0 = /* @__PURE__ */ W("<label> <select name=\"category\"></select></label> <label class=\"pw-check\"><input type=\"checkbox\" name=\"completed\"/> </label>", 1), K0 = /* @__PURE__ */ W("<label class=\"pw-check\"><input type=\"checkbox\" name=\"shared\"/> </label>"), q0 = /* @__PURE__ */ W("<label> <textarea name=\"detail\" maxlength=\"500\" rows=\"3\"></textarea></label> <!> <!>", 1), J0 = /* @__PURE__ */ W("<form class=\"pw-form\"><h2 id=\"pw-dialog-title\"> </h2> <label> <input name=\"title\" maxlength=\"80\" pattern=\".*\\S.*\"/></label> <!> <!> <div class=\"pw-actions\"><!><!></div></form>"), Y0 = /* @__PURE__ */ W("<!> <div><aside class=\"pw-sidebar\"><a class=\"pw-brand\" href=\"#today\"><!> </a> <div class=\"pw-mobile-actions\"><button class=\"pw-menu\" type=\"button\" aria-haspopup=\"dialog\" aria-controls=\"pw-menu-drawer\"><!> </button></div> <nav class=\"pw-nav pw-nav-desktop\"><!></nav> <div class=\"pw-account-actions\"><!> <button class=\"pw-signout\" type=\"button\"><!> </button></div> <svg class=\"tl-rail-art\" viewBox=\"0 0 176 265\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M0 109c28-8 60-37 95-63 18-14 26-5 43 10l38 36v173H0Z\" fill=\"currentColor\" opacity=\".07\"></path><path d=\"M0 144c54 8 83 37 176 12v109H0Z\" fill=\"currentColor\" opacity=\".11\"></path><path d=\"M0 207c64-33 110-42 176-20v78H0Z\" fill=\"var(--tl-wash)\" opacity=\".78\"></path><g fill=\"currentColor\" opacity=\".36\"><path d=\"M23 118c-13 0-14-10-8-21 2-4 4-18 8-18 5 0 8 15 10 20 4 9 3 19-10 19Zm-2-2h4v11h-4Z\"></path><path d=\"M52 130c-9 0-10-8-6-15 2-4 4-11 6-11 3 0 5 7 7 11 4 7 3 15-7 15Zm-2-1h4v7h-4Z\"></path></g><path d=\"M130 172c-25 0-27-16-17-34 8-16 11-27 17-27 8 0 11 15 18 27 9 18 6 34-18 34Zm-3-3h6v15h-6Z\" fill=\"currentColor\" opacity=\".58\"></path></svg></aside> <main class=\"pw-main\"><!> <!> <!> <p class=\"sr-only\" role=\"status\"> </p> <!> <!></main></div> <!> <dialog class=\"pw-menu-drawer\" id=\"pw-menu-drawer\" aria-labelledby=\"pw-menu-title\"><div class=\"pw-card-head\"><h2 id=\"pw-menu-title\"> </h2><button type=\"button\"> </button></div> <nav class=\"pw-nav\"><!></nav></dialog> <dialog class=\"pw-task-drawer\" aria-labelledby=\"pw-task-drawer-title\"><!></dialog> <dialog class=\"pw-dialog\" aria-labelledby=\"pw-dialog-title\"><!></dialog>", 1);
-function X0(e, t) {
+var S0 = /* @__PURE__ */ W("<a><!><span> </span></a>"), C0 = /* @__PURE__ */ W("<sup> </sup>"), w0 = /* @__PURE__ */ W("<li><button type=\"button\"><strong> </strong><small> </small></button> <button type=\"button\"> </button></li>"), T0 = /* @__PURE__ */ W("<h3> </h3> <ul></ul>", 1), E0 = /* @__PURE__ */ W("<button type=\"button\"> </button>"), D0 = /* @__PURE__ */ W("<h3> </h3> <!>", 1), O0 = /* @__PURE__ */ W("<p> </p>"), k0 = /* @__PURE__ */ W("<button type=\"button\" class=\"tl-bell\" popovertarget=\"pw-reminders\"><!><!></button> <div id=\"pw-reminders\" popover=\"\" class=\"tl-popover pw-reminder-list\"><h2> </h2> <!> <!> <!></div>", 1), A0 = /* @__PURE__ */ W("<button type=\"button\" class=\"pw-search-clear\"> </button>"), j0 = /* @__PURE__ */ W("<!> ", 1), M0 = /* @__PURE__ */ W("<div class=\"pw-search\"><!><input type=\"search\"/><!></div> <!> <!> <!>", 1), N0 = /* @__PURE__ */ W("<li><button><strong> </strong><small> </small></button></li>"), P0 = /* @__PURE__ */ W("<li class=\"pw-empty\"> </li>"), F0 = /* @__PURE__ */ W("<section class=\"pw-card pw-search-results\"><ul class=\"pw-records\"></ul></section>"), I0 = /* @__PURE__ */ W("<p class=\"pw-muted\" role=\"status\"> </p>"), L0 = /* @__PURE__ */ W("<h1 class=\"sr-only\" tabindex=\"-1\"> </h1>"), R0 = /* @__PURE__ */ W("<p class=\"ws-form-error\" role=\"alert\"> </p>"), z0 = /* @__PURE__ */ W("<p class=\"ws-form-error pw-reminder-error\" role=\"alert\"> </p>"), B0 = /* @__PURE__ */ W("<aside aria-labelledby=\"pw-reminder-title\"><div class=\"pw-reminder-message\"><span class=\"pw-reminder-icon\"><!></span> <div><h2 id=\"pw-reminder-title\"> </h2> <p><strong> </strong><span> </span></p></div></div> <div class=\"pw-reminder-actions\"><!> <!> <!></div> <!></aside>"), V0 = /* @__PURE__ */ W("<label class=\"tl-search\"><!><input type=\"search\"/></label> <button type=\"button\" class=\"tl-profile\" popovertarget=\"ws-appearance\"><!></button> <div id=\"ws-appearance\" popover=\"\" class=\"tl-popover\"><!></div>", 1), H0 = /* @__PURE__ */ W("<button class=\"ws-add\" type=\"button\"><!> </button>"), U0 = /* @__PURE__ */ W("<section class=\"ws-panel\" aria-labelledby=\"pw-workspace-title\"><header class=\"ws-heading\"><div><h1 id=\"pw-workspace-title\" tabindex=\"-1\"> </h1><p> </p></div> <div class=\"ws-heading-actions\"><!> <!> <!></div></header> <!></section>"), W0 = /* @__PURE__ */ W("<label> <input name=\"date\" type=\"date\" required=\"\"/></label> <label> <input name=\"time\" type=\"time\" required=\"\"/></label> <label> <input name=\"endTime\" type=\"time\"/></label> <label> <input name=\"location\" maxlength=\"80\"/></label> <label> <select name=\"scope\"><option> </option><option> </option><option> </option></select></label>", 1), G0 = /* @__PURE__ */ W("<label> <input name=\"date\" type=\"date\"/></label>"), K0 = /* @__PURE__ */ W("<option> </option>"), q0 = /* @__PURE__ */ W("<label> <select name=\"category\"></select></label> <label> <input name=\"file\" type=\"file\"/></label>", 1), J0 = /* @__PURE__ */ W("<label> <select name=\"category\"></select></label> <label class=\"pw-check\"><input type=\"checkbox\" name=\"completed\"/> </label>", 1), Y0 = /* @__PURE__ */ W("<label class=\"pw-check\"><input type=\"checkbox\" name=\"shared\"/> </label>"), X0 = /* @__PURE__ */ W("<label> <textarea name=\"detail\" maxlength=\"500\" rows=\"3\"></textarea></label> <!> <!>", 1), Z0 = /* @__PURE__ */ W("<form class=\"pw-form\"><h2 id=\"pw-dialog-title\"> </h2> <label> <input name=\"title\" maxlength=\"80\" pattern=\".*\\S.*\"/></label> <!> <!> <div class=\"pw-actions\"><!><!></div></form>"), Q0 = /* @__PURE__ */ W("<!> <div><aside class=\"pw-sidebar\"><a class=\"pw-brand\" href=\"#today\"><!> </a> <div class=\"pw-mobile-actions\"><button class=\"pw-menu\" type=\"button\" aria-haspopup=\"dialog\" aria-controls=\"pw-menu-drawer\"><!> </button></div> <nav class=\"pw-nav pw-nav-desktop\"><!></nav> <div class=\"pw-account-actions\"><!> <button class=\"pw-signout\" type=\"button\"><!> </button></div> <svg class=\"tl-rail-art\" viewBox=\"0 0 176 265\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M0 109c28-8 60-37 95-63 18-14 26-5 43 10l38 36v173H0Z\" fill=\"currentColor\" opacity=\".07\"></path><path d=\"M0 144c54 8 83 37 176 12v109H0Z\" fill=\"currentColor\" opacity=\".11\"></path><path d=\"M0 207c64-33 110-42 176-20v78H0Z\" fill=\"var(--tl-wash)\" opacity=\".78\"></path><g fill=\"currentColor\" opacity=\".36\"><path d=\"M23 118c-13 0-14-10-8-21 2-4 4-18 8-18 5 0 8 15 10 20 4 9 3 19-10 19Zm-2-2h4v11h-4Z\"></path><path d=\"M52 130c-9 0-10-8-6-15 2-4 4-11 6-11 3 0 5 7 7 11 4 7 3 15-7 15Zm-2-1h4v7h-4Z\"></path></g><path d=\"M130 172c-25 0-27-16-17-34 8-16 11-27 17-27 8 0 11 15 18 27 9 18 6 34-18 34Zm-3-3h6v15h-6Z\" fill=\"currentColor\" opacity=\".58\"></path></svg></aside> <main class=\"pw-main\"><!> <!> <!> <p class=\"sr-only\" role=\"status\"> </p> <!> <!></main></div> <!> <dialog class=\"pw-menu-drawer\" id=\"pw-menu-drawer\" aria-labelledby=\"pw-menu-title\"><div class=\"pw-card-head\"><h2 id=\"pw-menu-title\"> </h2><button type=\"button\"> </button></div> <nav class=\"pw-nav\"><!></nav></dialog> <dialog class=\"pw-task-drawer\" aria-labelledby=\"pw-task-drawer-title\"><!></dialog> <dialog class=\"pw-dialog\" aria-labelledby=\"pw-dialog-title\"><!></dialog>", 1);
+function $0(e, t) {
 	$e(t, !0);
-	let n = () => qo(Es, "$t", r), [r, i] = Jo(), a = (e) => {
+	let n = () => Ko(Es, "$t", r), [r, i] = qo(), a = (e) => {
 		var t = ba();
-		qa(Cn(t), 17, () => H(l), (e) => e.id, (e, t) => {
-			var n = y0(), r = R(n);
-			eo(r, () => H(t).icon, (e, t) => {
+		J(Cn(t), 17, () => H(l), (e) => e.id, (e, t) => {
+			var n = S0(), r = R(n);
+			$a(r, () => H(t).icon, (e, t) => {
 				t(e, {
 					size: 18,
 					"aria-hidden": "true"
@@ -12704,31 +12745,31 @@ function X0(e, t) {
 			});
 			var i = z(B(r), !0);
 			P(n), V(() => {
-				J(n, "href", "#" + H(t).id), J(n, "aria-current", H(O) === H(t).id ? "location" : void 0), K(i, H(t).name);
+				Y(n, "href", "#" + H(t).id), Y(n, "aria-current", H(O) === H(t).id ? "location" : void 0), K(i, H(t).name);
 			}), U("click", n, (e) => Xe(e, H(t).id)), G(e, n);
 		}), G(e, t);
 	}, o = (e) => {
 		let t = /* @__PURE__ */ F(() => H(De).length + H(ke).length);
-		var r = E0(), i = Cn(r), a = R(i);
+		var r = k0(), i = Cn(r), a = R(i);
 		sc(a, {
 			size: 23,
 			"aria-hidden": "true"
 		});
 		var o = B(a), s = (e) => {
-			var n = b0(), r = z(n, !0);
+			var n = C0(), r = z(n, !0);
 			V(() => K(r, H(t))), G(e, n);
 		};
 		q(o, (e) => {
 			H(t) && e(s);
 		}), P(i);
 		var c = B(i, 2), l = R(c), u = z(l, !0), d = B(l, 2), f = (e) => {
-			var t = S0(), r = Cn(t), i = z(r, !0), a = B(r, 2);
-			qa(a, 21, () => H(De), (e) => e.id, (e, t) => {
-				var r = x0(), i = R(r), a = R(i), o = z(a, !0), s = z(B(a), !0);
+			var t = T0(), r = Cn(t), i = z(r, !0), a = B(r, 2);
+			J(a, 21, () => H(De), (e) => e.id, (e, t) => {
+				var r = w0(), i = R(r), a = R(i), o = z(a, !0), s = z(B(a), !0);
 				P(i);
 				var c = B(i, 2), l = z(c, !0);
 				P(r), V((e, n, r) => {
-					K(o, H(t).title), K(s, e), c.disabled = !!H(Me), J(c, "aria-label", n), K(l, r);
+					K(o, H(t).title), K(s, e), c.disabled = !!H(Me), Y(c, "aria-label", n), K(l, r);
 				}, [
 					() => uh(H(t), H(b), n()),
 					() => n()("确认提醒：", "Acknowledge: ") + H(t).title,
@@ -12740,9 +12781,9 @@ function X0(e, t) {
 			H(De).length && e(f);
 		});
 		var p = B(d, 2), m = (e) => {
-			var t = w0(), r = Cn(t), i = z(r, !0);
-			qa(B(r, 2), 17, () => H(ke), (e) => e.id, (e, t) => {
-				var n = C0(), r = z(n, !0);
+			var t = D0(), r = Cn(t), i = z(r, !0);
+			J(B(r, 2), 17, () => H(ke), (e) => e.id, (e, t) => {
+				var n = E0(), r = z(n, !0);
 				V(() => K(r, H(t).title)), U("click", n, () => Ke(H(t))), G(e, n);
 			}), V((e) => K(i, e), [() => n()("按日期到期", "Due by date")]), G(e, t);
 		};
@@ -12750,24 +12791,24 @@ function X0(e, t) {
 			H(ke).length && e(m);
 		});
 		var h = B(p, 2), g = (e) => {
-			var t = T0(), r = z(t, !0);
+			var t = O0(), r = z(t, !0);
 			V((e) => K(r, e), [() => H(Ee) ? n()("没有待处理的提醒", "No pending reminders") : n()("任务提醒已关闭", "Task reminders are off")]), G(e, t);
 		};
 		q(h, (e) => {
 			H(t) || e(g);
-		}), P(c), Io(c, (e) => Ae = e, () => Ae), V((e, t) => {
-			J(i, "aria-label", e), K(u, t);
+		}), P(c), Fo(c, (e) => Ae = e, () => Ae), V((e, t) => {
+			Y(i, "aria-label", e), K(u, t);
 		}, [() => n()(`任务提醒 ${H(t)} 项`, `Task reminders: ${H(t)}`), () => n()("任务提醒", "Task reminders")]), G(e, r);
 	}, s = (e, t = f) => {
-		var r = k0(), i = Cn(r), a = R(i);
+		var r = M0(), i = Cn(r), a = R(i);
 		Bc(a, {
 			size: 17,
 			"aria-hidden": "true"
 		});
 		var s = B(a);
-		Co(s);
+		So(s);
 		var c = B(s), l = (e) => {
-			var t = D0(), r = z(t, !0);
+			var t = A0(), r = z(t, !0);
 			V((e) => K(r, e), [() => n()("清除", "Clear")]), U("click", t, () => {
 				L(M, ""), document.querySelector(".pw-board-actions input")?.focus();
 			}), G(e, t);
@@ -12783,7 +12824,7 @@ function X0(e, t) {
 			Ap(e, {
 				onclick: () => Ze("tasks"),
 				children: (e, t) => {
-					var n = O0(), r = Cn(n);
+					var n = j0(), r = Cn(n);
 					Kc(r, {
 						size: 16,
 						"aria-hidden": "true"
@@ -12797,19 +12838,19 @@ function X0(e, t) {
 		q(m, (e) => {
 			t() && e(h);
 		}), V((e, t) => {
-			J(s, "aria-label", e), J(s, "placeholder", t);
-		}, [() => n()("搜索工作台", "Search workbench"), () => n()("搜索工作台…", "Search workbench…")]), jo(s, () => H(M), (e) => L(M, e)), G(e, r);
+			Y(s, "aria-label", e), Y(s, "placeholder", t);
+		}, [() => n()("搜索工作台", "Search workbench"), () => n()("搜索工作台…", "Search workbench…")]), Ao(s, () => H(M), (e) => L(M, e)), G(e, r);
 	}, c = (e) => {
-		var t = M0(), r = R(t);
-		qa(r, 21, () => H(me), (e) => e.panel + e.id, (e, t) => {
-			var n = A0(), r = R(n), i = R(r), a = z(i, !0), o = z(B(i));
+		var t = F0(), r = R(t);
+		J(r, 21, () => H(me), (e) => e.panel + e.id, (e, t) => {
+			var n = N0(), r = R(n), i = R(r), a = z(i, !0), o = z(B(i));
 			P(r), P(n), V((e) => {
 				K(a, H(t).label), K(o, `${e ?? ""} · ${H(t).detail ?? ""}`);
 			}, [() => H(l).find((e) => e.id === H(t).panel)?.name]), U("click", r, () => Ye(H(t).panel, { itemId: H(t).id })), G(e, n);
 		}, (e) => {
-			var t = j0(), r = z(t, !0);
+			var t = P0(), r = z(t, !0);
 			V((e) => K(r, e), [() => n()("没有找到匹配项目。", "No matching items.")]), G(e, t);
-		}), P(r), P(t), V((e) => J(t, "aria-label", e), [() => n()("搜索结果", "Search results")]), G(e, t);
+		}), P(r), P(t), V((e) => Y(t, "aria-label", e), [() => n()("搜索结果", "Search results")]), G(e, t);
 	}, l = /* @__PURE__ */ F(() => [
 		{
 			id: "today",
@@ -13018,13 +13059,7 @@ function X0(e, t) {
 		if (e != null) for (let t of H(Oe)) {
 			let r = lh(t);
 			if (!(t.dueAt <= e || re.has(r)) && (re.add(r), H(te) && H(ne) && H(ee) === "granted")) try {
-				let e = new Notification(n()("任务时间到了", "Task due now"), {
-					body: `${t.title}\n${uh(t, H(b), n())}`,
-					tag: r
-				});
-				e.onclick = () => {
-					e.close(), window.focus();
-				};
+				dh(n()("任务时间到了", "Task due now"), `${t.title}\n${uh(t, H(b), n())}`, r);
 			} catch (e) {
 				if (!(e instanceof TypeError || e instanceof DOMException)) throw e;
 			}
@@ -13193,12 +13228,12 @@ function X0(e, t) {
 	async function dt() {
 		await Ve() && L(Pe, (e) => e("工作台数据已刷新", "Workbench refreshed"));
 	}
-	var ft = Y0();
+	var ft = Q0();
 	oa("popstate", pn, Je), oa("hashchange", pn, Je), oa("focus", pn, He), oa("blur", pn, He), oa("resize", pn, qe), oa("storage", pn, (e) => {
 		(e.key === w || e.key === null) && L(te, E(), !0);
 	}), oa("visibilitychange", mn, He);
 	var pt = Cn(ft), mt = (e) => {
-		var t = N0(), r = z(t, !0);
+		var t = I0(), r = z(t, !0);
 		V((e) => K(r, e), [() => n()("工作台加载中…", "Loading workbench…")]), G(e, t);
 	};
 	q(pt, (e) => {
@@ -13216,34 +13251,34 @@ function X0(e, t) {
 		"aria-hidden": "true"
 	});
 	var wt = B(Ct, 1, !0);
-	P(St), Io(St, (e) => de = e, () => de), P(xt);
+	P(St), Fo(St, (e) => de = e, () => de), P(xt);
 	var Tt = B(xt, 2);
 	a(R(Tt)), P(Tt);
 	var Et = B(Tt, 2), Dt = R(Et);
 	Bs(Dt, {});
 	var Ot = B(Dt, 2), kt = R(Ot);
-	v0(kt, {
+	x0(kt, {
 		size: 18,
 		"aria-hidden": "true"
 	});
 	var At = B(kt, 1, !0);
 	P(Ot), P(Et), xe(2), P(_t);
 	var jt = B(_t, 2), Mt = R(jt), Nt = (e) => {
-		var t = P0(), r = z(t, !0);
-		Io(t, (e) => L(A, e), () => H(A)), V((e) => K(r, e), [() => n()("任务看板", "Task board")]), G(e, t);
+		var t = L0(), r = z(t, !0);
+		Fo(t, (e) => L(A, e), () => H(A)), V((e) => K(r, e), [() => n()("任务看板", "Task board")]), G(e, t);
 	};
 	q(Mt, (e) => {
 		H(O) === "board" && e(Nt);
 	});
 	var Pt = B(Mt, 2), Ft = (e) => {
-		var t = F0(), r = z(t, !0);
+		var t = R0(), r = z(t, !0);
 		V((e) => K(r, e), [() => qs(H(Le), n())]), G(e, t);
 	};
 	q(Pt, (e) => {
 		H(Le) && e(Ft);
 	});
 	var It = B(Pt, 2), Lt = (e) => {
-		var t = N0(), r = z(t, !0);
+		var t = I0(), r = z(t, !0);
 		V((e) => K(r, e), [() => H(Pe)(n())]), G(e, t);
 	};
 	q(It, (e) => {
@@ -13251,7 +13286,7 @@ function X0(e, t) {
 	});
 	var Rt = B(It, 2), zt = z(Rt, !0), Bt = B(Rt, 2), Vt = (e) => {
 		let t = /* @__PURE__ */ F(() => H(je)), r = /* @__PURE__ */ F(() => sh(H(t), H(b)));
-		var i = L0();
+		var i = B0();
 		let a;
 		var o = R(i), s = R(o);
 		sc(R(s), {
@@ -13304,13 +13339,13 @@ function X0(e, t) {
 		}
 		P(h);
 		var x = B(h, 2), S = (e) => {
-			var t = I0(), r = z(t, !0);
+			var t = z0(), r = z(t, !0);
 			V((e) => K(r, e), [() => H(Ne)(n())]), G(e, t);
 		};
 		q(x, (e) => {
 			H(Ne) && e(S);
 		}), P(i), V((e, n) => {
-			a = ro(i, 1, "pw-reminder-banner", null, a, { due: H(r) }), K(u, e), K(p, H(t).title), K(m, n);
+			a = no(i, 1, "pw-reminder-banner", null, a, { due: H(r) }), K(u, e), K(p, H(t).title), K(m, n);
 		}, [() => H(r) ? n()("任务已到时间", "Task due now") : n()("任务即将到期", "Task due soon"), () => uh(H(t), H(b), n())]), G(e, i);
 	};
 	q(Bt, (e) => {
@@ -13319,7 +13354,7 @@ function X0(e, t) {
 	var Ht = B(Bt, 2), Ut = (e) => {
 		{
 			let t = /* @__PURE__ */ F(() => H(D).name || n()("工作伙伴", "Work partner"));
-			Io(p_(e, {
+			Fo(m_(e, {
 				get tasks() {
 					return H(D).tasks;
 				},
@@ -13375,7 +13410,7 @@ function X0(e, t) {
 	}, Wt = (e) => {
 		{
 			let t = /* @__PURE__ */ F(() => H(pe) ? c : void 0);
-			Fg(e, {
+			Ig(e, {
 				get tasks() {
 					return H(D).tasks;
 				},
@@ -13404,7 +13439,7 @@ function X0(e, t) {
 			});
 		}
 	}, Gt = (e) => {
-		Ah(e, {
+		jh(e, {
 			get data() {
 				return H(D);
 			},
@@ -13434,36 +13469,36 @@ function X0(e, t) {
 			}
 		});
 	}, Kt = (e) => {
-		var t = B0(), r = R(t), i = R(r), a = R(i), s = z(a, !0);
-		Io(a, (e) => L(A, e), () => H(A));
+		var t = U0(), r = R(t), i = R(r), a = R(i), s = z(a, !0);
+		Fo(a, (e) => L(A, e), () => H(A));
 		var c = z(B(a), !0);
 		P(i);
 		var l = B(i, 2), d = R(l);
 		o(d);
 		var f = B(d, 2), m = (e) => {
-			var t = R0(), r = Cn(t), i = R(r);
+			var t = V0(), r = Cn(t), i = R(r);
 			Bc(i, {
 				size: 20,
 				"aria-hidden": "true"
 			});
 			var a = B(i);
-			Co(a), P(r);
+			So(a), P(r);
 			var o = B(r, 2);
 			Zm(R(o), {}), P(o);
 			var s = B(o, 2);
 			Pp(R(s), {}), P(s), V((e, t, n) => {
-				J(a, "aria-label", e), J(a, "placeholder", t), J(o, "aria-label", n);
+				Y(a, "aria-label", e), Y(a, "placeholder", t), Y(o, "aria-label", n);
 			}, [
 				() => n()(`搜索${H(ce).name}`, `Search ${H(ce).name.toLowerCase()}`),
 				() => n()(`搜索${H(ce).name}…`, `Search ${H(ce).name.toLowerCase()}…`),
 				() => n()("外观设置", "Appearance")
-			]), jo(a, () => H(M), (e) => L(M, e)), G(e, t);
+			]), Ao(a, () => H(M), (e) => L(M, e)), G(e, t);
 		};
 		q(f, (e) => {
 			H(le) !== "settings" && e(m);
 		});
 		var h = B(f, 2), g = (e) => {
-			var t = z0(), n = R(t);
+			var t = H0(), n = R(t);
 			Kc(n, {
 				size: 18,
 				"aria-hidden": "true"
@@ -13477,7 +13512,7 @@ function X0(e, t) {
 		var _ = B(r, 2), y = (e) => {
 			{
 				let t = /* @__PURE__ */ F(() => H(O) === "calendar");
-				l1(e, {
+				u1(e, {
 					get appointments() {
 						return H(D).schedule;
 					},
@@ -13494,7 +13529,7 @@ function X0(e, t) {
 				});
 			}
 		}, b = (e) => {
-			C1(e, {
+			w1(e, {
 				get projects() {
 					return H(D).projects;
 				},
@@ -13513,7 +13548,7 @@ function X0(e, t) {
 			let t = /* @__PURE__ */ F(() => H(O));
 			var n = ba();
 			Aa(Cn(n), () => H(t), (e) => {
-				q1(e, {
+				J1(e, {
 					get kind() {
 						return H(t);
 					},
@@ -13535,7 +13570,7 @@ function X0(e, t) {
 		}, S = (e) => {
 			{
 				let t = /* @__PURE__ */ F(() => H(D).messages ?? []), n = /* @__PURE__ */ F(() => H(D).notifications?.messages);
-				c0(e, {
+				l0(e, {
 					get people() {
 						return H(D).people;
 					},
@@ -13559,7 +13594,7 @@ function X0(e, t) {
 			var t = ba(), n = Cn(t), r = (e) => {
 				var t = ba();
 				Aa(Cn(t), () => H(ze), (e) => {
-					h0(e, {
+					v0(e, {
 						get data() {
 							return H(D);
 						},
@@ -13592,7 +13627,7 @@ function X0(e, t) {
 	var qt = B(ht, 2);
 	{
 		let e = /* @__PURE__ */ F(() => !!H(Me));
-		L_(qt, {
+		R_(qt, {
 			get dueTasks() {
 				return H(Oe);
 			},
@@ -13612,10 +13647,10 @@ function X0(e, t) {
 	var Jt = B(qt, 2), Yt = R(Jt), Xt = R(Yt), Zt = z(Xt, !0), Qt = B(Xt), $t = z(Qt, !0);
 	P(Yt);
 	var en = B(Yt, 2);
-	a(R(en)), P(en), P(Jt), Io(Jt, (e) => j = e, () => j);
+	a(R(en)), P(en), P(Jt), Fo(Jt, (e) => j = e, () => j);
 	var tn = B(Jt, 2);
 	Aa(R(tn), () => H(ye), (e) => {
-		N_(e, {
+		P_(e, {
 			get projects() {
 				return H(D).projects;
 			},
@@ -13631,13 +13666,13 @@ function X0(e, t) {
 			close: () => ge.close(),
 			save: st
 		});
-	}), P(tn), Io(tn, (e) => ge = e, () => ge);
+	}), P(tn), Fo(tn, (e) => ge = e, () => ge);
 	var nn = B(tn, 2);
 	Aa(R(nn), () => H(Se), (e) => {
-		var t = J0(), r = R(t), i = z(r, !0), a = B(r, 2), o = R(a, !0), s = B(o);
-		Co(s), P(a);
+		var t = Z0(), r = R(t), i = z(r, !0), a = B(r, 2), o = R(a, !0), s = B(o);
+		So(s), P(a);
 		var c = B(a, 2), l = (e) => {
-			var t = V0(), r = Cn(t), i = R(r, !0);
+			var t = W0(), r = Cn(t), i = R(r, !0);
 			xe(), P(r);
 			var a = B(r, 2), o = R(a, !0);
 			xe(), P(a);
@@ -13663,18 +13698,18 @@ function X0(e, t) {
 				() => n()("共享日程", "Shared")
 			]), G(e, t);
 		}, f = (e) => {
-			var t = q0(), r = Cn(t), i = R(r, !0), a = B(i);
+			var t = X0(), r = Cn(t), i = R(r, !0), a = B(i);
 			Pr(a), P(r);
 			var o = B(r, 2), s = (e) => {
-				var t = H0(), r = R(t, !0);
+				var t = G0(), r = R(t, !0);
 				xe(), P(t), V((e) => K(r, e), [() => n()("截止日期", "Due date")]), G(e, t);
 			};
 			q(o, (e) => {
 				H(be) === "projects" && e(s);
 			});
 			var c = B(o, 2), l = (e) => {
-				var t = W0(), r = Cn(t), i = R(r, !0), a = B(i);
-				qa(a, 20, () => [
+				var t = q0(), r = Cn(t), i = R(r, !0), a = B(i);
+				J(a, 20, () => [
 					["文档", "Documents"],
 					["图片", "Images"],
 					["代码", "Code"],
@@ -13682,58 +13717,58 @@ function X0(e, t) {
 				], ([e, t]) => e, (e, t) => {
 					var r = /* @__PURE__ */ F(() => _(t, 2));
 					let i = () => H(r)[0], a = () => H(r)[1];
-					var o = U0(), s = z(o, !0), c = {};
+					var o = K0(), s = z(o, !0), c = {};
 					V((e) => {
 						K(s, e), c !== (c = i()) && (o.value = (o.__value = c) ?? "");
 					}, [() => n()(i(), a())]), G(e, o);
 				}), P(a);
 				var o;
-				uo(a), P(r);
+				lo(a), P(r);
 				var s = B(r, 2), c = R(s, !0);
 				xe(), P(s), V((e, t) => {
-					K(i, e), o !== (o = H(Ce)?.category ?? "文档") && (a.value = (a.__value = o) ?? "", lo(a, o)), K(c, t);
+					K(i, e), o !== (o = H(Ce)?.category ?? "文档") && (a.value = (a.__value = o) ?? "", co(a, o)), K(c, t);
 				}, [() => n()("类型", "Type"), () => n()("本地附件（最多 512 KB）", "Attachment (up to 512 KiB)")]), G(e, t);
 			}, u = (e) => {
-				var t = G0(), r = Cn(t), i = R(r, !0), a = B(i);
-				qa(a, 20, () => [
+				var t = J0(), r = Cn(t), i = R(r, !0), a = B(i);
+				J(a, 20, () => [
 					["项目复盘", "Project review"],
 					["团队复盘", "Team review"],
 					["个人复盘", "Personal review"]
 				], ([e, t]) => e, (e, t) => {
 					var r = /* @__PURE__ */ F(() => _(t, 2));
 					let i = () => H(r)[0], a = () => H(r)[1];
-					var o = U0(), s = z(o, !0), c = {};
+					var o = K0(), s = z(o, !0), c = {};
 					V((e) => {
 						K(s, e), c !== (c = i()) && (o.value = (o.__value = c) ?? "");
 					}, [() => n()(i(), a())]), G(e, o);
 				}), P(a);
 				var o;
-				uo(a), P(r);
+				lo(a), P(r);
 				var s = B(r, 2), c = R(s);
-				Co(c);
+				So(c);
 				var l = B(c, 1, !0);
 				P(s), V((e, t) => {
-					K(i, e), o !== (o = H(Ce)?.category ?? "项目复盘") && (a.value = (a.__value = o) ?? "", lo(a, o)), To(c, H(Ce)?.completed), K(l, t);
+					K(i, e), o !== (o = H(Ce)?.category ?? "项目复盘") && (a.value = (a.__value = o) ?? "", co(a, o)), wo(c, H(Ce)?.completed), K(l, t);
 				}, [() => n()("复盘类型", "Review type"), () => n()("已完成", "Completed")]), G(e, t);
 			}, f = (e) => {
-				var t = K0(), r = R(t);
-				Co(r);
+				var t = Y0(), r = R(t);
+				So(r);
 				var i = B(r, 1, !0);
 				P(t), V((e) => {
-					To(r, H(Ce)?.shared), K(i, e);
+					wo(r, H(Ce)?.shared), K(i, e);
 				}, [() => n()("团队共享", "Team category")]), G(e, t);
 			};
 			q(c, (e) => {
 				H(be) === "files" ? e(l) : H(be) === "reviews" ? e(u, 1) : H(be) === "notes" && e(f, 2);
 			}), V((e) => {
-				K(i, e), wo(a, H(Ce)?.detail ?? "");
+				K(i, e), Co(a, H(Ce)?.detail ?? "");
 			}, [() => H(be) === "projects" ? n()("项目说明", "Project description") : H(d)[H(be)]]), G(e, t);
 		};
 		q(c, (e) => {
 			H(be) === "schedule" ? e(l) : e(f, -1);
 		});
 		var p = B(c, 2), m = (e) => {
-			var t = F0(), r = z(t, !0);
+			var t = R0(), r = z(t, !0);
 			V((e) => K(r, e), [() => H(we)(n())]), G(e, t);
 		};
 		q(p, (e) => {
@@ -13764,15 +13799,15 @@ function X0(e, t) {
 			},
 			$$slots: { default: !0 }
 		}), P(h), P(t), V((e, t) => {
-			K(i, e), K(o, t), wo(s, H(Ce)?.title ?? ""), s.required = H(be) !== "files";
+			K(i, e), K(o, t), Co(s, H(Ce)?.title ?? ""), s.required = H(be) !== "files";
 		}, [() => H(Ce) ? n()("编辑记录", "Edit record") : H(u)[H(be)], () => H(be) === "people" ? n()("姓名", "Name") : n()("名称", "Title")]), oa("submit", t, Qe), G(e, t);
-	}), P(nn), Io(nn, (e) => he = e, () => he), V((e, t, n, r, i, a, o, s, c) => {
-		gt = ro(ht, 1, "pw-shell list-shell", null, gt, {
+	}), P(nn), Fo(nn, (e) => he = e, () => he), V((e, t, n, r, i, a, o, s, c) => {
+		gt = no(ht, 1, "pw-shell list-shell", null, gt, {
 			compact: H(D).compact,
 			"board-shell": H(O) === "board",
 			"today-shell": H(O) === "today",
 			"workspace-shell": H(le) !== null
-		}), K(bt, e), J(St, "aria-label", t), J(St, "aria-expanded", H(fe)), K(wt, n), J(Tt, "aria-label", r), Ot.disabled = H(Ie), K(At, i), K(zt, a), K(Zt, o), K($t, s), J(en, "aria-label", c);
+		}), K(bt, e), Y(St, "aria-label", t), Y(St, "aria-expanded", H(fe)), K(wt, n), Y(Tt, "aria-label", r), Ot.disabled = H(Ie), K(At, i), K(zt, a), K(Zt, o), K($t, s), Y(en, "aria-label", c);
 	}, [
 		() => n()("个人工作台", "Workbench"),
 		() => n()("工作台菜单", "Workbench menu"),
@@ -13791,37 +13826,37 @@ function X0(e, t) {
 }
 sa(["click"]);
 // src/main.ts
-var Z0 = document.querySelector("#personal-workbench"), Q0, $0, ev, tv = {
+var ev = document.querySelector("#personal-workbench"), tv, nv, rv, iv = {
 	login: ["登录 · AutoOwl", "Sign in · AutoOwl"],
 	register: ["注册 · AutoOwl", "Sign up · AutoOwl"],
 	workbench: ["个人工作台 · Portico", "Workbench · Portico"]
 };
-function nv(e) {
-	let [t, n] = tv[e];
-	document.title = ev(t, n);
+function av(e) {
+	let [t, n] = iv[e];
+	document.title = rv(t, n);
 }
 Ts.subscribe((e) => {
 	document.documentElement.lang = e;
 }), Es.subscribe((e) => {
-	ev = e, $0 && nv($0);
+	rv = e, nv && av(nv);
 });
-function rv(e) {
-	if (e === $0) return;
-	$0 = e, nv(e), Q0 &&= (Da(Q0), void 0), Z0.replaceChildren();
+function ov(e) {
+	if (e === nv) return;
+	nv = e, av(e), tv &&= (Da(tv), void 0), ev.replaceChildren();
 	let t = (e) => {
-		e === "workbench" ? location.assign("/personal-workbench") : (history.pushState(null, "", e === "login" ? "/login" : "/register"), rv(e));
+		e === "workbench" ? location.assign("/personal-workbench") : (history.pushState(null, "", e === "login" ? "/login" : "/register"), ov(e));
 	};
-	Q0 = e === "login" ? Ca(Zs, {
-		target: Z0,
+	tv = e === "login" ? Ca(Zs, {
+		target: ev,
 		props: { switchTo: t }
 	}) : e === "register" ? Ca(ic, {
-		target: Z0,
+		target: ev,
 		props: { switchTo: t }
-	}) : Ca(X0, { target: Z0 });
+	}) : Ca($0, { target: ev });
 }
-function iv() {
+function sv() {
 	return location.pathname === "/register" || location.hash === "#register" ? "register" : location.pathname === "/personal-workbench" || location.hash === "#today" || location.hash.startsWith("#tasks") ? "workbench" : "login";
 }
-window.addEventListener("popstate", () => rv(iv())), window.addEventListener("hashchange", () => {
-	$0 !== "workbench" && rv(iv());
-}), rv(iv());
+window.addEventListener("popstate", () => ov(sv())), window.addEventListener("hashchange", () => {
+	nv !== "workbench" && ov(sv());
+}), ov(sv());

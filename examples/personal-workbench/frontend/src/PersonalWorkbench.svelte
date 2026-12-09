@@ -30,7 +30,7 @@
   import { localDate, type Entry, type Status, type Task, type WorkspaceData } from './model.js';
   import { api, errorMessage, type Settings as WorkspacePreferences, type WorkspaceResponse } from './api.js';
   import type { TaskScope } from './task-list.js';
-  import { isDue, pendingReminders, reminderKey, reminderText } from './task-reminders.js';
+  import { isDue, pendingReminders, reminderKey, reminderText, showDesktopNotification } from './task-reminders.js';
   import LanguageSwitch from './LanguageSwitch.svelte';
   import LogOut from '@lucide/svelte/icons/log-out';
   import { t, statusLabel, type LocalizedMessage } from './locale.js';
@@ -214,14 +214,7 @@
       notifiedReminders.add(key);
       if (!desktopNotifications || !inBackground || desktopNotificationPermission !== 'granted') continue;
       try {
-        const notice = new Notification($t('任务时间到了', 'Task due now'), {
-          body: `${task.title}\n${reminderText(task, now, $t)}`,
-          tag: key,
-        });
-        notice.onclick = () => {
-          notice.close();
-          window.focus();
-        };
+        showDesktopNotification($t('任务时间到了', 'Task due now'), `${task.title}\n${reminderText(task, now, $t)}`, key);
       } catch (cause) {
         // Some browsers expose the API but do not support notifications from a page.
         if (!(cause instanceof TypeError || cause instanceof DOMException)) throw cause;
