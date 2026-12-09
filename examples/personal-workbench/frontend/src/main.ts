@@ -3,19 +3,22 @@ import Login from './Login.svelte';
 import Register from './Register.svelte';
 import PersonalWorkbench from './PersonalWorkbench.svelte';
 
+type Page = 'login' | 'register' | 'workbench';
+
 const target = document.querySelector('#personal-workbench')!;
 let current: Record<string, unknown> | undefined;
+let activePage: Page | undefined;
 
-function render(page: 'login' | 'register' | 'workbench') {
+function render(page: Page) {
+  if (page === activePage) return;
+  activePage = page;
   if (current) { unmount(current); current = undefined; }
   target.replaceChildren();
 
-  const switchTo = (p: string) => {
-    if (p === 'workbench') {
-      localStorage.setItem('auth_demo', '1');
-      location.hash = '#today';
-    }
-    render(p as 'login' | 'register' | 'workbench');
+  const switchTo = (next: Page) => {
+    if (next === 'workbench') localStorage.setItem('auth_demo', '1');
+    location.hash = next === 'workbench' ? '#today' : '#' + next;
+    render(next);
   };
 
   if (page === 'login') {
@@ -30,7 +33,7 @@ function render(page: 'login' | 'register' | 'workbench') {
   }
 }
 
-function initialPage(): 'login' | 'register' | 'workbench' {
+function pageFromLocation(): Page {
   const hash = location.hash;
   if (hash === '#login') return 'login';
   if (hash === '#register') return 'register';
@@ -38,4 +41,5 @@ function initialPage(): 'login' | 'register' | 'workbench' {
   return 'login';
 }
 
-render(initialPage());
+window.addEventListener('hashchange', () => render(pageFromLocation()));
+render(pageFromLocation());

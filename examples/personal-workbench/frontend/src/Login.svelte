@@ -3,6 +3,7 @@
   import EyeOff from '@lucide/svelte/icons/eye-off';
   import Lock from '@lucide/svelte/icons/lock';
   import Mail from '@lucide/svelte/icons/mail';
+  import AuthBrand from './AuthBrand.svelte';
 
   let { switchTo }: { switchTo: (page: 'register' | 'workbench') => void } = $props();
 
@@ -23,50 +24,7 @@
 </script>
 
 <div class="auth-page"><div class="auth-layout">
-  <div class="auth-brand">
-    <div class="auth-brand-top">
-      <!-- Owl outline logo matching reference -->
-      <svg class="auth-owl-logo" viewBox="0 0 80 80" aria-hidden="true">
-        <path d="m16 28-1-22 20 11a35 35 0 0 1 11 0l20-11-2 23c10 18 2 42-24 42S6 48 16 28Z" fill="none" stroke="color-mix(in srgb, var(--matrix-accent), #fff 15%)" stroke-width="2"/>
-        <path d="M16 44c0-18 19-24 24-10 6-14 24-8 24 10 0 16-12 24-24 24S16 60 16 44Z" fill="color-mix(in srgb, var(--matrix-accent), #fff 50%)"/>
-        <circle cx="29" cy="40" r="12" fill="var(--surface)"/><circle cx="51" cy="40" r="12" fill="var(--surface)"/>
-        <circle cx="30" cy="41" r="5.5" fill="color-mix(in srgb, var(--matrix-accent), #fff 8%)"/><circle cx="50" cy="41" r="5.5" fill="color-mix(in srgb, var(--matrix-accent), #fff 8%)"/>
-        <path d="m33 51 7-5 7 5-7 8Z" fill="color-mix(in srgb, var(--matrix-accent), #fff 30%)"/>
-      </svg>
-      <h1>AutoOwl</h1>
-      <p>让工作更高效 · 让管理更智能</p>
-    </div>
-    <div class="auth-illustration" aria-hidden="true">
-      <svg viewBox="0 0 320 220" fill="none">
-        <!-- Monitor frame -->
-        <rect x="60" y="20" width="200" height="130" rx="10" fill="color-mix(in srgb, var(--matrix-accent), #fff 78%)" stroke="color-mix(in srgb, var(--matrix-accent), #fff 50%)" stroke-width="1.5"/>
-        <rect x="72" y="32" width="176" height="106" rx="4" fill="var(--surface)"/>
-        <!-- Screen content: text lines -->
-        <rect x="84" y="48" width="60" height="8" rx="4" fill="color-mix(in srgb, var(--matrix-accent), #fff 55%)"/>
-        <rect x="84" y="64" width="90" height="6" rx="3" fill="color-mix(in srgb, var(--matrix-accent), #fff 70%)"/>
-        <rect x="84" y="78" width="70" height="6" rx="3" fill="color-mix(in srgb, var(--matrix-accent), #fff 70%)"/>
-        <rect x="84" y="92" width="50" height="6" rx="3" fill="color-mix(in srgb, var(--matrix-accent), #fff 70%)"/>
-        <!-- Bar chart -->
-        <rect x="190" y="92" width="12" height="38" rx="3" fill="color-mix(in srgb, var(--matrix-accent), #fff 45%)"/>
-        <rect x="208" y="72" width="12" height="58" rx="3" fill="color-mix(in srgb, var(--matrix-accent), #fff 35%)"/>
-        <rect x="226" y="84" width="12" height="46" rx="3" fill="color-mix(in srgb, var(--matrix-accent), #fff 45%)"/>
-        <!-- Check badge -->
-        <circle cx="70" cy="42" r="14" fill="color-mix(in srgb, var(--matrix-accent), #fff 35%)"/>
-        <path d="m63 42 5 5 9-10" stroke="var(--surface)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-        <!-- Monitor stand -->
-        <rect x="130" y="150" width="60" height="8" rx="4" fill="color-mix(in srgb, var(--matrix-accent), #fff 65%)"/>
-        <rect x="150" y="158" width="20" height="10" rx="2" fill="color-mix(in srgb, var(--matrix-accent), #fff 65%)"/>
-        <rect x="110" y="168" width="100" height="6" rx="3" fill="color-mix(in srgb, var(--matrix-accent), #fff 60%)"/>
-        <!-- Trees -->
-        <g opacity=".6">
-          <ellipse cx="28" cy="175" rx="10" ry="30" fill="color-mix(in srgb, var(--matrix-accent), #fff 50%)"/>
-          <rect x="26" y="178" width="4" height="20" rx="2" fill="color-mix(in srgb, var(--matrix-accent), #fff 40%)"/>
-          <ellipse cx="290" cy="180" rx="8" ry="22" fill="color-mix(in srgb, var(--matrix-accent), #fff 50%)"/>
-          <rect x="288" y="183" width="4" height="16" rx="2" fill="color-mix(in srgb, var(--matrix-accent), #fff 40%)"/>
-        </g>
-      </svg>
-    </div>
-  </div>
+  <AuthBrand />
 
   <div class="auth-form-area">
     <form class="auth-card" onsubmit={submit}>
@@ -77,12 +35,12 @@
 
       <label class="auth-field">
         <span class="auth-field-icon"><Mail size={18} aria-hidden="true" /></span>
-        <input type="email" name="email" placeholder="请输入邮箱地址" autocomplete="email" bind:value={email} required />
+        <input type="email" name="email" aria-label="邮箱地址" placeholder="请输入邮箱地址" autocomplete="email" bind:value={email} required />
       </label>
 
       <label class="auth-field">
         <span class="auth-field-icon"><Lock size={18} aria-hidden="true" /></span>
-        <input type={showPassword ? 'text' : 'password'} name="password" placeholder="请输入密码" autocomplete="current-password" bind:value={password} required />
+        <input type={showPassword ? 'text' : 'password'} name="password" aria-label="密码" placeholder="请输入密码" autocomplete="current-password" bind:value={password} required />
         <button type="button" class="auth-eye" aria-label={showPassword ? '隐藏密码' : '显示密码'} onclick={() => showPassword = !showPassword}>
           {#if showPassword}<EyeOff size={18} aria-hidden="true" />{:else}<Eye size={18} aria-hidden="true" />{/if}
         </button>

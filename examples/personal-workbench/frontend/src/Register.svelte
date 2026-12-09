@@ -4,6 +4,7 @@
   import Lock from '@lucide/svelte/icons/lock';
   import Mail from '@lucide/svelte/icons/mail';
   import UserRound from '@lucide/svelte/icons/user-round';
+  import AuthBrand from './AuthBrand.svelte';
 
   let { switchTo }: { switchTo: (page: 'login' | 'workbench') => void } = $props();
 
@@ -30,55 +31,8 @@
   }
 </script>
 
-<div class="auth-page"><div class="auth-layout">
-  <div class="auth-brand">
-    <div class="auth-brand-top">
-      <!-- Owl outline logo -->
-      <svg class="auth-owl-logo" viewBox="0 0 80 80" aria-hidden="true">
-        <path d="m16 28-1-22 20 11a35 35 0 0 1 11 0l20-11-2 23c10 18 2 42-24 42S6 48 16 28Z" fill="none" stroke="color-mix(in srgb, var(--matrix-accent), #fff 15%)" stroke-width="2"/>
-        <path d="M16 44c0-18 19-24 24-10 6-14 24-8 24 10 0 16-12 24-24 24S16 60 16 44Z" fill="color-mix(in srgb, var(--matrix-accent), #fff 50%)"/>
-        <circle cx="29" cy="40" r="12" fill="var(--surface)"/><circle cx="51" cy="40" r="12" fill="var(--surface)"/>
-        <circle cx="30" cy="41" r="5.5" fill="color-mix(in srgb, var(--matrix-accent), #fff 8%)"/><circle cx="50" cy="41" r="5.5" fill="color-mix(in srgb, var(--matrix-accent), #fff 8%)"/>
-        <path d="m33 51 7-5 7 5-7 8Z" fill="color-mix(in srgb, var(--matrix-accent), #fff 30%)"/>
-      </svg>
-      <h1>AutoOwl</h1>
-      <p>开启高效的工作之旅</p>
-    </div>
-    <div class="auth-illustration" aria-hidden="true">
-      <svg viewBox="0 0 320 260" fill="none">
-        <!-- Big owl body -->
-        <g transform="translate(95, 20) scale(1.9)">
-          <circle cx="32" cy="33" r="30" fill="color-mix(in srgb, var(--matrix-accent), #fff 48%)"/>
-          <path d="m12 22-1-18 17 9a29 29 0 0 1 9 0l17-9-2 19c8 15 2 35-20 35S4 39 12 22Z" fill="color-mix(in srgb, var(--matrix-accent), #fff 28%)"/>
-          <path d="M12 36c0-15 16-20 20-8 5-12 20-7 20 8 0 14-10 20-20 20S12 50 12 36Z" fill="color-mix(in srgb, var(--matrix-accent), #fff 62%)"/>
-          <circle cx="23" cy="33" r="10" fill="var(--surface)"/><circle cx="42" cy="33" r="10" fill="var(--surface)"/>
-          <circle cx="24" cy="34" r="4.5" fill="color-mix(in srgb, var(--matrix-accent), #fff 8%)"/>
-          <circle cx="41" cy="34" r="4.5" fill="color-mix(in srgb, var(--matrix-accent), #fff 8%)"/>
-          <path d="m26 42 6-4 6 4-6 7Z" fill="color-mix(in srgb, var(--matrix-accent), #fff 38%)"/>
-        </g>
-        <!-- Platform steps -->
-        <path d="M80 205 160 230 240 205 160 192Z" fill="color-mix(in srgb, var(--matrix-accent), #fff 76%)" opacity=".6"/>
-        <path d="M90 197 160 218 230 197 160 186Z" fill="color-mix(in srgb, var(--matrix-accent), #fff 70%)" opacity=".5"/>
-        <!-- Trees -->
-        <g opacity=".55">
-          <ellipse cx="35" cy="215" rx="12" ry="30" fill="color-mix(in srgb, var(--matrix-accent), #fff 46%)"/>
-          <rect x="33" y="217" width="4" height="20" rx="2" fill="color-mix(in srgb, var(--matrix-accent), #fff 36%)"/>
-          <ellipse cx="280" cy="220" rx="10" ry="24" fill="color-mix(in srgb, var(--matrix-accent), #fff 46%)"/>
-          <rect x="278" y="222" width="4" height="16" rx="2" fill="color-mix(in srgb, var(--matrix-accent), #fff 36%)"/>
-          <ellipse cx="62" cy="225" rx="7" ry="16" fill="color-mix(in srgb, var(--matrix-accent), #fff 50%)"/>
-          <rect x="60" y="225" width="4" height="12" rx="2" fill="color-mix(in srgb, var(--matrix-accent), #fff 40%)"/>
-          <ellipse cx="258" cy="228" rx="6" ry="14" fill="color-mix(in srgb, var(--matrix-accent), #fff 52%)"/>
-          <rect x="256" y="228" width="4" height="10" rx="2" fill="color-mix(in srgb, var(--matrix-accent), #fff 42%)"/>
-        </g>
-        <!-- Sparkles -->
-        <g fill="color-mix(in srgb, var(--matrix-accent), #fff 36%)">
-          <path d="M240 55l3-8 3 8 8 3-8 3-3 8-3-8-8-3Z" opacity=".8"/>
-          <path d="M260 100l2-5 2 5 5 2-5 2-2 5-2-5-5-2Z" opacity=".6"/>
-          <path d="M75 65l2-6 2 6 6 2-6 2-2 6-2-6-6-2Z" opacity=".5"/>
-        </g>
-      </svg>
-    </div>
-  </div>
+<div class="auth-page auth-register"><div class="auth-layout">
+  <AuthBrand register />
 
   <div class="auth-form-area">
     <form class="auth-card" onsubmit={submit}>
@@ -89,17 +43,17 @@
 
       <label class="auth-field">
         <span class="auth-field-icon"><UserRound size={18} aria-hidden="true" /></span>
-        <input type="text" name="name" placeholder="请输入用户名" autocomplete="name" bind:value={name} required />
+        <input type="text" name="name" aria-label="用户名" placeholder="请输入用户名" autocomplete="username" bind:value={name} required />
       </label>
 
       <label class="auth-field">
         <span class="auth-field-icon"><Mail size={18} aria-hidden="true" /></span>
-        <input type="email" name="email" placeholder="请输入邮箱地址" autocomplete="email" bind:value={email} required />
+        <input type="email" name="email" aria-label="邮箱地址" placeholder="请输入邮箱地址" autocomplete="email" bind:value={email} required />
       </label>
 
       <label class="auth-field">
         <span class="auth-field-icon"><Lock size={18} aria-hidden="true" /></span>
-        <input type={showPassword ? 'text' : 'password'} name="password" placeholder="请输入密码" autocomplete="new-password" bind:value={password} required minlength="8" />
+        <input type={showPassword ? 'text' : 'password'} name="password" aria-label="密码" placeholder="请输入密码" autocomplete="new-password" bind:value={password} required minlength="8" />
         <button type="button" class="auth-eye" aria-label={showPassword ? '隐藏密码' : '显示密码'} onclick={() => showPassword = !showPassword}>
           {#if showPassword}<EyeOff size={18} aria-hidden="true" />{:else}<Eye size={18} aria-hidden="true" />{/if}
         </button>
@@ -107,7 +61,7 @@
 
       <label class="auth-field">
         <span class="auth-field-icon"><Lock size={18} aria-hidden="true" /></span>
-        <input type={showConfirm ? 'text' : 'password'} name="confirm" placeholder="请再次输入密码" autocomplete="new-password" bind:value={confirm} required minlength="8" />
+        <input type={showConfirm ? 'text' : 'password'} name="confirm" aria-label="确认密码" placeholder="请再次输入密码" autocomplete="new-password" bind:value={confirm} required minlength="8" />
         <button type="button" class="auth-eye" aria-label={showConfirm ? '隐藏密码' : '显示密码'} onclick={() => showConfirm = !showConfirm}>
           {#if showConfirm}<EyeOff size={18} aria-hidden="true" />{:else}<Eye size={18} aria-hidden="true" />{/if}
         </button>
@@ -115,10 +69,10 @@
 
       <label class="auth-check auth-terms">
         <input type="checkbox" bind:checked={agreed} />
-        我已阅读并同意 <a href="#terms" class="auth-link" onclick={(e) => e.preventDefault()}>《用户协议》</a>和<a href="#privacy" class="auth-link" onclick={(e) => e.preventDefault()}>《隐私政策》</a>
+        <span>我已阅读并同意 <a href="#terms" class="auth-link" onclick={(e) => e.preventDefault()}>《用户协议》</a> 和 <a href="#privacy" class="auth-link" onclick={(e) => e.preventDefault()}>《隐私政策》</a></span>
       </label>
 
-      <button type="submit" class="auth-submit" disabled={loading || !agreed}>
+      <button type="submit" class="auth-submit" disabled={loading}>
         {loading ? '注册中…' : '注册'}
       </button>
 
