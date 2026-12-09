@@ -91,11 +91,7 @@
     .dash-bottom-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (min-width: 52rem) {
-    .pw-shell.today-shell { grid-template-columns: var(--dash-rail-width) minmax(0, 1fr); }
     .today-shell .pw-main { padding: 0 0 var(--space-6); }
-    .today-shell .pw-brand { margin: 0 auto var(--space-6); }
-    .today-shell .pw-nav a { min-height: var(--dash-nav-height); }
-    .today-shell .pw-nav { gap: 0; }
     .dash-panel { min-height: calc(100dvh - var(--space-6)); border-end-start-radius: var(--panel-radius); }
     .dash-heading { align-items: start; }
     .dash-heading-actions { padding-block-start: var(--space-1); }

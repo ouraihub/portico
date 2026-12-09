@@ -330,23 +330,7 @@
       menuOpen = true;
     }}><Menu size={20} aria-hidden="true" /> 菜单</button>
     <nav class="pw-nav pw-nav-desktop" aria-label="工作台菜单">
-      {#if listPage}
-        {#each (['today', 'board', 'tasks', 'mine', 'calendar', 'settings'] as const) as id (id)}
-          {@const panel = panels.find(item => item.id === id)!}
-          <a href={id === 'board' ? '#board?view=status' : '#' + id} aria-current={selected === id ? 'location' : undefined}>
-            <panel.icon size={23} aria-hidden="true" /><span>{id === 'settings' ? '设置' : panel.name}</span>
-          </a>
-        {/each}
-      {:else if selected === 'board'}
-        {#each (['today', 'board', 'tasks', 'calendar', 'settings'] as const) as id (id)}
-          {@const panel = panels.find(item => item.id === id)!}
-          <a href={'#' + panel.id} aria-current={selected === panel.id ? 'location' : undefined} onclick={(event) => follow(event, panel.id)}>
-            <panel.icon size={22} aria-hidden="true" /><span>{id === 'settings' ? '设置' : panel.name}</span>
-          </a>
-        {/each}
-      {:else}
-        {@render panelLinks()}
-      {/if}
+      {@render panelLinks()}
     </nav>
       <svg class="tl-rail-art" viewBox="0 0 176 265" aria-hidden="true" focusable="false">
         <path d="M0 109c28-8 60-37 95-63 18-14 26-5 43 10l38 36v173H0Z" fill="currentColor" opacity=".07" />

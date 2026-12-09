@@ -37,7 +37,6 @@
   --matrix-tabs: color-mix(in srgb, var(--surface), var(--matrix-accent) 6%);
   --matrix-on-accent: #fff;
   --matrix-line: color-mix(in srgb, var(--line), var(--matrix-accent) 15%);
-  --matrix-rail-width: 8.5rem;
   --matrix-drawer-width: clamp(21rem, 27vw, 25.75rem);
   --matrix-search-width: 13rem;
   --matrix-date-width: 6.5em;
@@ -71,7 +70,6 @@
   --avatar-eye: #211735;
   --avatar-beak: #e99d55;
   --avatar-white: #fff;
-  --matrix-nav-height: 5rem;
   --quadrant-empty-height: 8rem;
   --matrix-toolbar-height: 4.75rem;
   --quadrant-list-header: 6.75rem;
@@ -86,7 +84,6 @@
   --quadrant-later: #50566f;
   --quadrant-urgent: #884401;
   --quadrant-muted: color-mix(in srgb, var(--subtle), var(--ink) 20%);
-  --dash-rail-width: 10.625rem;
   --dash-nav-height: 3.25rem;
   --dash-gap: clamp(var(--space-3), 1.3vw, var(--space-6));
   --dash-card-padding: clamp(var(--space-3), 1.2vw, var(--space-6));

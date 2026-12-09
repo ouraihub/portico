@@ -9,12 +9,8 @@
   .ws-add { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--form-control-height); padding-inline: var(--space-4); border-radius: var(--matrix-pill); background: var(--matrix-accent); color: var(--matrix-on-accent); font-weight: 650; white-space: nowrap; }
   .ws-add:hover { background: color-mix(in srgb, var(--matrix-accent), var(--ink) 12%); }
   .ws-form-error { color: var(--danger); }
-  :is(.workspace-shell, .today-shell) .pw-nav { gap: 0; }
   @media (min-width: 52rem) {
-    .pw-shell.board-shell { grid-template-columns: var(--matrix-rail-width) minmax(0, 1fr); }
     .workspace-shell .pw-main { padding-inline-end: var(--space-3); }
-    .workspace-shell .pw-brand { margin-inline: auto; margin-block-end: var(--space-6); }
-    .workspace-shell .pw-nav a { min-height: var(--dash-nav-height); }
   }
   @media (min-width: 65rem) {
     .ws-heading-actions .tl-search { flex: none; width: var(--tl-search-width); }

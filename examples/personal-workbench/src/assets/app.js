@@ -11418,78 +11418,29 @@ function Q_(e, t) {
 		size: 20,
 		"aria-hidden": "true"
 	}), j(), A(Ie), No(Ie, (e) => T = e, () => T);
-	var Le = L(Ie, 2), Re = F(Le), ze = (e) => {
-		var t = ya();
-		G(wn(t), 16, () => [
-			"today",
-			"board",
-			"tasks",
-			"mine",
-			"calendar",
-			"settings"
-		], (e) => e, (e, t) => {
-			let n = /* @__PURE__ */ M(() => a.find((e) => e.id === t));
-			var r = D_(), i = F(r);
-			Za(i, () => z(n).icon, (e, t) => {
-				t(e, {
-					size: 23,
-					"aria-hidden": "true"
-				});
-			});
-			var o = I(L(i), !0);
-			A(r), R(() => {
-				K(r, "href", t === "board" ? "#board?view=status" : "#" + t), K(r, "aria-current", z(h) === t ? "location" : void 0), U(o, t === "settings" ? "设置" : z(n).name);
-			}), H(e, r);
-		}), H(e, t);
-	}, Be = (e) => {
-		var t = ya();
-		G(wn(t), 16, () => [
-			"today",
-			"board",
-			"tasks",
-			"calendar",
-			"settings"
-		], (e) => e, (e, t) => {
-			let n = /* @__PURE__ */ M(() => a.find((e) => e.id === t));
-			var r = D_(), i = F(r);
-			Za(i, () => z(n).icon, (e, t) => {
-				t(e, {
-					size: 22,
-					"aria-hidden": "true"
-				});
-			});
-			var o = I(L(i), !0);
-			A(r), R(() => {
-				K(r, "href", "#" + z(n).id), K(r, "aria-current", z(h) === z(n).id ? "location" : void 0), U(o, t === "settings" ? "设置" : z(n).name);
-			}), B("click", r, (e) => k(e, z(n).id)), H(e, r);
-		}), H(e, t);
-	}, Ve = (e) => {
-		n(e);
-	};
-	W(Re, (e) => {
-		z(g) ? e(ze) : z(h) === "board" ? e(Be, 1) : e(Ve, -1);
-	}), A(Le), j(2), A(Pe);
-	var He = L(Pe, 2), Ue = F(He), We = (e) => {
+	var Le = L(Ie, 2);
+	n(F(Le)), A(Le), j(2), A(Pe);
+	var Re = L(Pe, 2), ze = F(Re), Be = (e) => {
 		var t = N_();
 		No(t, (e) => P(C, e), () => z(C)), H(e, t);
 	};
-	W(Ue, (e) => {
-		z(h) === "board" && e(We);
+	W(ze, (e) => {
+		z(h) === "board" && e(Be);
 	});
-	var Ge = L(Ue, 2), Ke = (e) => {
+	var Ve = L(ze, 2), He = (e) => {
 		var t = P_(), n = I(t, !0);
 		R(() => U(n, z(me))), H(e, t);
 	};
-	W(Ge, (e) => {
-		z(me) && e(Ke);
+	W(Ve, (e) => {
+		z(me) && e(He);
 	});
-	var qe = L(Ge, 2), Je = (e) => {
+	var Ue = L(Ve, 2), We = (e) => {
 		H(e, F_());
 	};
-	W(qe, (e) => {
-		z(he) || e(Je);
+	W(Ue, (e) => {
+		z(he) || e(We);
 	});
-	var Ye = L(qe, 2), Xe = (e) => {
+	var Ge = L(Ue, 2), Ke = (e) => {
 		{
 			let t = /* @__PURE__ */ M(() => z(m).notifications?.tasks), n = /* @__PURE__ */ M(() => z(h) === "mine");
 			No(Fh(e, {
@@ -11538,7 +11489,7 @@ function Q_(e, t) {
 				}
 			}), (e) => P(_, e, !0), () => z(_));
 		}
-	}, Ze = (e) => {
+	}, qe = (e) => {
 		{
 			let t = /* @__PURE__ */ M(() => z(te) ? i : void 0);
 			ih(e, {
@@ -11563,7 +11514,7 @@ function Q_(e, t) {
 				}
 			});
 		}
-	}, Qe = (e) => {
+	}, Je = (e) => {
 		vm(e, {
 			get data() {
 				return z(m);
@@ -11587,7 +11538,7 @@ function Q_(e, t) {
 				P(C, e, !0);
 			}
 		});
-	}, $e = (e) => {
+	}, Ye = (e) => {
 		var t = V_(), n = F(t), r = F(n), i = F(r), a = I(i, !0);
 		No(i, (e) => P(C, e), () => z(C));
 		var s = I(L(i), !0);
@@ -11745,15 +11696,15 @@ function Q_(e, t) {
 			U(a, z(b).name), U(s, c[z(x)]);
 		}), H(e, t);
 	};
-	W(Ye, (e) => {
-		z(g) ? e(Xe) : z(h) === "board" ? e(Ze, 1) : z(h) === "today" ? e(Qe, 2) : z(x) && e($e, 3);
-	}), A(He), A(Me);
-	var et = L(Me, 2), rt = F(et), it = L(F(rt));
-	A(rt);
-	var at = L(rt, 2);
-	n(F(at)), A(at), A(et), No(et, (e) => w = e, () => w);
-	var ot = L(et, 2);
-	Oa(F(ot), () => z(se), (e) => {
+	W(Ge, (e) => {
+		z(g) ? e(Ke) : z(h) === "board" ? e(qe, 1) : z(h) === "today" ? e(Je, 2) : z(x) && e(Ye, 3);
+	}), A(Re), A(Me);
+	var Xe = L(Me, 2), Ze = F(Xe), Qe = L(F(Ze));
+	A(Ze);
+	var $e = L(Ze, 2);
+	n(F($e)), A($e), A(Xe), No(Xe, (e) => w = e, () => w);
+	var et = L(Xe, 2);
+	Oa(F(et), () => z(se), (e) => {
 		$h(e, {
 			get projects() {
 				return z(m).projects;
@@ -11767,9 +11718,9 @@ function Q_(e, t) {
 			close: () => ie.close(),
 			save: De
 		});
-	}), A(ot), No(ot, (e) => ie = e, () => ie);
-	var st = L(ot, 2);
-	Oa(F(st), () => z(ce), (e) => {
+	}), A(et), No(et, (e) => ie = e, () => ie);
+	var rt = L(et, 2);
+	Oa(F(rt), () => z(ce), (e) => {
 		var t = X_(), n = F(t), r = I(n, !0), i = L(n, 2), a = F(i, !0), c = L(a);
 		bo(c), A(i);
 		var l = L(i, 2), u = (e) => {
@@ -11855,7 +11806,7 @@ function Q_(e, t) {
 		}), A(m), A(t), R(() => {
 			U(r, z(le) ? "编辑记录" : o[z(O)]), U(a, z(O) === "people" ? "姓名" : "名称"), xo(c, z(le)?.title ?? ""), c.required = z(O) !== "files";
 		}), aa("submit", t, xe), H(e, t);
-	}), A(st), No(st, (e) => re = e, () => re), R(() => {
+	}), A(rt), No(rt, (e) => re = e, () => re), R(() => {
 		Ne = eo(Me, 1, "pw-shell list-shell", null, Ne, {
 			compact: z(m).compact,
 			"board-shell": z(h) === "board",
@@ -11864,7 +11815,7 @@ function Q_(e, t) {
 		}), K(Ie, "aria-expanded", z(ee));
 	}), B("click", Fe, (e) => k(e, "today")), B("click", Ie, () => {
 		w.showModal(), P(ee, !0);
-	}), aa("close", et, () => P(ee, !1)), B("click", it, () => w.close()), aa("close", ot, () => D?.focus({ preventScroll: !0 })), aa("cancel", st, (e) => {
+	}), aa("close", Xe, () => P(ee, !1)), B("click", Qe, () => w.close()), aa("close", et, () => D?.focus({ preventScroll: !0 })), aa("cancel", rt, (e) => {
 		z(de) && e.preventDefault();
 	}), H(e, je), nt();
 }

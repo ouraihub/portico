@@ -112,9 +112,10 @@
     .pw-shell.list-shell { grid-template-columns: var(--tl-rail-width) minmax(0, 1fr); }
     .list-shell .pw-main { padding: var(--space-3) var(--space-2) var(--space-6) 0; }
     .list-shell .pw-sidebar { isolation: isolate; padding: var(--space-6) var(--space-2); background: var(--tl-wash); color: var(--subtle); }
-    .list-shell .pw-brand { align-items: center; flex-direction: column; align-self: start; margin: 0 0 var(--tl-brand-gap) var(--space-4); font-size: var(--text-body); color: var(--ink); }
+    .list-shell .pw-brand { align-items: center; flex-direction: column; align-self: center; margin: 0 auto var(--space-6); font-size: var(--text-body); color: var(--ink); }
     .list-shell .pw-brand > svg { width: var(--tl-brand-size); height: var(--tl-brand-size); }
-    .list-shell .pw-nav a { min-height: var(--tl-row-height); padding-inline: var(--space-4); font-size: var(--text-body); }
+    .list-shell .pw-nav { gap: 0; }
+    .list-shell .pw-nav a { min-height: var(--dash-nav-height); padding-inline: var(--space-4); font-size: var(--text-body); }
     .list-shell .pw-nav a:hover, .list-shell .pw-nav a[aria-current] { background: var(--tl-active); color: var(--matrix-accent); }
     .list-shell .pw-nav a[aria-current] { box-shadow: inset 3px 0 var(--matrix-accent); }
     .list-shell .pw-sidebar a:focus-visible { outline-color: var(--matrix-accent); }

@@ -308,15 +308,8 @@ body { background: var(--canvas); color: var(--ink); }
     .pw-brand { margin-block-end: var(--space-3); }
     .pw-menu { display: none; }
     .pw-nav-desktop { display: grid; }
-    .board-shell { grid-template-columns: var(--matrix-rail-width) minmax(0, 1fr); background: var(--matrix-tabs); }
+    .board-shell { background: var(--matrix-tabs); }
     .board-shell .pw-main { width: 100%; padding: var(--space-3) var(--space-2) var(--space-6) 0; }
-    .board-shell .pw-sidebar { background: var(--matrix-tabs); color: var(--quadrant-muted); padding-inline: var(--space-2); }
-    .board-shell .pw-brand { flex-direction: column; margin-block: var(--space-3) var(--space-8); color: var(--ink); font-size: var(--text-small); }
-    .board-shell .pw-brand > span { border: 0; background: var(--matrix-accent); color: var(--matrix-on-accent); }
-    .board-shell .pw-nav a { flex-direction: column; justify-content: center; gap: var(--space-2); min-height: var(--matrix-nav-height); }
-    .board-shell .pw-nav a:hover, .board-shell .pw-nav a[aria-current] { background: color-mix(in srgb, var(--surface), var(--matrix-accent) 15%); color: var(--matrix-accent); }
-    .board-shell .pw-nav a[aria-current] { box-shadow: inset 3px 0 var(--matrix-accent); }
-    .board-shell .pw-sidebar a:focus-visible { outline-color: var(--matrix-accent); }
     .pw-task-drawer { inset: var(--space-3) var(--space-1) var(--space-6) auto; width: var(--matrix-drawer-width); height: auto; border-radius: var(--panel-radius); }
     .board-shell:not(:has(.pw-board-panel)) .pw-main { padding-inline: var(--space-4); }
   }
