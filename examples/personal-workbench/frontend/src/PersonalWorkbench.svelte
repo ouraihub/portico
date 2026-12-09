@@ -29,7 +29,7 @@
   import { localDate, type Entry, type Status, type Task, type WorkspaceData } from './model.js';
   import { api, errorMessage, type Settings as WorkspacePreferences, type WorkspaceResponse } from './api.js';
   import type { TaskScope } from './task-list.js';
-  import { pendingReminders, reminderKey, reminderText } from './task-reminders.js';
+  import { isDue, pendingReminders, reminderKey, reminderText } from './task-reminders.js';
   import LanguageSwitch from './LanguageSwitch.svelte';
   import LogOut from '@lucide/svelte/icons/log-out';
   import { t, statusLabel, type LocalizedMessage } from './locale.js';
@@ -79,7 +79,6 @@
   let now = $state(0);
   let clockBase = 0;
   let clockSample = 0;
-  let lastCheck: number | undefined;
   let taskScope = $state<TaskScope>(scopeFromHash());
   let data = $state<WorkspaceData>({ tasks: [], projects: [], schedule: [], files: [], reviews: [], notes: [], people: [], name: '', compact: false, messages: [], notifications: { tasks: true, messages: true, email: false }, startInCalendar: false });
   let selected = $state<Panel>(fromHash());
@@ -117,8 +116,7 @@
   const reminders = $derived(remindersEnabled ? pendingReminders(data.tasks, now) : []);
   const dateOnly = $derived(remindersEnabled ? data.tasks.filter(task => task.status !== '已完成' && !task.dueTime && task.dueDate && task.dueDate <= today) : []);
   let reminderPanel: HTMLElement;
-  let popupKey = $state<string>();
-  const popup = $derived(reminders.find(task => reminderKey(task) === popupKey));
+  const featuredReminder = $derived(reminders.find(task => isDue(task, now)) ?? reminders[0]);
   let acknowledging = $state<string>();
   let feedback = $state<LocalizedMessage>();
   let loading = $state(true);
@@ -140,7 +138,6 @@
     clockBase = response.serverTime;
     clockSample = Date.now();
     now = clockBase;
-    lastCheck = document.hidden ? undefined : now;
     settingsVersion++;
   }
   async function loadWorkspace() {
@@ -158,14 +155,8 @@
 
   function refreshClock() {
     if (!clockBase) return;
-    const current = clockBase + Math.floor((Date.now() - clockSample) / 1000);
-    const previous = lastCheck;
-    now = current;
+    now = clockBase + Math.floor((Date.now() - clockSample) / 1000);
     today = new Date((now + utcOffsetMinutes * 60) * 1000).toISOString().slice(0, 10);
-    lastCheck = document.hidden ? undefined : current;
-    if (document.hidden || previous == null || current - previous > 10 || popup || !remindersEnabled) return;
-    const fresh = pendingReminders(data.tasks, current).find(task => task.reminderAt! > previous);
-    if (fresh) popupKey = reminderKey(fresh);
   }
 
   async function acknowledge(task: Task) {
@@ -181,7 +172,6 @@
   }
 
   async function viewReminder(task: Task) {
-    popupKey = undefined;
     if (reminderPanel?.matches(':popover-open')) reminderPanel.hidePopover();
     await open('tasks', { itemId: task.id });
     await startCreate('tasks', undefined, task);
@@ -446,11 +436,23 @@
     {/if}
     {#if signOutError}<p class="ws-form-error" role="alert">{errorMessage(signOutError, $t)}</p>{/if}
     {#if feedback}<p class="pw-muted" role="status">{feedback($t)}</p>{/if}
-    {#if popup}
-      {@const task = popup}
-      <aside class="pw-reminder-toast" aria-label={$t('定时任务提醒', 'Timed task reminder')}>
-        <p role="status"><strong>{task.title}</strong><span>{reminderText(task, now, $t)}</span></p>
-        <div><Button variant="outline" onclick={() => viewReminder(task)}>{$t('查看任务', 'View task')}</Button><Button disabled={!!acknowledging} onclick={() => acknowledge(task)}>{$t('知道了', 'Got it')}</Button></div>
+    <p class="sr-only" role="status">{featuredReminder ? $t(`${reminders.length} 项待确认提醒：${featuredReminder.title}`, `${reminders.length} pending ${reminders.length === 1 ? 'reminder' : 'reminders'}: ${featuredReminder.title}`) : ''}</p>
+    {#if featuredReminder}
+      {@const task = featuredReminder}
+      {@const due = isDue(task, now)}
+      <aside class="pw-reminder-banner" class:due aria-labelledby="pw-reminder-title">
+        <div class="pw-reminder-message">
+          <span class="pw-reminder-icon"><Bell size={22} aria-hidden="true" /></span>
+          <div>
+            <h2 id="pw-reminder-title">{due ? $t('任务已到时间', 'Task due now') : $t('任务即将到期', 'Task due soon')}</h2>
+            <p><strong>{task.title}</strong><span>{reminderText(task, now, $t)}</span></p>
+          </div>
+        </div>
+        <div class="pw-reminder-actions">
+          {#if reminders.length > 1}<Button variant="ghost" popovertarget="pw-reminders">{$t(`全部提醒（${reminders.length}）`, `All reminders (${reminders.length})`)}</Button>{/if}
+          <Button variant="outline" onclick={() => viewReminder(task)}>{$t('查看任务', 'View task')}</Button>
+          <Button disabled={!!acknowledging} onclick={() => acknowledge(task)}>{$t('知道了', 'Got it')}</Button>
+        </div>
       </aside>
     {/if}
 

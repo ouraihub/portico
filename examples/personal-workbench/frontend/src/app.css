@@ -302,10 +302,32 @@ body { background: var(--canvas); color: var(--ink); }
   .pw-task-calendar { justify-items: start; }
   .pw-task-schedule small, .pw-task-calendar small { color: var(--subtle); font-size: var(--text-label); }
   .pw-task-form select:disabled { color: var(--subtle); background: var(--soft); }
-  .pw-reminder-toast { position: fixed; inset: auto var(--space-4) var(--space-4) auto; z-index: 10; display: grid; gap: var(--space-3); width: min(var(--dialog-width), calc(100% - var(--space-8))); padding: var(--space-4); border: 1px solid var(--line); border-inline-start: var(--space-1) solid var(--matrix-accent); border-radius: var(--panel-radius); background: var(--surface); color: var(--ink); box-shadow: 0 var(--space-2) var(--space-8) var(--tl-shadow); }
-  .pw-reminder-toast p { display: grid; gap: var(--space-1); overflow-wrap: anywhere; }
-  .pw-reminder-toast p span, .pw-reminder-list small { color: var(--subtle); font-size: var(--text-label); }
-  .pw-reminder-toast div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
+  .pw-reminder-banner {
+    --reminder-accent: var(--quadrant-urgent);
+    position: sticky;
+    inset-block-start: var(--space-2);
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin: var(--space-2) var(--space-3) var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--reminder-accent);
+    border-inline-start-width: var(--space-1);
+    border-radius: var(--panel-radius);
+    background: color-mix(in srgb, var(--surface), var(--reminder-accent) 8%);
+    color: var(--ink);
+    box-shadow: 0 var(--space-1) var(--space-4) var(--tl-shadow);
+  }
+  .pw-reminder-banner.due { --reminder-accent: var(--danger); }
+  .pw-reminder-message { display: flex; align-items: center; gap: var(--space-3); min-width: 0; overflow-wrap: anywhere; }
+  .pw-reminder-icon { display: grid; flex: none; place-items: center; width: var(--form-control-height); height: var(--form-control-height); border-radius: var(--control-radius); background: color-mix(in srgb, var(--surface), var(--reminder-accent) 16%); color: var(--reminder-accent); }
+  .pw-reminder-message h2 { color: var(--reminder-accent); font-size: var(--text-label); font-weight: 750; }
+  .pw-reminder-message p { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-2); }
+  .pw-reminder-message p span, .pw-reminder-list small { color: var(--subtle); font-size: var(--text-label); }
+  .pw-reminder-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
   .pw-reminder-list h3 { margin-block: var(--space-2); color: var(--subtle); font-size: var(--text-label); }
   .pw-reminder-list li { display: flex; align-items: center; gap: var(--space-2); border-block-end: 1px solid var(--line); }
   .pw-reminder-list li button { padding: var(--space-2); text-align: start; }
