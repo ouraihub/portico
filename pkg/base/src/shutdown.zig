@@ -49,8 +49,9 @@ pub const Shutdown = struct {
 
         while (self.inflightCount() > 0) {
             const elapsed = start.durationTo(Io.Clock.Timestamp.now(self.io, .awake));
-            if (elapsed.raw.toNanoseconds() > timeout.toNanoseconds()) return false;
-            self.io.sleep(tick, .awake) catch return false;
+            const remaining = timeout.toNanoseconds() - elapsed.raw.toNanoseconds();
+            if (remaining <= 0) return false;
+            self.io.sleep(.fromNanoseconds(@min(remaining, tick.toNanoseconds())), .awake) catch return false;
         }
         return true;
     }

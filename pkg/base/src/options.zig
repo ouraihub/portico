@@ -11,10 +11,10 @@ pub const Options = struct {
     /// `std.http.Server` 的 `max_head_len` 直接取读缓冲长度。
     buffer_bytes: usize = 16 * 1024,
 
-    /// 单连接最多处理的请求数（keep-alive）。
+    /// 单连接请求上限。设为 1 禁用 keep-alive；最后一条响应声明关闭连接。
     max_requests_per_connection: u16 = 100,
 
-    /// 优雅关闭时等待在途连接的最长时间。
+    /// 等待在途连接排空的预算；超时后协作取消并等待任务退出。
     drain_timeout_ms: u32 = 30 * 1000,
 
     /// 关闭轮询间隔。

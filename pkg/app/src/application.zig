@@ -26,6 +26,7 @@ pub fn App(
     return struct {
         const Self = @This();
         const Container = di.Container(spec.beans, spec.config);
+        const Lifecycle = enum { created, running, stopping, stopped };
 
         comptime {
             core.assertUniqueCodes(response.builtin, spec.errors);
@@ -46,6 +47,7 @@ pub fn App(
             allocator: std.mem.Allocator,
             io: Io,
             shutdown: Shutdown,
+            lifecycle: Lifecycle,
             container: Container,
             table: router.Table,
             dispatch_obj: Dispatch,
@@ -65,6 +67,7 @@ pub fn App(
                 self.allocator = allocator;
                 self.io = io;
                 self.shutdown = Shutdown.init(io);
+                self.lifecycle = .created;
                 self.config = config_value;
                 self.logger = log_mod.Logger.init(io, spec.log_level);
 
@@ -143,26 +146,41 @@ pub fn App(
         }
 
         pub fn deinit(self: *Self) void {
+            self.stop();
             self.state.destroy();
             self.* = undefined;
         }
 
-        /// 起服务器并阻塞，直到收到 Ctrl+C / SIGTERM。
-        pub fn run(self: *Self) !void {
-            try self.state.shutdown.installSignalHandlers();
-            defer self.state.shutdown.uninstallSignalHandlers();
+        /// 启动后台监听。由组合根串行调用 start、stop、run 和 deinit。
+        /// 失败后仍可调用 stop 或 deinit；已停止的实例不能重启。
+        pub fn start(self: *Self) !void {
+            switch (self.state.lifecycle) {
+                .created => {},
+                .running => return error.AlreadyStarted,
+                .stopping, .stopped => return error.AlreadyStopped,
+            }
             try self.state.server.start();
+            self.state.lifecycle = .running;
 
             self.state.logger.info("server.listen.start", .{
                 .port = self.port(),
                 .routes = routes.len,
                 .beans = spec.beans.len,
             });
+        }
 
-            self.state.shutdown.waitForRequest(self.state.server.opts.shutdown_poll_ms);
+        /// 停止监听，排空并等待剩余任务退出；可重复调用。
+        /// 排空预算耗尽后发出协作取消，不强杀 handler。
+        pub fn stop(self: *Self) void {
+            const was_running = switch (self.state.lifecycle) {
+                .created => false,
+                .running => true,
+                .stopping, .stopped => return,
+            };
+            self.state.lifecycle = .stopping;
             self.state.shutdown.request();
 
-            self.state.logger.info("server.listen.stop", .{});
+            if (was_running) self.state.logger.info("server.listen.stop", .{});
             self.state.server.stopAccepting();
 
             if (!self.state.shutdown.drain(
@@ -172,15 +190,26 @@ pub fn App(
                 self.state.logger.warn("shutdown.drain.timeout", .{
                     .in_flight = self.state.shutdown.inflightCount(),
                 });
-                self.state.server.cancelConnections();
             }
+            // 即使计数已归零，也要等待连接任务完全退出。
+            self.state.server.cancelConnections();
+            self.state.lifecycle = .stopped;
+        }
+
+        /// 启动并阻塞，直到收到 Ctrl+C / SIGTERM 或 requestShutdown。
+        pub fn run(self: *Self) !void {
+            try self.state.shutdown.installSignalHandlers();
+            defer self.state.shutdown.uninstallSignalHandlers();
+            try self.start();
+            defer self.stop();
+            self.state.shutdown.waitForRequest(self.state.server.opts.shutdown_poll_ms);
         }
 
         pub fn port(self: *const Self) u16 {
             return self.state.server.port();
         }
 
-        /// 主动请求关闭（测试与内嵌场景）。
+        /// 可从其他线程请求关闭；只置位，不阻塞或释放资源。
         pub fn requestShutdown(self: *Self) void {
             self.state.shutdown.request();
         }
@@ -200,7 +229,7 @@ pub fn App(
             return &self.state.container;
         }
 
-        /// 底层服务器。
+        /// 底层服务器；应用启停应通过 App 的生命周期接口。
         pub fn server(self: *Self) *Server {
             return &self.state.server;
         }

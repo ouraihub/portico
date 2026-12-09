@@ -70,72 +70,81 @@ test "keep-alive serves two requests on one connection" {
     try testing.expectEqual(@as(u64, 2), fixed.requests.load(.monotonic));
 }
 
-const PendingHandler = struct {
-    io: Io,
-    entered: Io.Event = .unset,
-    respond: Io.Event = .unset,
-    canceled: std.atomic.Value(bool) = .init(false),
-
-    fn call(ptr: *anyopaque, req: *std.http.Server.Request, _: std.mem.Allocator) void {
-        const self: *PendingHandler = @ptrCast(@alignCast(ptr));
-        self.entered.set(self.io);
-        self.respond.wait(self.io) catch {
-            self.canceled.store(true, .release);
-            return;
-        };
-        req.respond("finished", .{ .keep_alive = false }) catch return;
-    }
-};
-
-test "stopping accept preserves an in-flight HTTP response until drain" {
-    try verifyDrain(false);
-}
-
-test "expired drain cancels an in-flight connection" {
-    try verifyDrain(true);
-}
-
-fn verifyDrain(expire: bool) !void {
+test "single-request connections advertise close and discard pipelined requests" {
     var threaded = testIo();
     defer threaded.deinit();
     const io = threaded.io();
     var sh = Shutdown.init(io);
-    var pending: PendingHandler = .{ .io = io };
-    const handler: RequestHandler = .{ .ptr = &pending, .call_fn = PendingHandler.call };
-    var server = try Server.init(testing.allocator, io, .{ .port = 0 }, &sh, handler);
+    var fixed = FixedHandler{ .body = "once" };
+    var server = try Server.init(testing.allocator, io, .{
+        .port = 0,
+        .max_requests_per_connection = 1,
+    }, &sh, fixed.handler());
+    defer server.deinit();
+    try server.start();
+
+    const response = try roundTrip(io, server.port(), "GET /a HTTP/1.1\r\nhost: t\r\n\r\n" ++
+        "GET /b HTTP/1.1\r\nhost: t\r\n\r\n");
+    defer testing.allocator.free(response);
+    try testing.expect(std.mem.find(u8, response, "\r\nconnection: close\r\n") != null);
+    try testing.expectEqual(@as(u64, 1), fixed.requests.load(.monotonic));
+}
+
+const ReadProbe = struct {
+    // Only the server in the incomplete-head test uses the wrapped Io.
+    var first_read = Io.Event.unset;
+    var next_read = Io.Event.unset;
+
+    fn operate(userdata: ?*anyopaque, op: Io.Operation) Io.Cancelable!Io.Operation.Result {
+        const threaded: *Io.Threaded = @ptrCast(@alignCast(userdata.?));
+        const io = threaded.io();
+        if (op == .net_read and first_read.isSet()) next_read.set(io);
+        const result = try io.operate(op);
+        if (op == .net_read) {
+            if (result.net_read) |read| {
+                if (read.data_len != 0) first_read.set(io);
+            } else |_| {}
+        }
+        return result;
+    }
+};
+
+test "canceling a connection awaiting the rest of its first head never dispatches" {
+    var threaded = testIo();
+    defer threaded.deinit();
+    const io = threaded.io();
+    var vtable = io.vtable.*;
+    vtable.operate = ReadProbe.operate;
+    var sh = Shutdown.init(io);
+    var fixed = FixedHandler{ .body = "unexpected" };
+    var server = try Server.init(testing.allocator, .{ .userdata = io.userdata, .vtable = &vtable }, .{
+        .port = 0,
+        .max_requests_per_connection = 1,
+    }, &sh, fixed.handler());
     defer server.deinit();
     try server.start();
 
     const addr = try Io.net.IpAddress.parse("127.0.0.1", server.port());
     const stream = try addr.connect(io, .{ .mode = .stream });
     defer stream.close(io);
-    var wbuf: [256]u8 = undefined;
-    var writer = stream.writer(io, &wbuf);
-    try writer.interface.writeAll("GET / HTTP/1.1\r\nhost: t\r\nconnection: close\r\n\r\n");
+    var buffer: [128]u8 = undefined;
+    var writer = stream.writer(io, &buffer);
+    try writer.interface.writeAll("GET / HTTP/1.1\r\nhost: t\r\n");
     try writer.interface.flush();
-    try pending.entered.waitTimeout(io, .{ .duration = .{
-        .clock = .awake,
-        .raw = Io.Duration.fromMilliseconds(2000),
-    } });
+    try ReadProbe.next_read.waitTimeout(io, .{ .duration = .{ .clock = .awake, .raw = .fromSeconds(5) } });
+    try testing.expectEqual(@as(u64, 0), fixed.requests.load(.monotonic));
 
     sh.request();
     server.stopAccepting();
-    try testing.expectEqual(@as(u32, 1), sh.inflightCount());
-    if (expire) {
-        try testing.expect(!sh.drain(20, 5));
-        server.cancelConnections();
-        try testing.expect(pending.canceled.load(.acquire));
-        try testing.expectEqual(@as(u32, 0), sh.inflightCount());
-    } else {
-        pending.respond.set(io);
-        try testing.expect(sh.drain(2000, 5));
-        var rbuf: [1024]u8 = undefined;
-        var reader = stream.reader(io, &rbuf);
-        const response = try reader.interface.allocRemaining(testing.allocator, .limited(1024));
-        defer testing.allocator.free(response);
-        try testing.expect(std.mem.startsWith(u8, response, "HTTP/1.1 200 OK"));
-        try testing.expect(std.mem.endsWith(u8, response, "finished"));
-    }
+    server.cancelConnections();
+    try testing.expectEqual(@as(u32, 0), sh.inflightCount());
+    try testing.expectEqual(@as(u64, 0), fixed.requests.load(.monotonic));
+    var data = [_][]u8{&buffer};
+    const received = stream.read(io, &data) catch |err| switch (err) {
+        error.ConnectionResetByPeer => 0,
+        else => return err,
+    };
+    try testing.expectEqual(@as(usize, 0), received);
 }
 
 fn roundTrip(io: Io, port: u16, request: []const u8) ![]u8 {

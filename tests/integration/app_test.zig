@@ -97,7 +97,8 @@ test "end-to-end: request reaches handler with injected bean" {
     var app = try TestApp.init(testProc(io, &environ_map, &arena), .{ .port = 0 });
     defer app.deinit();
 
-    try app.server().start();
+    try app.start();
+    try testing.expectError(error.AlreadyStarted, app.start());
     const port = app.port();
     try testing.expect(port != 0);
 
@@ -107,6 +108,10 @@ test "end-to-end: request reaches handler with injected bean" {
         testing.allocator.free(resp);
     }
 
+    app.stop();
+    app.stop();
+    try testing.expectError(error.AlreadyStopped, app.start());
+    try expectListenerClosed(io, port);
     try testing.expectEqual(@as(u32, 3), app.container().get(Counter).calls);
 }
 
@@ -115,14 +120,153 @@ fn roundTrip(io: Io, port: u16, request: []const u8) ![]u8 {
     const cs = try addr.connect(io, .{ .mode = .stream });
     defer cs.close(io);
 
-    var wbuf: [1024]u8 = undefined;
-    var cw = cs.writer(io, &wbuf);
-    try cw.interface.writeAll(request);
-    try cw.interface.flush();
+    try sendRequest(io, cs, request);
+    return readResponse(io, cs);
+}
 
-    var rbuf: [4096]u8 = undefined;
-    var cr = cs.reader(io, &rbuf);
-    return cr.interface.allocRemaining(testing.allocator, .limited(64 * 1024));
+fn sendRequest(io: Io, stream: Io.net.Stream, request: []const u8) !void {
+    var buf: [1024]u8 = undefined;
+    var writer = stream.writer(io, &buf);
+    try writer.interface.writeAll(request);
+    try writer.interface.flush();
+}
+
+fn readResponse(io: Io, stream: Io.net.Stream) ![]u8 {
+    var buf: [4096]u8 = undefined;
+    var reader = stream.reader(io, &buf);
+    return reader.interface.allocRemaining(testing.allocator, .limited(64 * 1024));
+}
+
+fn expectListenerClosed(io: Io, port: u16) !void {
+    const addr = try Io.net.IpAddress.parse("127.0.0.1", port);
+    if (addr.connect(io, .{ .mode = .stream })) |stream| {
+        stream.close(io);
+        return error.ListenerStillOpen;
+    } else |err| try testing.expectEqual(error.ConnectionRefused, err);
+}
+
+test "deinit releases listener before start and after accept startup failure" {
+    var threaded: Io.Threaded = .init(testing.allocator, .{ .concurrent_limit = .nothing });
+    defer threaded.deinit();
+    const io = threaded.io();
+    var environ_map = std.process.Environ.Map.init(testing.allocator);
+    defer environ_map.deinit();
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+
+    for ([_]bool{ false, true }) |try_start| {
+        const port = blk: {
+            var app = try TestApp.init(testProc(io, &environ_map, &arena), .{ .port = 0 });
+            defer app.deinit();
+            if (try_start) try testing.expectError(error.ConcurrencyUnavailable, app.start());
+            break :blk app.port();
+        };
+        try expectListenerClosed(io, port);
+    }
+}
+
+const DrainProbe = struct {
+    io: Io,
+    entered: Io.Event = .unset,
+    stopping: Io.Event = .unset,
+    release: Io.Event = .unset,
+    exited: bool = false,
+    canceled: bool = false,
+    destroyed_after_cancel: bool = false,
+
+    fn handler(bean: *DrainBean) []const u8 {
+        const self = bean.probe;
+        defer self.exited = true;
+        self.entered.set(self.io);
+        self.release.wait(self.io) catch {
+            self.canceled = true;
+            return "";
+        };
+        return "finished";
+    }
+
+    fn onLog(ptr: *anyopaque, line: []const u8) void {
+        const self: *DrainProbe = @ptrCast(@alignCast(ptr));
+        if (std.mem.find(u8, line, "\"event\":\"server.listen.stop\"") != null) self.stopping.set(self.io);
+    }
+
+    fn allowResponse(self: *DrainProbe) void {
+        self.stopping.waitTimeout(self.io, test_timeout) catch return;
+        self.release.set(self.io);
+    }
+};
+
+const test_timeout: Io.Timeout = .{ .duration = .{ .clock = .awake, .raw = .fromSeconds(5) } };
+const DrainBean = struct {
+    probe: *DrainProbe,
+
+    pub fn init(probe: *DrainProbe) DrainBean {
+        return .{ .probe = probe };
+    }
+
+    pub fn deinit(self: *DrainBean) void {
+        self.probe.destroyed_after_cancel = self.probe.exited and self.probe.canceled;
+    }
+};
+const drain_spec: api.Spec = .{
+    .beans = &.{DrainBean},
+    .config = struct { probe: *DrainProbe },
+};
+const DrainApp = App(drain_spec, collectRoutes(drain_spec, &.{struct {
+    pub const routes = .{router.declaration.get("/", DrainProbe.handler)};
+}}));
+
+test "app stop writes the complete in-flight response within the drain budget" {
+    try verifyAppDrain(false);
+}
+
+test "app deinit cancels an expired drain and joins before destroying beans" {
+    try verifyAppDrain(true);
+}
+
+fn verifyAppDrain(expire: bool) !void {
+    var threaded: Io.Threaded = .init(testing.allocator, .{});
+    defer threaded.deinit();
+    const io = threaded.io();
+    var environ_map = std.process.Environ.Map.init(testing.allocator);
+    defer environ_map.deinit();
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+    var probe: DrainProbe = .{ .io = io };
+    var app = try DrainApp.initWith(testProc(io, &environ_map, &arena), .{
+        .port = 0,
+        .max_requests_per_connection = 1,
+        .drain_timeout_ms = if (expire) 20 else 5000,
+        .shutdown_poll_ms = 5,
+    }, .{ .probe = &probe });
+    var destroyed = false;
+    defer if (!destroyed) app.deinit();
+    app.withLogSink(.{ .ptr = &probe, .vtable = &.{ .write = DrainProbe.onLog } });
+    try app.start();
+
+    const port = app.port();
+    const addr = try Io.net.IpAddress.parse("127.0.0.1", port);
+    const stream = try addr.connect(io, .{ .mode = .stream });
+    defer stream.close(io);
+    try sendRequest(io, stream, "GET / HTTP/1.1\r\nhost: t\r\n\r\n");
+    try probe.entered.waitTimeout(io, test_timeout);
+
+    if (expire) {
+        app.deinit();
+        destroyed = true;
+        try testing.expect(probe.destroyed_after_cancel);
+    } else {
+        const release = try std.Thread.spawn(.{}, DrainProbe.allowResponse, .{&probe});
+        defer release.join();
+        app.stop();
+        const response = try readResponse(io, stream);
+        defer testing.allocator.free(response);
+        try testing.expect(std.mem.startsWith(u8, response, "HTTP/1.1 200 OK\r\n"));
+        try testing.expect(std.mem.find(u8, response, "\r\nconnection: close\r\n") != null);
+        try testing.expect(std.mem.endsWith(u8, response, "\r\n\r\nfinished"));
+        try testing.expect(probe.exited and !probe.canceled);
+    }
+    try expectListenerClosed(io, port);
 }
 
 test "app stops on a shutdown request and logs its lifecycle" {
@@ -145,14 +289,7 @@ test "app stops on a shutdown request and logs its lifecycle" {
     defer cap.deinit();
     app.withLogSink(cap.sink());
 
-    const Stopper = struct {
-        fn stop(a: *TestApp, io: Io) void {
-            io.sleep(Io.Duration.fromMilliseconds(80), .awake) catch return;
-            a.requestShutdown();
-        }
-    };
-    var th = try std.Thread.spawn(.{}, Stopper.stop, .{ &app, threaded.io() });
-    defer th.join();
+    app.requestShutdown();
 
     try app.run();
     try testing.expect(app.state.shutdown.requested());

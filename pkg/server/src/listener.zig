@@ -121,11 +121,12 @@ pub const Server = struct {
 
         var served: u16 = 0;
         while (served < self.opts.max_requests_per_connection) : (served += 1) {
+            if (self.shutdown.requested()) return;
             var req = http.receiveHead() catch return;
             if (self.shutdown.requested()) return;
-            self.handler.call(&req, arena.allocator());
-
             const last = served + 1 >= self.opts.max_requests_per_connection;
+            if (last) req.head.keep_alive = false;
+            self.handler.call(&req, arena.allocator());
             if (last or !req.head.keep_alive or self.shutdown.requested()) return;
             _ = arena.reset(.{ .retain_with_limit = 64 * 1024 });
         }
