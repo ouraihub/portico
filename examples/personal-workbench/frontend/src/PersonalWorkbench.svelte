@@ -21,6 +21,7 @@
   import TaskList from './TaskList.svelte';
   import TaskAvatar from './TaskAvatar.svelte';
   import TaskCreateForm from './TaskCreateForm.svelte';
+  import DueReminderDialog from './DueReminderDialog.svelte';
   import CalendarSchedule from './CalendarSchedule.svelte';
   import ProjectBoard from './ProjectBoard.svelte';
   import WorkspaceRecords from './WorkspaceRecords.svelte';
@@ -79,6 +80,7 @@
   let now = $state(0);
   let clockBase = 0;
   let clockSample = 0;
+  let openedAt = $state<number>();
   let taskScope = $state<TaskScope>(scopeFromHash());
   let data = $state<WorkspaceData>({ tasks: [], projects: [], schedule: [], files: [], reviews: [], notes: [], people: [], name: '', compact: false, messages: [], notifications: { tasks: true, messages: true, email: false }, startInCalendar: false });
   let selected = $state<Panel>(fromHash());
@@ -114,10 +116,12 @@
   let recordSaving = $state(false);
   const remindersEnabled = $derived(data.notifications?.tasks !== false);
   const reminders = $derived(remindersEnabled ? pendingReminders(data.tasks, now) : []);
+  const dueReminders = $derived(reminders.filter(task => isDue(task, now)));
   const dateOnly = $derived(remindersEnabled ? data.tasks.filter(task => task.status !== '已完成' && !task.dueTime && task.dueDate && task.dueDate <= today) : []);
   let reminderPanel: HTMLElement;
-  const featuredReminder = $derived(reminders.find(task => isDue(task, now)) ?? reminders[0]);
+  const featuredReminder = $derived(dueReminders[0] ?? reminders[0]);
   let acknowledging = $state<string>();
+  let reminderError = $state<LocalizedMessage>();
   let feedback = $state<LocalizedMessage>();
   let loading = $state(true);
   let signingOut = $state(false);
@@ -136,6 +140,7 @@
     today = response.today;
     utcOffsetMinutes = response.utcOffsetMinutes;
     clockBase = response.serverTime;
+    openedAt ??= clockBase;
     clockSample = Date.now();
     now = clockBase;
     settingsVersion++;
@@ -163,11 +168,12 @@
     if (acknowledging || task.reminderAt == null || task.reminderVersion == null) return;
     const key = reminderKey(task);
     acknowledging = key;
+    reminderError = undefined;
     try {
       await api.acknowledgeReminder(task.id, task.reminderVersion, task.reminderAt);
       const current = data.tasks.find(item => reminderKey(item) === key);
       if (current) current.reminderAcknowledged = true;
-    } catch (cause) { feedback = choose => errorMessage(cause, choose); }
+    } catch (cause) { reminderError = choose => errorMessage(cause, choose); }
     finally { acknowledging = undefined; }
   }
 
@@ -453,6 +459,7 @@
           <Button variant="outline" onclick={() => viewReminder(task)}>{$t('查看任务', 'View task')}</Button>
           <Button disabled={!!acknowledging} onclick={() => acknowledge(task)}>{$t('知道了', 'Got it')}</Button>
         </div>
+        {#if reminderError}<p class="ws-form-error pw-reminder-error" role="alert">{reminderError($t)}</p>{/if}
       </aside>
     {/if}
 
@@ -505,6 +512,8 @@
     {/if}
   </main>
 </div>
+<DueReminderDialog dueTasks={dueReminders} {openedAt} acknowledging={!!acknowledging} error={reminderError} {acknowledge} view={viewReminder} />
+
 <dialog class="pw-menu-drawer" id="pw-menu-drawer" aria-labelledby="pw-menu-title" bind:this={menu} onclose={() => menuOpen = false}>
   <div class="pw-card-head"><h2 id="pw-menu-title">{$t('工作台菜单', 'Workbench menu')}</h2><button type="button" onclick={() => menu.close()}>{$t('关闭', 'Close')}</button></div>
   <nav class="pw-nav" aria-label={$t('工作台菜单', 'Workbench menu')}>{@render panelLinks()}</nav>
