@@ -25,6 +25,7 @@
     const password = String(fields.get('password') ?? '');
     const confirm = String(fields.get('confirm') ?? '');
     if (!name) { error = choose => choose('请输入用户名', 'Enter a username'); return; }
+    if (name.includes('@')) { error = choose => choose('用户名不能包含 @。', 'Usernames cannot contain @.'); return; }
     if (password.length < 8) { error = choose => choose('密码至少 8 个字符', 'Password must be at least 8 characters'); return; }
     if (password !== confirm) { error = choose => choose('两次输入的密码不一致', 'Passwords do not match'); return; }
     if (!fields.has('agreed')) { error = choose => choose('请先同意用户协议和隐私政策', 'Please agree to the Terms of Service and Privacy Policy'); return; }

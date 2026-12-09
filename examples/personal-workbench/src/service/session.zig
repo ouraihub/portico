@@ -113,7 +113,7 @@ pub const Session = struct {
     pub fn register(self: *Session, arena: Allocator, email: []const u8, display_name: []const u8, password: []const u8, old_cookie: ?[]const u8) !Login {
         const address = try normalizeEmail(arena, email);
         const name = std.mem.trim(u8, display_name, " \t\r\n");
-        if (name.len == 0 or name.len > 160 or !std.unicode.utf8ValidateSlice(name) or std.mem.indexOfAny(u8, name, "\x00\r\n") != null or password.len < 8 or password.len > 256) return error.BadRequest;
+        if (!validUsername(name) or password.len < 8 or password.len > 256) return error.BadRequest;
         try self.reservePassword();
         var buffer: [128]u8 = undefined;
         const hash = blk: {
@@ -125,6 +125,12 @@ pub const Session = struct {
         defer self.db.unlock();
         try conn.exec("BEGIN IMMEDIATE");
         errdefer conn.exec("ROLLBACK") catch {};
+        {
+            var stmt = try conn.prepare("SELECT 1 FROM users WHERE name=?1 LIMIT 1");
+            defer stmt.deinit();
+            try stmt.bind(1, name);
+            if (try stmt.step()) return error.Conflict;
+        }
         {
             var stmt = try conn.prepare("INSERT INTO users(id,email,name,password_hash) VALUES(?1,?2,?3,?4)");
             defer stmt.deinit();
@@ -139,20 +145,32 @@ pub const Session = struct {
         return .{ .user = account, .cookie = cookie };
     }
 
-    pub fn login(self: *Session, arena: Allocator, email: []const u8, password: []const u8, remember: bool, old_cookie: ?[]const u8) !Login {
-        const address = normalizeEmail(arena, email) catch |err| switch (err) {
+    pub fn login(self: *Session, arena: Allocator, identifier: []const u8, password: []const u8, remember: bool, old_cookie: ?[]const u8) !Login {
+        if (password.len == 0 or password.len > 256) return error.Unauthorized;
+        const value = std.mem.trim(u8, identifier, " \t\r\n");
+        const by_email = std.mem.indexOfScalar(u8, value, '@') != null;
+        const key = if (by_email) normalizeEmail(arena, value) catch |err| switch (err) {
             error.BadRequest => return error.Unauthorized,
             else => return err,
-        };
-        if (password.len == 0 or password.len > 256) return error.Unauthorized;
+        } else if (validUsername(value)) value else return error.Unauthorized;
         const record = blk: {
             const conn = self.db.lock();
             defer self.db.unlock();
-            var stmt = try conn.prepare("SELECT id,name,password_hash FROM users WHERE email=?1");
+            var stmt = try conn.prepare(if (by_email)
+                "SELECT id,email,name,password_hash FROM users WHERE email=?1"
+            else
+                "SELECT id,email,name,password_hash FROM users WHERE name=?1 LIMIT 2");
             defer stmt.deinit();
-            try stmt.bind(1, address);
+            try stmt.bind(1, key);
             if (!try stmt.step()) break :blk null;
-            break :blk .{ .account = User{ .id = try arena.dupe(u8, stmt.text(0).?), .email = address, .name = try arena.dupe(u8, stmt.text(1).?) }, .hash = try arena.dupe(u8, stmt.text(2).?) };
+            const account: User = .{
+                .id = try arena.dupe(u8, stmt.text(0).?),
+                .email = if (by_email) key else try arena.dupe(u8, stmt.text(1).?),
+                .name = try arena.dupe(u8, stmt.text(2).?),
+            };
+            const hash = try arena.dupe(u8, stmt.text(3).?);
+            if (!by_email and try stmt.step()) break :blk null;
+            break :blk .{ .account = account, .hash = hash };
         };
         try self.reservePassword();
         {
@@ -234,6 +252,11 @@ fn tokenDigest(cookie: ?[]const u8) ?[64]u8 {
         return hashText(value);
     }
     return null;
+}
+
+fn validUsername(name: []const u8) bool {
+    return name.len != 0 and name.len <= 160 and std.unicode.utf8ValidateSlice(name) and
+        std.mem.indexOfAny(u8, name, "@\x00\r\n") == null;
 }
 
 fn normalizeEmail(arena: Allocator, raw: []const u8) ![]const u8 {

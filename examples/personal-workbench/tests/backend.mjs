@@ -20,11 +20,12 @@ async function data(path, opts) {
 }
 async function account(name) {
   const email = `${name}-${suffix}@example.test`;
-  const response = await request('/api/auth/register', { method: 'POST', status: 201, body: { name, email, password } });
+  const username = `${name}-${suffix}`;
+  const response = await request('/api/auth/register', { method: 'POST', status: 201, body: { name: username, email, password } });
   const header = response.headers.get('set-cookie');
   assert.ok(header.includes('HttpOnly') && header.includes('SameSite=Lax'));
   assert.equal((await response.json()).data.email, email);
-  return [header.split(';')[0], email];
+  return [header.split(';')[0], email, username];
 }
 
 assert.equal((await request('/personal-workbench', { status: 303 })).headers.get('location'), '/login');
@@ -39,6 +40,12 @@ assert.ok(login.headers.get('set-cookie').includes('Max-Age=604800'));
 await request('/api/auth/me', { cookie: alice, status: 401 });
 alice = login.headers.get('set-cookie').split(';')[0];
 assert.equal((await data('/api/auth/me', { cookie: alice })).email, a[1]);
+const byName = await request('/api/auth/login', { method: 'POST', cookie: alice, body: { identifier: ` ${a[2]} `, password } });
+alice = byName.headers.get('set-cookie').split(';')[0];
+assert.equal((await data('/api/auth/me', { cookie: alice })).email, a[1]);
+await request('/api/auth/login', { method: 'POST', status: 401, body: { identifier: a[2], password: 'wrong-password' } });
+await request('/api/auth/register', { method: 'POST', status: 409, body: { email: `other-${suffix}@example.test`, name: a[2], password } });
+await request('/api/auth/register', { method: 'POST', status: 400, body: { email: `other-${suffix}@example.test`, name: a[1], password } });
 await request('/api/projects', { cookie: alice, method: 'POST', body: { name: '拒绝跨来源写入' }, origin: 'https://elsewhere.example.test', status: 403 });
 
 const post = (path, body, cookie = alice) => data(path, { method: 'POST', status: 201, body, cookie });

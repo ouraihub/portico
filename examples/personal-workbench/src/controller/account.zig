@@ -7,7 +7,7 @@ const Origin = portico.Header("origin");
 const Host = portico.Header("host");
 const Arena = portico.RequestArena;
 const Register = struct { email: []const u8, name: []const u8, password: []const u8 };
-const Login = struct { email: []const u8, password: []const u8, remember: bool = false };
+const Login = struct { identifier: ?[]const u8 = null, email: ?[]const u8 = null, password: []const u8, remember: bool = false };
 
 pub const Account = struct {
     pub const routes = .{
@@ -26,7 +26,8 @@ pub const Account = struct {
 
     fn login(s: *session.Session, a: Arena, cookie: Cookie, origin: Origin, host: Host, body: portico.Json(Login)) portico.Error!Reply {
         try s.checkOrigin(origin.value, host.value);
-        const result = s.login(a.allocator, body.value.email, body.value.password, body.value.remember, cookie.value) catch |err| return response.map(err);
+        const identifier = body.value.identifier orelse body.value.email orelse return error.BadRequest;
+        const result = s.login(a.allocator, identifier, body.value.password, body.value.remember, cookie.value) catch |err| return response.map(err);
         var reply = try response.json(a.allocator, result.user);
         reply.cookie = result.cookie;
         return reply;

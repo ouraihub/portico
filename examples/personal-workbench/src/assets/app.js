@@ -3311,17 +3311,16 @@ function vs(e, t) {
 		return gs;
 	} }));
 }
-// node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/mail.svelte
+// node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/user-round.svelte
 var ys = {
-	name: "mail",
+	name: "user-round",
 	size: 24,
-	node: [["path", { d: "m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7" }], ["rect", {
-		x: "2",
-		y: "4",
-		width: "20",
-		height: "16",
-		rx: "2"
-	}]]
+	node: [["circle", {
+		cx: "12",
+		cy: "8",
+		r: "5"
+	}], ["path", { d: "M20 21a8 8 0 0 0-16 0" }]],
+	aliases: ["user-2"]
 };
 ys.node;
 var bs = /* @__PURE__ */ new Set([
@@ -3492,20 +3491,20 @@ var Hs = (e) => ({
 	503: ["服务暂时不可用，请稍后重试。", "The service is temporarily unavailable. Please try again later."]
 };
 function qs(e, t) {
-	return e instanceof Gs ? e.status === 401 && e.path === "/api/auth/login" ? t("邮箱或密码错误。", "Incorrect email or password.") : e.status === 409 && e.path === "/api/auth/register" ? t("该邮箱已注册。", "This email address is already registered.") : t(...Ks[e.status] ?? ["请求失败，请稍后重试。", "The request failed. Please try again."]) : t("操作失败，请稍后重试。", "The operation failed. Please try again.");
+	return e instanceof Gs ? e.status === 401 && e.path === "/api/auth/login" ? t("账号或密码错误。若用户名重名，请使用注册邮箱登录。", "Incorrect account or password. If your username is shared, sign in with your registered email.") : e.status === 409 && e.path === "/api/auth/register" ? t("用户名或邮箱已被使用。", "This username or email is already in use.") : t(...Ks[e.status] ?? ["请求失败，请稍后重试。", "The request failed. Please try again."]) : t("操作失败，请稍后重试。", "The operation failed. Please try again.");
 }
 // src/Login.svelte
-var Js = /* @__PURE__ */ W("<p class=\"auth-error\" role=\"alert\"> </p>"), Ys = /* @__PURE__ */ W("<p class=\"auth-feedback\" role=\"status\"> </p>"), Xs = /* @__PURE__ */ W("<div class=\"auth-page\"><div class=\"auth-layout\"><!> <div class=\"auth-form-area\"><div class=\"auth-language\"><!></div> <form class=\"auth-card\"><h2> </h2> <p class=\"auth-subtitle\"> </p> <!> <!> <label class=\"auth-field\"><span class=\"auth-field-icon\"><!></span><input type=\"email\" name=\"email\" autocomplete=\"username\" required=\"\"/></label> <label class=\"auth-field\"><span class=\"auth-field-icon\"><!></span> <input name=\"password\" autocomplete=\"current-password\" required=\"\"/> <button type=\"button\" class=\"auth-eye\"><!></button></label> <div class=\"auth-options\"><label class=\"auth-check\"><input type=\"checkbox\" name=\"remember\"/> </label> <button type=\"button\" class=\"auth-link\"> </button></div> <button type=\"submit\" class=\"auth-submit\"> </button> <div class=\"auth-divider\"><span> </span></div> <div class=\"auth-social\"><button type=\"button\" class=\"auth-social-btn\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"currentColor\"><path d=\"M17.05 20.28c-.98.95-2.05.88-3.08.4-1.09-.5-2.08-.48-3.24 0-1.44.62-2.2.44-3.06-.4C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09ZM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25Z\"></path></svg></button> <button type=\"button\" class=\"auth-social-btn\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\"><path d=\"M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1Z\" fill=\"#4285F4\"></path><path d=\"M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23Z\" fill=\"#34A853\"></path><path d=\"M5.84 14.09A6.68 6.68 0 0 1 5.5 12c0-.72.12-1.42.35-2.09V7.07H2.18A11.96 11.96 0 0 0 1 12c0 1.94.46 3.77 1.18 5.07l3.66-2.98Z\" fill=\"#FBBC05\"></path><path d=\"M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53Z\" fill=\"#EA4335\"></path></svg></button> <button type=\"button\" class=\"auth-social-btn\"><svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M18.178 8c5.096 0 5.096 8 0 8-5.095 0-7.133-8-12.739-8-4.585 0-4.585 8 0 8 5.606 0 7.644-8 12.739-8Z\"></path></svg></button></div> <p class=\"auth-switch\"> <button type=\"button\" class=\"auth-link\"> </button></p></form></div></div></div>");
+var Js = /* @__PURE__ */ W("<p class=\"auth-error\" role=\"alert\"> </p>"), Ys = /* @__PURE__ */ W("<p class=\"auth-feedback\" role=\"status\"> </p>"), Xs = /* @__PURE__ */ W("<div class=\"auth-page\"><div class=\"auth-layout\"><!> <div class=\"auth-form-area\"><div class=\"auth-language\"><!></div> <form class=\"auth-card\"><h2> </h2> <p class=\"auth-subtitle\"> </p> <!> <!> <label class=\"auth-field\"><span class=\"auth-field-icon\"><!></span><input type=\"text\" name=\"identifier\" autocomplete=\"username\" autocapitalize=\"none\" required=\"\"/></label> <label class=\"auth-field\"><span class=\"auth-field-icon\"><!></span> <input name=\"password\" autocomplete=\"current-password\" required=\"\"/> <button type=\"button\" class=\"auth-eye\"><!></button></label> <div class=\"auth-options\"><label class=\"auth-check\"><input type=\"checkbox\" name=\"remember\"/> </label> <button type=\"button\" class=\"auth-link\"> </button></div> <button type=\"submit\" class=\"auth-submit\"> </button> <div class=\"auth-divider\"><span> </span></div> <div class=\"auth-social\"><button type=\"button\" class=\"auth-social-btn\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"currentColor\"><path d=\"M17.05 20.28c-.98.95-2.05.88-3.08.4-1.09-.5-2.08-.48-3.24 0-1.44.62-2.2.44-3.06-.4C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09ZM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25Z\"></path></svg></button> <button type=\"button\" class=\"auth-social-btn\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\"><path d=\"M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1Z\" fill=\"#4285F4\"></path><path d=\"M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23Z\" fill=\"#34A853\"></path><path d=\"M5.84 14.09A6.68 6.68 0 0 1 5.5 12c0-.72.12-1.42.35-2.09V7.07H2.18A11.96 11.96 0 0 0 1 12c0 1.94.46 3.77 1.18 5.07l3.66-2.98Z\" fill=\"#FBBC05\"></path><path d=\"M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53Z\" fill=\"#EA4335\"></path></svg></button> <button type=\"button\" class=\"auth-social-btn\"><svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M18.178 8c5.096 0 5.096 8 0 8-5.095 0-7.133-8-12.739-8-4.585 0-4.585 8 0 8 5.606 0 7.644-8 12.739-8Z\"></path></svg></button></div> <p class=\"auth-switch\"> <button type=\"button\" class=\"auth-link\"> </button></p></form></div></div></div>");
 function Zs(e, t) {
 	$e(t, !0);
 	let n = () => qo(Es, "$t", r), [r, i] = Jo(), a = /* @__PURE__ */ I(!1), o = /* @__PURE__ */ I(void 0), s = /* @__PURE__ */ I(!1), c = /* @__PURE__ */ I(void 0);
 	async function l(e) {
 		if (e.preventDefault(), H(s)) return;
-		let n = new FormData(e.currentTarget), r = String(n.get("email") ?? "").trim(), i = String(n.get("password") ?? ""), a = n.has("remember");
+		let n = new FormData(e.currentTarget), r = String(n.get("identifier") ?? "").trim(), i = String(n.get("password") ?? ""), a = n.has("remember");
 		L(s, !0), L(o, void 0), L(c, void 0);
 		try {
 			await Ws.login({
-				email: r,
+				identifier: r,
 				password: i,
 				remember: a
 			}), t.switchTo("workbench");
@@ -3539,7 +3538,7 @@ function Zs(e, t) {
 		"aria-hidden": "true"
 	}), P(T);
 	var E = B(T);
-	P(w);
+	J(E, "spellcheck", !1), P(w);
 	var ee = B(w, 2), te = R(ee);
 	vs(R(te), {
 		size: 18,
@@ -3573,8 +3572,8 @@ function Zs(e, t) {
 	}, [
 		() => n()("欢迎回来", "Welcome back"),
 		() => n()("登录您的 AutoOwl 账号", "Sign in to your AutoOwl account"),
-		() => n()("注册邮箱", "Account email"),
-		() => n()("请输入注册时使用的邮箱", "Enter your account email"),
+		() => n()("用户名或邮箱", "Username or email"),
+		() => n()("请输入用户名或邮箱", "Enter your username or email"),
 		() => n()("密码", "Password"),
 		() => n()("请输入密码", "Enter your password"),
 		() => H(a) ? n()("隐藏密码", "Hide password") : n()("显示密码", "Show password"),
@@ -3590,16 +3589,17 @@ function Zs(e, t) {
 	]), oa("submit", h, l), U("click", re, () => L(a, !H(a))), U("click", se, () => L(c, (e) => e("找回密码暂未接入", "Password recovery is not available yet"))), U("click", fe, () => L(c, (e) => e("Apple 登录暂不可用", "Apple sign-in is not available yet"))), U("click", M, () => L(c, (e) => e("Google 登录暂不可用", "Google sign-in is not available yet"))), U("click", pe, () => L(c, (e) => e("其他登录方式暂不可用", "Other sign-in options are not available yet"))), U("click", ge, () => t.switchTo("register")), G(e, u), et(), i();
 }
 sa(["click"]);
-// node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/user-round.svelte
+// node_modules/.pnpm/@lucide+svelte@1.78.0_svelte@5.60.2/node_modules/@lucide/svelte/dist/icons/mail.svelte
 var Qs = {
-	name: "user-round",
+	name: "mail",
 	size: 24,
-	node: [["circle", {
-		cx: "12",
-		cy: "8",
-		r: "5"
-	}], ["path", { d: "M20 21a8 8 0 0 0-16 0" }]],
-	aliases: ["user-2"]
+	node: [["path", { d: "m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7" }], ["rect", {
+		x: "2",
+		y: "4",
+		width: "20",
+		height: "16",
+		rx: "2"
+	}]]
 };
 Qs.node;
 var $s = /* @__PURE__ */ new Set([
@@ -3622,6 +3622,7 @@ function ic(e, t) {
 		if (e.preventDefault(), H(c)) return;
 		let n = new FormData(e.currentTarget), r = String(n.get("name") ?? "").trim(), i = String(n.get("email") ?? "").trim(), a = String(n.get("password") ?? ""), o = String(n.get("confirm") ?? "");
 		if (!r) L(s, (e) => e("请输入用户名", "Enter a username"));
+		else if (r.includes("@")) L(s, (e) => e("用户名不能包含 @。", "Usernames cannot contain @."));
 		else if (a.length < 8) L(s, (e) => e("密码至少 8 个字符", "Password must be at least 8 characters"));
 		else if (a !== o) L(s, (e) => e("两次输入的密码不一致", "Passwords do not match"));
 		else if (!n.has("agreed")) L(s, (e) => e("请先同意用户协议和隐私政策", "Please agree to the Terms of Service and Privacy Policy"));
@@ -3659,14 +3660,14 @@ function ic(e, t) {
 		H(l) && e(w);
 	});
 	var T = B(C, 2), E = R(T);
-	ec(R(E), {
+	xs(R(E), {
 		size: 18,
 		"aria-hidden": "true"
 	}), P(E);
 	var ee = B(E);
 	P(T);
 	var te = B(T, 2), ne = R(te);
-	xs(R(ne), {
+	ec(R(ne), {
 		size: 18,
 		"aria-hidden": "true"
 	}), P(ne);

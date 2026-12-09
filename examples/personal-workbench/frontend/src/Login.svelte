@@ -2,7 +2,7 @@
   import Eye from '@lucide/svelte/icons/eye';
   import EyeOff from '@lucide/svelte/icons/eye-off';
   import Lock from '@lucide/svelte/icons/lock';
-  import Mail from '@lucide/svelte/icons/mail';
+  import UserRound from '@lucide/svelte/icons/user-round';
   import AuthBrand from './AuthBrand.svelte';
   import LanguageSwitch from './LanguageSwitch.svelte';
   import { api, errorMessage } from './api.js';
@@ -18,14 +18,14 @@
     event.preventDefault();
     if (loading) return;
     const fields = new FormData(event.currentTarget);
-    const email = String(fields.get('email') ?? '').trim();
+    const identifier = String(fields.get('identifier') ?? '').trim();
     const password = String(fields.get('password') ?? '');
     const remember = fields.has('remember');
     loading = true;
     error = undefined;
     feedback = undefined;
     try {
-      await api.login({ email, password, remember });
+      await api.login({ identifier, password, remember });
       switchTo('workbench');
     }
     catch (cause) { error = choose => errorMessage(cause, choose); }
@@ -42,7 +42,7 @@
       <p class="auth-subtitle">{$t('登录您的 AutoOwl 账号', 'Sign in to your AutoOwl account')}</p>
       {#if error}<p class="auth-error" role="alert">{error($t)}</p>{/if}
       {#if feedback}<p class="auth-feedback" role="status">{feedback($t)}</p>{/if}
-      <label class="auth-field"><span class="auth-field-icon"><Mail size={18} aria-hidden="true" /></span><input type="email" name="email" aria-label={$t('注册邮箱', 'Account email')} placeholder={$t('请输入注册时使用的邮箱', 'Enter your account email')} autocomplete="username" required /></label>
+      <label class="auth-field"><span class="auth-field-icon"><UserRound size={18} aria-hidden="true" /></span><input type="text" name="identifier" aria-label={$t('用户名或邮箱', 'Username or email')} placeholder={$t('请输入用户名或邮箱', 'Enter your username or email')} autocomplete="username" autocapitalize="none" spellcheck={false} required /></label>
       <label class="auth-field">
         <span class="auth-field-icon"><Lock size={18} aria-hidden="true" /></span>
         <input type={showPassword ? 'text' : 'password'} name="password" aria-label={$t('密码', 'Password')} placeholder={$t('请输入密码', 'Enter your password')} autocomplete="current-password" required />

@@ -24,7 +24,7 @@ const patch = (value: unknown): RequestInit => ({ method: 'PATCH', body: JSON.st
 
 export const api = {
   me: () => request<Account>('/api/auth/me'),
-  login: (value: { email: string; password: string; remember: boolean }) => request<Account>('/api/auth/login', json(value)),
+  login: (value: { identifier: string; password: string; remember: boolean }) => request<Account>('/api/auth/login', json(value)),
   register: (value: { email: string; name: string; password: string }) => request<Account>('/api/auth/register', json(value)),
   logout: () => request<void>('/api/auth/logout', json({})),
   workspace: () => request<WorkspaceResponse>('/api/workspace'),
@@ -62,8 +62,8 @@ const errors: Record<number, readonly [string, string]> = {
 
 export function errorMessage(error: unknown, choose: Translator) {
   if (error instanceof HttpError) {
-    if (error.status === 401 && error.path === '/api/auth/login') return choose('邮箱或密码错误。', 'Incorrect email or password.');
-    if (error.status === 409 && error.path === '/api/auth/register') return choose('该邮箱已注册。', 'This email address is already registered.');
+    if (error.status === 401 && error.path === '/api/auth/login') return choose('账号或密码错误。若用户名重名，请使用注册邮箱登录。', 'Incorrect account or password. If your username is shared, sign in with your registered email.');
+    if (error.status === 409 && error.path === '/api/auth/register') return choose('用户名或邮箱已被使用。', 'This username or email is already in use.');
     return choose(...(errors[error.status] ?? ['请求失败，请稍后重试。', 'The request failed. Please try again.']));
   }
   return choose('操作失败，请稍后重试。', 'The operation failed. Please try again.');
