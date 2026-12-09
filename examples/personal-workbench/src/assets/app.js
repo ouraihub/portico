@@ -11408,29 +11408,40 @@ function J_(e, t) {
 		dateStyle: "medium",
 		timeStyle: "short"
 	});
-	var p = q_(), m = F(p);
-	G(m, 20, () => r, (e) => e, (e, t) => {
+	function p(e) {
+		let t = 0;
+		for (let n = 0; n < e.length; n++) t = e.charCodeAt(n) + ((t << 5) - t);
+		return Math.abs(t) % 360;
+	}
+	var m = q_(), h = F(m);
+	G(h, 20, () => r, (e) => e, (e, t) => {
 		var n = M_();
 		let r;
 		var a = I(n, !0);
 		R(() => {
 			K(n, "aria-pressed", z(i) === t), r = eo(n, 1, "", null, r, { active: z(i) === t }), U(a, t);
 		}), B("click", n, () => P(i, t, !0)), H(e, n);
-	}), A(m);
-	var h = L(m, 2), g = (e) => {
+	}), A(h);
+	var g = L(h, 2), _ = (e) => {
 		var n = I_(), r = F(n), i = I(L(F(r)));
 		A(r);
 		var o = L(r, 2), l = (e) => {
 			var n = P_();
 			G(n, 21, () => z(s), (e) => e.id, (e, n) => {
-				var r = N_(), i = F(r), a = I(i, !0), o = L(i), s = F(o), c = F(s), l = I(c, !0), u = L(c), d = I(u, !0);
-				A(s);
-				var p = L(s), m = I(p, !0), h = L(p);
-				let g;
-				var _ = I(h);
-				A(o), A(r), R((e, t) => {
-					U(a, e), U(l, z(n).author), K(u, "datetime", z(n).at), U(d, t), U(m, z(n).text), K(h, "aria-pressed", !!z(n).liked), K(h, "aria-label", z(n).liked ? "取消点赞" : "点赞"), g = eo(h, 1, "", null, g, { liked: z(n).liked }), U(_, `♥ ${z(n).liked ? "已赞" : "点赞"}`);
-				}, [() => z(n).author.slice(0, 1), () => f.format(new Date(z(n).at))]), B("click", h, () => t.toggleLike(z(n).id)), H(e, r);
+				var r = N_(), i = F(r);
+				let a;
+				var o = I(i, !0), s = L(i), c = F(s), l = F(c), u = I(l, !0), d = L(l), m = I(d, !0);
+				A(c);
+				var h = L(c), g = I(h, !0), _ = L(h);
+				let v;
+				var y = I(_);
+				A(s), A(r), R((e, t, r) => {
+					a = no(i, "", a, { "--wp-avatar-hue": e }), U(o, t), U(u, z(n).author), K(d, "datetime", z(n).at), U(m, r), U(g, z(n).text), K(_, "aria-pressed", !!z(n).liked), K(_, "aria-label", z(n).liked ? "取消点赞" : "点赞"), v = eo(_, 1, "", null, v, { liked: z(n).liked }), U(y, `♥ ${z(n).liked ? "已赞" : "点赞"}`);
+				}, [
+					() => p(z(n).author),
+					() => z(n).author.slice(0, 1),
+					() => f.format(new Date(z(n).at))
+				]), B("click", _, () => t.toggleLike(z(n).id)), H(e, r);
 			}), A(n), H(e, n);
 		}, u = (e) => {
 			H(e, F_());
@@ -11438,13 +11449,13 @@ function J_(e, t) {
 		W(o, (e) => {
 			z(s).length ? e(l) : e(u, -1);
 		});
-		var p = L(o, 2), m = F(p), h = I(m), g = L(m);
-		Fr(g);
-		var _ = L(g), v = F(_), y = I(v), b = L(v);
-		A(_), A(p), A(n), R((e) => {
-			U(i, `${z(c).length ?? ""} 位成员 · ${z(s).length ?? ""} 条消息`), U(h, `以 ${t.owner ?? ""} 的名义发言`), U(y, `${z(a).length ?? ""}/2000`), b.disabled = e;
-		}, [() => !z(a).trim()]), aa("submit", p, d), Oo(g, () => z(a), (e) => P(a, e)), H(e, n);
-	}, _ = (e) => {
+		var m = L(o, 2), h = F(m), g = I(h), _ = L(h);
+		Fr(_);
+		var v = L(_), y = F(v), b = I(y), x = L(y);
+		A(v), A(m), A(n), R((e) => {
+			U(i, `${z(c).length ?? ""} 位成员 · ${z(s).length ?? ""} 条消息`), U(g, `以 ${t.owner ?? ""} 的名义发言`), U(b, `${z(a).length ?? ""}/2000`), x.disabled = e;
+		}, [() => !z(a).trim()]), aa("submit", m, d), Oo(_, () => z(a), (e) => P(a, e)), H(e, n);
+	}, v = (e) => {
 		var t = V_(), n = L(F(t), 2), r = (e) => {
 			var t = z_();
 			G(t, 21, () => z(u), (e) => e.id, (e, t) => {
@@ -11466,7 +11477,7 @@ function J_(e, t) {
 		W(n, (e) => {
 			z(u).length ? e(r) : e(i, -1);
 		}), A(t), H(e, t);
-	}, v = (e) => {
+	}, y = (e) => {
 		var t = K_(), n = F(t), r = I(L(F(n)));
 		A(n);
 		var i = L(n, 2), a = (e) => {
@@ -11493,9 +11504,9 @@ function J_(e, t) {
 			z(l).length ? e(a) : e(o, -1);
 		}), A(t), R(() => U(r, `${z(l).length ?? ""} 份`)), H(e, t);
 	};
-	W(h, (e) => {
-		z(i) === "讨论" ? e(g) : z(i) === "通知" ? e(_, 1) : e(v, -1);
-	}), A(p), H(e, p), nt();
+	W(g, (e) => {
+		z(i) === "讨论" ? e(_) : z(i) === "通知" ? e(v, 1) : e(y, -1);
+	}), A(m), H(e, m), nt();
 }
 oa(["click"]);
 // src/WorkspaceSettings.svelte

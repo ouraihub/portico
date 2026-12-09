@@ -28,6 +28,11 @@
   }
 
   const timeFormat = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short' });
+  function avatarHue(name: string) {
+    let hash = 0;
+    for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+    return Math.abs(hash) % 360;
+  }
 </script>
 
 <div class="wp-people">
@@ -43,7 +48,7 @@
       {#if visibleMessages.length}
         <ul class="wp-messages">
           {#each visibleMessages as message (message.id)}
-            <li><span class="wp-avatar" aria-hidden="true">{message.author.slice(0, 1)}</span><div class="wp-message-body"><header><strong>{message.author}</strong><time datetime={message.at}>{timeFormat.format(new Date(message.at))}</time></header><p>{message.text}</p><button type="button" class:liked={message.liked} aria-pressed={!!message.liked} aria-label={message.liked ? '取消点赞' : '点赞'} onclick={() => toggleLike(message.id)}>♥ {message.liked ? '已赞' : '点赞'}</button></div></li>
+            <li><span class="wp-avatar" aria-hidden="true" style:--wp-avatar-hue={avatarHue(message.author)}>{message.author.slice(0, 1)}</span><div class="wp-message-body"><header><strong>{message.author}</strong><time datetime={message.at}>{timeFormat.format(new Date(message.at))}</time></header><p>{message.text}</p><button type="button" class:liked={message.liked} aria-pressed={!!message.liked} aria-label={message.liked ? '取消点赞' : '点赞'} onclick={() => toggleLike(message.id)}>♥ {message.liked ? '已赞' : '点赞'}</button></div></li>
           {/each}
         </ul>
       {:else}<p class="wp-empty">还没有讨论消息，发出第一条消息吧。</p>{/if}

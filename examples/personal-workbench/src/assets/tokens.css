@@ -130,6 +130,12 @@
   --danger: #a62638;
   --control-radius: .5rem;
   --form-control-height: 2.75rem;
+  --toggle-width: 2.75rem;
+  --toggle-height: 1.5rem;
+  --avatar-size: 2.5rem;
+  --kb-metric-icon-size: 3rem;
+  --kb-column-icon-size: 2rem;
+  --kb-card-avatar-size: 1.75rem;
   --sidebar: var(--primary);
   --on-sidebar: var(--on-primary);
   --sidebar-hover: color-mix(in srgb, var(--on-sidebar) 18%, var(--sidebar));

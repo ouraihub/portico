@@ -10,7 +10,7 @@
   .wp-roster, .wp-messages, .wp-notifications, .wp-files { display: grid; gap: var(--space-2); padding: 0; margin: 0; list-style: none; }
   .wp-roster { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); margin-block-end: var(--space-5); }
   .wp-roster li, .wp-messages > li, .wp-notifications > li, .wp-files > li { display: flex; align-items: flex-start; gap: var(--space-3); min-width: 0; padding: var(--space-3); border: 1px solid var(--tl-line); border-radius: var(--control-radius); }
-  .wp-avatar { display: grid; flex: none; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: color-mix(in srgb, var(--matrix-accent), var(--surface) 84%); color: var(--matrix-accent); font-weight: 750; }
+  .wp-avatar { display: grid; flex: none; place-items: center; width: var(--avatar-size); height: var(--avatar-size); border-radius: 50%; background: oklch(.92 .04 var(--wp-avatar-hue, 280)); color: oklch(.42 .12 var(--wp-avatar-hue, 280)); font-weight: 750; }
   .wp-roster p, .wp-message-body p, .wp-notifications p, .wp-files p { margin-block-start: var(--space-1); color: var(--subtle); overflow-wrap: anywhere; }
   .wp-message-body { flex: 1; min-width: 0; }
   .wp-message-body header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); }
@@ -35,7 +35,7 @@
   .wp-setting-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--form-control-height); padding: var(--space-2) var(--space-4); border-block-start: 1px solid var(--tl-line); }
   .wp-setting-row > span:first-child { display: grid; gap: var(--space-1); }
   .wp-setting-row small { color: var(--subtle); font-size: var(--text-label); }
-  .wp-setting-row input[type=checkbox] { appearance: none; flex: none; width: var(--space-8); height: var(--space-4); border-radius: var(--matrix-pill); border: 1px solid var(--subtle); background: radial-gradient(circle at 24% 50%, var(--subtle) 0 24%, transparent 25%); cursor: pointer; }
+  .wp-setting-row input[type=checkbox] { appearance: none; flex: none; width: var(--toggle-width); height: var(--toggle-height); border-radius: var(--matrix-pill); border: 1px solid var(--subtle); background: radial-gradient(circle at 24% 50%, var(--subtle) 0 24%, transparent 25%); cursor: pointer; }
   .wp-setting-row input[type=checkbox]:checked { border-color: var(--matrix-accent); background: radial-gradient(circle at 76% 50%, var(--matrix-on-accent) 0 24%, transparent 25%), var(--matrix-accent); }
   @media (forced-colors: active) { .wp-setting-row input[type=checkbox] { appearance: auto; } }
   .wp-setting-row input:not([type=checkbox]) { width: min(100%, 20rem); }
