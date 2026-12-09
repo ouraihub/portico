@@ -26,7 +26,8 @@
   import WorkspaceRecords from './WorkspaceRecords.svelte';
   import WorkspacePeople from './WorkspacePeople.svelte';
   import WorkspaceSettings from './WorkspaceSettings.svelte';
-  import { localDate, restoreData, storageKey, type Appointment, type Entry, type Status, type Task, type WorkspaceNotifications } from './model.js';
+  import { localDate, type Entry, type Status, type Task, type WorkspaceData } from './model.js';
+  import { api, errorMessage, type Settings as WorkspacePreferences, type WorkspaceResponse } from './api.js';
   import type { TaskScope } from './task-list.js';
 
   const panels = [
@@ -70,8 +71,9 @@
     return scope === 'due' || scope === 'urgent' || scope === 'done' ? scope : '';
   }
   let today = $state(localDate());
+  let utcOffsetMinutes = $state(480);
   let taskScope = $state<TaskScope>(scopeFromHash());
-  let data = $state(restoreData());
+  let data = $state<WorkspaceData>({ tasks: [], projects: [], schedule: [], files: [], reviews: [], notes: [], people: [], name: '', compact: false, messages: [], notifications: { tasks: true, messages: true, email: false }, startInCalendar: false });
   let selected = $state<Panel>(fromHash());
   let taskProject = $state(new URLSearchParams(location.hash.split('?')[1]).get('project') ?? '');
   let taskList = $state<ReturnType<typeof TaskList>>();
@@ -106,28 +108,42 @@
   let reminderPanel = $state<HTMLElement>();
   const dueReminders = $derived(data.notifications?.tasks === false ? [] : data.tasks.filter(task => task.status !== '已完成' && task.dueDate && task.dueDate <= today));
   let feedback = $state('');
-  let persistence = $state(true);
+  let loading = $state(true);
+  let settingsVersion = $state(0);
+  function applyWorkspace(response: WorkspaceResponse) {
+    data = response.workspace;
+    today = response.today;
+    utcOffsetMinutes = response.utcOffsetMinutes;
+    settingsVersion++;
+  }
+  async function loadWorkspace() {
+    loading = true;
+    try {
+      applyWorkspace(await api.workspace());
+      return true;
+    } catch (cause) {
+      feedback = errorMessage(cause);
+      if ((cause as { status?: number })?.status === 401) location.href = '/login';
+      return false;
+    } finally { loading = false; }
+  }
+  void loadWorkspace().then(ok => { if (ok && !location.hash) selected = fromHash(); });
 
-  $effect(() => {
-    try { localStorage.setItem(storageKey, JSON.stringify(data)); }
-    catch { persistence = false; }
-  });
+  function shiftedDate() {
+    return new Date(Date.now() + utcOffsetMinutes * 60_000).toISOString().slice(0, 10);
+  }
 
   $effect(() => {
     const timer = window.setInterval(refreshDate, 60_000);
     return () => window.clearInterval(timer);
   });
 
-  function refreshDate() {
-    today = localDate();
-  }
+  function refreshDate() { today = shiftedDate(); }
 
   function closeMenuOnDesktop() {
-    if (menu.open && !menuButton.getClientRects().length) {
-      menu.close();
-      heading?.focus();
-    }
+    if (menu.open && !menuButton.getClientRects().length) { menu.close(); heading?.focus(); }
   }
+
 
   function syncPanel() {
     selected = fromHash();
@@ -179,7 +195,7 @@
     recordVersion++;
     await tick();
     const day = dialog.querySelector<HTMLInputElement>('input[name=date]');
-    if (day) day.value = date ?? (action === 'schedule' ? localDate() : '');
+    if (day) day.value = date ?? (action === 'schedule' ? today : '');
     dialog.showModal();
   }
 
@@ -195,104 +211,105 @@
     const title = text('title') || (action === 'files' && attachment instanceof File ? attachment.name : '');
     const detail = text('detail');
     if (!title) { recordError = '请输入名称或选择文件。'; return; }
-    const id = previous?.id ?? crypto.randomUUID();
+    recordSaving = true;
     recordError = '';
-    if (action === 'projects') {
-      data.projects.push({ id, name: title, detail, dueDate: text('date') || undefined });
-    } else if (action === 'schedule') {
-      const time = text('time');
-      const endTime = text('endTime');
-      if (endTime && endTime <= time) { recordError = '结束时间必须晚于开始时间。'; return; }
-      const scope = text('scope');
-      data.schedule.push({ id, date: text('date'), time, endTime, title, location: text('location'), scope: scope === 'team' || scope === 'shared' ? scope : 'mine' } satisfies Appointment);
-      data.schedule.sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
-    } else {
-      const item: Entry = { ...previous, id, title, detail, date: previous?.date ?? localDate() };
-      if (action === 'notes') item.shared = values.has('shared');
-      if (action === 'reviews') { item.completed = values.has('completed'); item.category = text('category'); }
-      if (action === 'files') {
-        item.category = text('category');
+    try {
+      if (action === 'projects') {
+        const project = await api.createProject({ name: title, detail, dueDate: text('date') || undefined });
+        data.projects = [...data.projects, project];
+      } else if (action === 'schedule') {
+        const time = text('time');
+        const endTime = text('endTime');
+        if (endTime && endTime <= time) { recordError = '结束时间必须晚于开始时间。'; return; }
+        const scope = text('scope');
+        const appointment = await api.createAppointment({ date: text('date'), time, endTime: endTime || undefined, title, location: text('location') || undefined, scope: scope === 'team' || scope === 'shared' ? scope : 'mine' });
+        data.schedule = [...data.schedule, appointment].sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
+      } else {
+        let attachmentBase64: string | undefined;
         if (attachment instanceof File && attachment.name) {
-          if (attachment.size > 512 * 1024) { recordError = '本地附件不能超过 512 KB。'; return; }
-          recordSaving = true;
-          try {
-            item.fileData = await new Promise<string>((resolve, reject) => {
-              const reader = new FileReader();
-              reader.onload = () => resolve(String(reader.result));
-              reader.onerror = () => reject(reader.error);
-              reader.readAsDataURL(attachment);
-            });
-          } catch {
-            recordError = '无法读取附件，请重新选择。';
-            return;
-          } finally { recordSaving = false; }
-          item.fileName = attachment.name;
-          const files = data.files.filter(file => file.id !== id);
-          try { localStorage.setItem(storageKey, JSON.stringify({ ...data, files: [...files, item] })); }
-          catch { recordError = '浏览器空间不足，未保存附件。'; return; }
+          if (attachment.size > 512 * 1024) { recordError = '附件不能超过 512 KB。'; return; }
+          attachmentBase64 = await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result).split(',')[1] ?? ''); reader.onerror = () => reject(reader.error); reader.readAsDataURL(attachment); });
         }
+        const payload: Record<string, unknown> = { kind: action, title, detail, date: previous?.date ?? today };
+        if (action === 'notes') payload.shared = values.has('shared');
+        if (action === 'reviews') { payload.completed = values.has('completed'); payload.category = text('category'); }
+        if (action === 'files') { payload.category = text('category'); if (attachmentBase64 !== undefined) { payload.attachmentBase64 = attachmentBase64; payload.fileName = attachment instanceof File ? attachment.name : undefined; } }
+        const item = previous ? await api.updateEntry(previous.id, payload) : await api.createEntry(payload);
+        data[action] = previous ? data[action].map(entry => entry.id === previous.id ? item : entry) : [...data[action], item];
       }
-      if (previous) Object.assign(previous, item);
-      else data[action].push(item);
-    }
-    dialog.close();
-    feedback = '已保存：' + title;
+      dialog.close();
+      feedback = '已保存：' + title;
+    } catch (cause) { recordError = errorMessage(cause); }
+    finally { recordSaving = false; }
   }
 
-  function removeRecord(kind: 'files' | 'reviews' | 'notes', item: Entry) {
+  async function removeRecord(kind: 'files' | 'reviews' | 'notes', item: Entry) {
     if (!window.confirm(`删除「${item.title}」？此操作无法撤销。`)) return;
-    data[kind] = data[kind].filter(entry => entry.id !== item.id);
-    feedback = '已移除：' + item.title;
+    try { await api.deleteEntry(item.id); data[kind] = data[kind].filter(entry => entry.id !== item.id); feedback = '已移除：' + item.title; }
+    catch (cause) { feedback = errorMessage(cause); }
   }
 
-  function sendMessage(text: string) {
-    const message = { id: crypto.randomUUID(), author: data.name, text, at: new Date().toISOString() };
+  async function sendMessage(text: string) {
+    const message = await api.message(text);
     data.messages = [...(data.messages ?? []), message];
   }
 
-  function toggleLike(id: string) {
+  async function toggleLike(id: string) {
     const message = data.messages?.find(item => item.id === id);
-    if (message) message.liked = !message.liked;
+    if (!message) return;
+    try { const result = await api.like(id, !message.liked); data.messages = data.messages?.map(item => item.id === id ? result : item); }
+    catch (cause) { feedback = errorMessage(cause); }
   }
 
-  function saveSettings(values: { name: string; compact: boolean; notifications: WorkspaceNotifications; startInCalendar: boolean }) {
-    Object.assign(data, values);
-    feedback = '设置已保存';
+  async function saveSettings(values: WorkspacePreferences) {
+    Object.assign(data, await api.saveSettings(values));
   }
 
-  function clearPreferences() {
-    try { localStorage.removeItem('portico.ssr-svelte.appearance'); }
-    catch { feedback = '无法清理外观缓存'; return; }
-    window.dispatchEvent(new StorageEvent('storage', { key: 'portico.ssr-svelte.appearance' }));
-    feedback = '已恢复默认外观，工作记录未受影响';
+  async function importWorkspace(value: WorkspaceData) {
+    applyWorkspace(await api.importWorkspace(value));
+    feedback = '旧版数据已导入，浏览器原数据仍保留。';
   }
 
-  function saveTask(task: Omit<Task, 'id' | 'status'>) {
-    if (editedTask) Object.assign(editedTask, task);
-    else data.tasks.push({ ...task, id: crypto.randomUUID(), status: taskDefaults?.status ?? '待办', createdOn: localDate() });
+  async function updateRecord(kind: 'files' | 'reviews' | 'notes', item: Entry) {
+    try {
+      const saved = await api.updateEntry(item.id, { completed: item.completed });
+      data[kind] = data[kind].map(entry => entry.id === saved.id ? saved : entry);
+    } catch (cause) { feedback = errorMessage(cause); }
+  }
+
+  async function saveTask(task: Omit<Task, 'id' | 'status'>) {
+    const id = editedTask?.id;
+    const result = id ? await api.updateTask(id, { ...task, dueDate: task.dueDate ?? null, dueTime: task.dueTime ?? null, description: task.description ?? '', tags: task.tags ?? [], subtasks: task.subtasks ?? [] }) : await api.createTask({ ...task, status: taskDefaults?.status });
+    data.tasks = id ? data.tasks.map(item => item.id === id ? result : item) : [...data.tasks, result];
     taskDrawer.close();
     feedback = '已保存：' + task.title;
   }
 
-  function update(id: string, change: Partial<Pick<Task, 'status' | 'priority' | 'urgent' | 'statusBeforeCompletion' | 'dueDate' | 'dueTime' | 'subtasks'>>) {
+  async function update(id: string, change: Partial<Pick<Task, 'status' | 'priority' | 'urgent' | 'statusBeforeCompletion' | 'dueDate' | 'dueTime' | 'subtasks'>>) {
     const task = data.tasks.find(item => item.id === id);
     if (!task) return;
-    if (change.status && change.status !== task.status) {
-      task.completedOn = change.status === '已完成' ? localDate() : undefined;
-    }
-    Object.assign(task, change);
+    const payload: Record<string, unknown> = { ...change };
+    if (Object.hasOwn(change, 'dueDate')) payload.dueDate = change.dueDate ?? null;
+    if (Object.hasOwn(change, 'dueTime')) payload.dueTime = change.dueTime ?? null;
+    try { const result = await api.updateTask(id, payload); data.tasks = data.tasks.map(item => item.id === id ? result : item); }
+    catch (cause) { feedback = errorMessage(cause); }
   }
 
-  function setTaskStatus(id: string, status: Status) {
+  async function setTaskStatus(id: string, status: Status) {
     const task = data.tasks.find(item => item.id === id);
     if (!task || task.status === status) return;
-    update(id, { status, statusBeforeCompletion: status === '已完成' && task.status !== '已完成' ? task.status : undefined });
+    try { const result = await api.updateTask(id, { status }); data.tasks = data.tasks.map(item => item.id === id ? result : item); }
+    catch (cause) { feedback = errorMessage(cause); }
   }
 
-  function refreshOverview() {
-    refreshDate();
-    if (persistence) data = restoreData();
-    feedback = '工作台数据已刷新';
+  async function batchStatus(ids: string[], status: Status) {
+    try {
+      const changed = await api.batchStatus(ids, status);
+      data.tasks = data.tasks.map(task => changed.find(item => item.id === task.id) ?? task);
+    } catch (cause) { feedback = errorMessage(cause); throw cause; }
+  }
+  async function refreshOverview() {
+    if (await loadWorkspace()) feedback = '工作台数据已刷新';
   }
 </script>
 
@@ -320,6 +337,7 @@
   </ul></section>
 {/snippet}
 
+{#if loading}<p class="pw-muted" role="status">工作台加载中…</p>{/if}
 <div class="pw-shell list-shell" class:compact={data.compact} class:board-shell={selected === 'board'} class:today-shell={selected === 'today'} class:workspace-shell={supportPage !== null}>
   <aside class="pw-sidebar">
     <a class="pw-brand" href="#today" onclick={(event) => follow(event, 'today')}>
@@ -348,12 +366,11 @@
     {#if selected === 'board'}
       <h1 class="sr-only" tabindex="-1" bind:this={heading}>任务看板</h1>
     {/if}
-    {#if feedback}<p class="sr-only" role="status">{feedback}</p>{/if}
-    {#if !persistence}<p role="status" class="pw-muted">浏览器存储不可用，刷新后会恢复演示数据。</p>{/if}
+    {#if feedback}<p class="pw-muted" role="status">{feedback}</p>{/if}
 
     {#if selected === 'tasks'}
       <TaskList bind:this={taskList} bind:heading tasks={data.tasks} projects={data.projects} {today} owner={data.name} remindersEnabled={data.notifications?.tasks}
-        bind:project={taskProject} bind:filter={taskFilter} bind:scope={taskScope} setStatus={setTaskStatus}
+        bind:project={taskProject} bind:filter={taskFilter} bind:scope={taskScope} setStatus={setTaskStatus} {batchStatus}
         createTask={(trigger, defaults) => { trigger.focus({ preventScroll: true }); void startCreate('tasks', defaults); }}
         editTask={(task, trigger) => { trigger.focus({ preventScroll: true }); void startCreate('tasks', undefined, task); }} />
     {:else if selected === 'board'}
@@ -393,13 +410,13 @@
           {#key recordKind}
             <WorkspaceRecords kind={recordKind} entries={data[recordKind]} {query} {today} create={() => startCreate(recordKind)}
               edit={(item) => startCreate(recordKind, undefined, undefined, item)} remove={(item) => removeRecord(recordKind, item)}
-              update={(item) => { const target = data[recordKind].find(entry => entry.id === item.id); if (target) Object.assign(target, item); }} />
+              update={(item) => updateRecord(recordKind, item)} />
           {/key}
         {:else if selected === 'people'}
           <WorkspacePeople people={data.people} files={data.files} messages={data.messages ?? []} owner={data.name} {query}
             send={sendMessage} {toggleLike} messagesEnabled={data.notifications?.messages} />
         {:else if selected === 'settings'}
-          <WorkspaceSettings {data} save={saveSettings} {clearPreferences} />
+          {#if !loading}{#key settingsVersion}<WorkspaceSettings {data} save={saveSettings} {importWorkspace} />{/key}{/if}
         {/if}
       </section>
     {/if}

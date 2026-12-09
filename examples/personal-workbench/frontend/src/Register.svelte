@@ -5,6 +5,7 @@
   import Mail from '@lucide/svelte/icons/mail';
   import UserRound from '@lucide/svelte/icons/user-round';
   import AuthBrand from './AuthBrand.svelte';
+  import { api, errorMessage } from './api.js';
 
   let { switchTo }: { switchTo: (page: 'login' | 'workbench') => void } = $props();
 
@@ -19,7 +20,7 @@
   let loading = $state(false);
   let feedback = $state('');
 
-  function submit(event: SubmitEvent) {
+  async function submit(event: SubmitEvent) {
     event.preventDefault();
     if (!name.trim()) { error = '请输入用户名'; return; }
     if (!email.trim()) { error = '请输入邮箱地址'; return; }
@@ -29,7 +30,9 @@
     loading = true;
     error = '';
     feedback = '';
-    setTimeout(() => { loading = false; switchTo('workbench'); }, 600);
+    try { await api.register({ email: email.trim(), name: name.trim(), password }); switchTo('workbench'); }
+    catch (cause) { error = errorMessage(cause); }
+    finally { loading = false; }
   }
 </script>
 
@@ -40,7 +43,6 @@
     <form class="auth-card" onsubmit={submit}>
       <h2>注册账号</h2>
       <p class="auth-subtitle">创建您的 AutoOwl 账号</p>
-      <p class="auth-preview" role="note">前端预览：不会创建真实账号。</p>
 
       {#if error}<p class="auth-error" role="alert">{error}</p>{/if}
       {#if feedback}<p class="auth-feedback" role="status">{feedback}</p>{/if}

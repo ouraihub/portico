@@ -40,7 +40,7 @@
     { value: 'week', title: '本周' }, { value: 'month', title: '本月' },
   ] as const;
 
-  let { tasks, projects, today, owner, filter = $bindable(), scope = $bindable(''), project = $bindable(''), heading = $bindable(), createTask, editTask, setStatus, remindersEnabled }: {
+  let { tasks, projects, today, owner, filter = $bindable(), scope = $bindable(''), project = $bindable(''), heading = $bindable(), createTask, editTask, setStatus, batchStatus, remindersEnabled }: {
     tasks: Task[];
     projects: Project[];
     today: string;
@@ -52,6 +52,7 @@
     createTask: (trigger: HTMLButtonElement, defaults?: Pick<Task, 'priority' | 'urgent'>) => void;
     editTask: (task: Task, trigger: HTMLButtonElement) => void;
     setStatus: (id: string, status: Status) => void;
+    batchStatus?: (ids: string[], status: Status) => Promise<void>;
     remindersEnabled?: boolean;
   } = $props();
 
@@ -146,13 +147,15 @@
     }
   }
 
-  function bulkStatus(event: Event & { currentTarget: HTMLSelectElement }) {
+  async function bulkStatus(event: Event & { currentTarget: HTMLSelectElement }) {
     const status = statuses.find(item => item === event.currentTarget.value);
     if (!status) return;
     const ids = [...checked];
     checked.clear();
-    for (const id of ids) setStatus(id, status);
-    notice = `已将 ${ids.length} 项任务设为${status}`;
+    try {
+      if (batchStatus) await batchStatus(ids, status); else for (const id of ids) setStatus(id, status);
+      notice = `已将 ${ids.length} 项任务设为${status}`;
+    } catch { notice = '批量更新失败，任务保持不变。'; }
     event.currentTarget.value = '';
     document.getElementById('pw-task-select-page')?.focus();
   }

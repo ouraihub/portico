@@ -9,13 +9,14 @@
   import CalendarDays from '@lucide/svelte/icons/calendar-days';
   import Tag from '@lucide/svelte/icons/tag';
   import type { Project, Task } from './model.js';
+  import { errorMessage } from './api.js';
 
   let { projects, defaults, existing, close, save }: {
     projects: Project[];
     defaults?: Pick<Task, 'priority' | 'urgent'>;
     existing?: Task;
     close: () => void;
-    save: (task: Omit<Task, 'id' | 'status'>) => void;
+    save: (task: Omit<Task, 'id' | 'status'>) => Promise<void>;
   } = $props();
 
   const suggestedTags = ['技术', '项目', '学习', '工作', '其他'];
@@ -27,6 +28,8 @@
   let tag = $state('');
   let subtasks = $state(untrack(() => existing?.subtasks?.map(item => ({ ...item })) ?? []));
   let subtask = $state('');
+  let submitting = $state(false);
+  let error = $state('');
 
   function addTag(value: string) {
     const text = value.trim();
@@ -40,21 +43,24 @@
     subtask = '';
   }
 
-  function submit(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
+  async function submit(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
     event.preventDefault();
-    if (!title.trim()) return;
+    if (!title.trim() || submitting) return;
     addTag(tag);
     addSubtask();
     const values = new FormData(event.currentTarget);
-    save({
-      title: title.trim(), project: String(values.get('project') ?? ''),
-      priority: values.get('priority') === '高' ? '高' : '普通', urgent: values.get('urgent') === 'yes',
-      dueDate: String(values.get('dueDate') ?? '') || null,
-      dueTime: values.get('dueDate') ? String(values.get('dueTime') ?? '') || undefined : undefined,
-      description: description.trim() || undefined,
-      tags: tags.length ? [...tags] : undefined,
-      subtasks: subtasks.length ? subtasks.map(item => ({ ...item })) : undefined,
-    });
+    submitting = true;
+    error = '';
+    try {
+      await save({
+        title: title.trim(), project: String(values.get('project') ?? ''),
+        priority: values.get('priority') === '高' ? '高' : '普通', urgent: values.get('urgent') === 'yes',
+        dueDate: String(values.get('dueDate') ?? '') || null,
+        dueTime: values.get('dueDate') ? String(values.get('dueTime') ?? '') || undefined : undefined,
+        description: description.trim(), tags: [...tags], subtasks: subtasks.map(item => ({ ...item })),
+      });
+    } catch (cause) { error = errorMessage(cause); }
+    finally { submitting = false; }
   }
 </script>
 
@@ -127,9 +133,10 @@
       <label class="pw-task-field"><span>截止时间（可选）</span><input name="dueTime" type="time" value={existing?.dueTime ?? ''} /></label>
       <label class="pw-task-field"><span>关联项目</span><select name="project" value={existing?.project ?? ''}><option value="">无关联项目</option>{#each projects as project (project.id)}<option value={project.id}>{project.name}</option>{/each}</select></label>
     </details>
+    {#if error}<p class="ws-form-error" role="alert">{error}</p>{/if}
   </div>
   <footer>
-    <button type="button" onclick={close}>取消</button>
-    <button type="submit"><Check size={18} aria-hidden="true" />保存任务</button>
+    <button type="button" disabled={submitting} onclick={close}>取消</button>
+    <button type="submit" disabled={submitting}><Check size={18} aria-hidden="true" />保存任务</button>
   </footer>
 </form>

@@ -4,5 +4,5 @@
     .fingerprint = 0xcff8fe17903789bd,
     .minimum_zig_version = "0.17.1",
     .dependencies = .{ .portico = .{ .path = "../.." } },
-    .paths = .{ "build.zig", "build.zig.zon", "src", "frontend", "README.md" },
+    .paths = .{ "build.zig", "build.zig.zon", "src", "frontend", "vendor", "README.md" },
 }

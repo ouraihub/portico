@@ -1,14 +1,17 @@
 <script lang="ts">
   import type { Entry, TeamMessage } from './model.js';
+  import { api, errorMessage } from './api.js';
 
   let { people, files, messages, owner, query, send, toggleLike, messagesEnabled = true }: {
     people: Entry[]; files: Entry[]; messages: TeamMessage[]; owner: string; query: string;
-    send: (text: string) => void; toggleLike: (id: string) => void; messagesEnabled?: boolean;
+    send: (text: string) => Promise<void>; toggleLike: (id: string) => void; messagesEnabled?: boolean;
   } = $props();
 
   const tabs = ['讨论', '通知', '文件'] as const;
   let tab = $state<'讨论' | '通知' | '文件'>('讨论');
   let draft = $state('');
+  let sending = $state(false);
+  let error = $state('');
   const search = $derived(query.trim().toLocaleLowerCase());
   const visibleMessages = $derived(messages.filter(item => !search || `${item.author} ${item.text}`.toLocaleLowerCase().includes(search)));
   const visiblePeople = $derived(people.filter(item => !search || `${item.title} ${item.detail}`.toLocaleLowerCase().includes(search)));
@@ -38,12 +41,15 @@
     ...files.map(item => notification({ id: `file-${item.id}`, label: '文件归档', detail: item.title, at: item.date ?? '' })),
   ].filter(item => !search || `${item.label} ${item.detail}`.toLocaleLowerCase().includes(search)).sort((a, b) => b.timestamp - a.timestamp));
 
-  function sendMessage(event: SubmitEvent) {
+  async function sendMessage(event: SubmitEvent) {
     event.preventDefault();
     const text = draft.trim();
-    if (!text) return;
-    send(text);
-    draft = '';
+    if (!text || sending) return;
+    sending = true;
+    error = '';
+    try { await send(text); if (draft.trim() === text) draft = ''; }
+    catch (cause) { error = errorMessage(cause); }
+    finally { sending = false; }
   }
 
   function avatarHue(name: string) {
@@ -70,7 +76,7 @@
           {/each}
         </ul>
       {:else}<p class="wp-empty">还没有讨论消息，发出第一条消息吧。</p>{/if}
-      <form class="wp-composer" onsubmit={sendMessage}><label for="wp-message">以 {owner} 的名义发言</label><textarea id="wp-message" bind:value={draft} rows="3" maxlength="2000" placeholder="写下消息…"></textarea><div><span>{draft.length}/2000</span><button type="submit" disabled={!draft.trim()}>发送消息</button></div></form>
+      <form class="wp-composer" onsubmit={sendMessage}><label for="wp-message">发送讨论消息</label><textarea id="wp-message" bind:value={draft} rows="3" maxlength="2000" placeholder="写下消息…"></textarea>{#if error}<p class="ws-form-error" role="alert">{error}</p>{/if}<div><span>{draft.length}/2000</span><button type="submit" disabled={sending || !draft.trim()}>发送消息</button></div></form>
     </section>
   {:else if tab === '通知'}
     <section class="wp-content" aria-label="团队通知">
@@ -89,7 +95,7 @@
       {#if visibleFiles.length}
         <ul class="wp-files">
           {#each visibleFiles as file (file.id)}
-            <li><span aria-hidden="true">▤</span><div><strong>{file.title}</strong><p>{file.fileName ?? file.category ?? '工作区记录'} · {file.date ?? '未记录日期'}</p><p>{file.detail}</p></div>{#if file.fileData?.startsWith('data:')}<a href={file.fileData} download={file.fileName || file.title}>下载</a>{/if}</li>
+            <li><span aria-hidden="true">▤</span><div><strong>{file.title}</strong><p>{file.fileName ?? file.category ?? '工作区记录'} · {file.date ?? '未记录日期'}</p><p>{file.detail}</p></div>{#if file.hasAttachment}<a href={api.attachment(file.id)} download={file.fileName || file.title}>下载</a>{/if}</li>
           {/each}
         </ul>
       {:else}<p class="wp-empty">暂无匹配文件</p>{/if}

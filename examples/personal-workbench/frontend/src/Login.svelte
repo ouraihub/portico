@@ -4,7 +4,7 @@
   import Lock from '@lucide/svelte/icons/lock';
   import Mail from '@lucide/svelte/icons/mail';
   import AuthBrand from './AuthBrand.svelte';
-
+  import { api, errorMessage } from './api.js';
   let { switchTo }: { switchTo: (page: 'register' | 'workbench') => void } = $props();
 
   let email = $state('');
@@ -15,13 +15,15 @@
   let loading = $state(false);
   let feedback = $state('');
 
-  function submit(event: SubmitEvent) {
+  async function submit(event: SubmitEvent) {
     event.preventDefault();
     if (!email.trim() || !password) { error = '请填写邮箱和密码'; return; }
     loading = true;
     error = '';
     feedback = '';
-    setTimeout(() => { loading = false; switchTo('workbench'); }, 600);
+    try { await api.login({ email: email.trim(), password, remember }); switchTo('workbench'); }
+    catch (cause) { error = errorMessage(cause); }
+    finally { loading = false; }
   }
 </script>
 
@@ -32,7 +34,6 @@
     <form class="auth-card" onsubmit={submit}>
       <h2>欢迎回来</h2>
       <p class="auth-subtitle">登录您的 AutoOwl 账号</p>
-      <p class="auth-preview" role="note">前端预览：不会提交真实凭据。</p>
 
       {#if error}<p class="auth-error" role="alert">{error}</p>{/if}
       {#if feedback}<p class="auth-feedback" role="status">{feedback}</p>{/if}
@@ -51,7 +52,7 @@
       </label>
 
       <div class="auth-options">
-        <label class="auth-check"><input type="checkbox" bind:checked={remember} /> 记住账号</label>
+        <label class="auth-check"><input type="checkbox" bind:checked={remember} /> 记住登录</label>
         <button type="button" class="auth-link" onclick={() => feedback = '找回密码暂未接入（前端预览）'}>忘记密码？</button>
       </div>
 

@@ -10,6 +10,7 @@
   import ChartNoAxesColumnIncreasing from '@lucide/svelte/icons/chart-no-axes-column-increasing';
   import StickyNote from '@lucide/svelte/icons/sticky-note';
   import { type Entry } from './model.js';
+  import { api } from './api.js';
 
   type Kind = 'files' | 'reviews' | 'notes';
   let { kind, entries, query, today, create, edit, remove, update }: {
@@ -94,12 +95,12 @@
         <div class="record-main"><h2>{item.title}</h2>{#if item.detail || (item.fileName && item.fileName !== item.title)}<p>{[item.detail, item.fileName !== item.title ? item.fileName : undefined].filter(Boolean).join(' · ')}</p>{/if}</div>
         <div class="record-meta">
           <span>{kind === 'files' ? fileCategory(item) : kind === 'reviews' ? (item.completed ? '已完成' : '进行中') : (item.shared ? '团队共享' : '仅自己')}</span>
-          {#if kind === 'files' && !item.fileData?.startsWith('data:')}<span>无附件</span>{/if}
+          {#if kind === 'files' && !item.hasAttachment}<span>无附件</span>{/if}
           {#if item.date}<time datetime={item.date}>{dateLabel(item.date)}</time>{/if}
         </div>
         <div class="record-actions">
           {#if kind === 'reviews'}<button type="button" aria-label={(item.completed ? '标记进行中 ' : '完成 ') + item.title} title={item.completed ? '标记进行中' : '标记已完成'} onclick={() => toggleReview(item)}>{#if item.completed}<Check size={17} aria-hidden="true" />{:else}<Circle size={17} aria-hidden="true" />{/if}</button>{/if}
-          {#if kind === 'files' && item.fileData?.startsWith('data:')}<a href={item.fileData} download={item.fileName || item.title} aria-label={'下载 ' + item.title} title="下载"><Download size={17} aria-hidden="true" /></a>{/if}
+          {#if kind === 'files' && item.hasAttachment}<a href={api.attachment(item.id)} download={item.fileName || item.title} aria-label={'下载 ' + item.title} title="下载"><Download size={17} aria-hidden="true" /></a>{/if}
           <button type="button" aria-label={'编辑 ' + item.title} title="编辑" onclick={() => edit(item)}><Pencil size={17} aria-hidden="true" /></button>
           <button type="button" aria-label={'删除 ' + item.title} title="删除" onclick={() => remove(item)}><Trash2 size={17} aria-hidden="true" /></button>
         </div>

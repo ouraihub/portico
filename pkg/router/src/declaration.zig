@@ -29,6 +29,7 @@ pub const Entry = struct {
     type_name: []const u8,
     param_shape: [max_handler_params]ParamKind = @splat(.unsupported),
     param_len: usize = 0,
+    consumes_body: bool = false,
     param_count: usize,
     controller: []const u8,
     caller: Caller,
@@ -110,11 +111,12 @@ pub fn collectWith(
                     "controller route has empty path and no prefix: " ++ @typeName(Controller),
                 );
                 const template = pattern.normalized(joined);
+                const segments = pattern.parsePattern(template);
 
                 // 冲突检测：与已收集条目比较
                 for (list) |prev| {
                     if (prev.method != Route.http_method) continue;
-                    if (!patternShapeEqual(prev.template, template)) continue;
+                    if (!segmentShapeEqual(prev.segments, segments)) continue;
                     @compileError(std.fmt.comptimePrint(
                         "duplicate route: {s} {s} declared by both {s} and {s}",
                         .{ @tagName(Route.http_method), template, prev.controller, @typeName(Controller) },
@@ -171,11 +173,12 @@ pub fn collectWith(
                 list = list ++ &[_]Entry{.{
                     .method = Route.http_method,
                     .template = template,
-                    .segments = pattern.parsePattern(template),
+                    .segments = segments,
                     .endpoint = @ptrCast(&Route.endpoint),
                     .type_name = @typeName(@TypeOf(Route.endpoint)),
                     .param_shape = kinds,
                     .param_len = F.param_types.len,
+                    .consumes_body = body_seen != 0,
                     .param_count = Route.param_count,
                     .controller = @typeName(Controller),
                     .caller = callers.make(opts.beans, opts.container, opts.catalogs, Route.endpoint),
@@ -354,8 +357,10 @@ fn assertMappedErrors(comptime E: type, comptime catalogs: []const type, comptim
 /// 比较两条已归一化模板的「结构」：字面段必须相同，参数段与尾捕获视为同形。
 /// 这样 `/u/{id}` 与 `/u/{name}` 会被判为冲突。
 pub fn patternShapeEqual(comptime a: []const u8, comptime b: []const u8) bool {
-    const segs_a = comptime pattern.parsePattern(a);
-    const segs_b = comptime pattern.parsePattern(b);
+    return segmentShapeEqual(comptime pattern.parsePattern(a), comptime pattern.parsePattern(b));
+}
+
+fn segmentShapeEqual(segs_a: []const Segment, segs_b: []const Segment) bool {
     if (segs_a.len != segs_b.len) return false;
     for (segs_a, segs_b) |sa, sb| {
         const tag_a = std.meta.activeTag(sa);

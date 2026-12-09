@@ -130,6 +130,8 @@ pub const RequestArena = extract.RequestArena;
 // --- 响应 -----------------------------------------------------------------
 /// JSON 响应体。
 pub const json = response.Json;
+/// Writer accepted by custom response types.
+pub const ResponseWriter = response.Writer;
 /// 指定状态码的响应包装。
 pub const withStatus = response.Status2;
 /// 201 Created。

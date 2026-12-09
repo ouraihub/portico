@@ -13,6 +13,8 @@ const Controller = struct {
         portico.get("/theme.css", portico.Embedded("text/css", "body{}\n").serve),
         portico.get("/app.js", portico.Embedded("text/javascript", "export {};\n").serve),
         portico.get("/bytes", portico.EmbeddedWithCache("application/octet-stream", "a\x00b", "private").serve),
+        portico.get("/headers", customHeaders),
+        portico.post("/preview/{id}", submitPreview),
     };
 
     fn preview() portico.Html(.ok) {
@@ -27,6 +29,22 @@ const Controller = struct {
     }
     fn redirect(form: portico.Form(struct { target: []const u8 })) !portico.SeeOther {
         return portico.SeeOther.init(form.value.target);
+    }
+    fn submitPreview(id: portico.Path([]const u8), origin: portico.Header("origin"), body: portico.Json(struct { title: []const u8 })) portico.Error!portico.Html(.ok) {
+        if (!std.mem.eql(u8, id.value, "article-17")) return error.NotFound;
+        if (!std.mem.eql(u8, origin.value orelse "", "http://localhost")) return error.Forbidden;
+        return .{ .value = body.value.title };
+    }
+    fn customHeaders() struct {
+        pub fn write(_: @This(), writer: *portico.ResponseWriter) !void {
+            writer.extra_headers = &.{
+                .{ .name = "set-cookie", .value = "sample=1; HttpOnly" },
+                .{ .name = "content-disposition", .value = "attachment" },
+            };
+            writer.status = .no_content;
+        }
+    } {
+        return .{};
     }
 };
 const spec: portico.Spec = .{ .middleware = &.{portico.mw.TraceId} };
@@ -110,4 +128,33 @@ test "chunked form accounting uses decoded HTTP body length, not declared length
         defer res.deinit();
         try testing.expectEqual(case.status, res.status);
     }
+}
+
+test "custom response headers survive an empty response" {
+    var app: portico.testing.TestApp(App) = undefined;
+    try app.init(testing.allocator, .{}, .{});
+    defer app.deinit();
+    var result = try app.client.get("/headers");
+    defer result.deinit();
+    try testing.expectEqual(@as(u16, 204), result.status);
+    try testing.expectEqualStrings("sample=1; HttpOnly", result.header("set-cookie").?);
+    try testing.expectEqualStrings("attachment", result.header("content-disposition").?);
+    try testing.expectEqualStrings("", result.body);
+}
+
+test "large JSON keeps the route parameter and origin available in the handler" {
+    var app: portico.testing.TestApp(App) = undefined;
+    try app.init(testing.allocator, .{}, .{});
+    defer app.deinit();
+    const prefix = "{\"title\":\"saved\"}";
+    var body: [128 * 1024]u8 = @splat(' ');
+    @memcpy(body[0..prefix.len], prefix);
+    var result = try app.client.send(.{
+        .method = .POST,
+        .path = "/preview/article-17",
+        .headers = &.{ .{ "content-type", "application/json" }, .{ "origin", "http://localhost" } },
+        .body = &body,
+    });
+    defer result.deinit();
+    try expectReply(result, 200, "text/html; charset=utf-8", "saved");
 }

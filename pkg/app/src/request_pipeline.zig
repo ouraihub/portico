@@ -10,10 +10,11 @@ const Entry = router.declaration.Entry;
 /// 请求读取状态：把 `std.http.Server.Request` 适配成提取器需要的回调。
 const RequestState = struct {
     req: *std.http.Server.Request,
+    head_bytes: []const u8,
     body_limit: usize,
     fn header(ctx: *anyopaque, name: []const u8) ?[]const u8 {
         const self: *RequestState = @ptrCast(@alignCast(ctx));
-        var it = self.req.iterateHeaders();
+        var it = std.http.HeaderIterator.init(self.head_bytes);
         while (it.next()) |h| {
             if (std.ascii.eqlIgnoreCase(h.name, name)) return h.value;
         }
@@ -68,11 +69,26 @@ pub fn Pipeline(comptime State: type, comptime middleware: []const type) type {
         ) void {
             const self: *State = @ptrCast(@alignCast(context));
 
-            var req_state: RequestState = .{ .req = req, .body_limit = self.server.opts.body_limit };
+            const original = req.head_buffer;
+            // The HTTP reader reuses this buffer while reading the body.
+            const head = if (entry.consumes_body) arena.dupe(u8, original) catch {
+                var buf: [256]u8 = undefined;
+                return response.writeError(req, error.OutOfMemory, "", &buf);
+            } else original;
+            var stable_params: [router.table.max_params]Param = undefined;
+            const routed_params = if (entry.consumes_body) blk: {
+                for (params, stable_params[0..params.len]) |param, *stable| {
+                    const offset = @intFromPtr(param.value.ptr) - @intFromPtr(original.ptr);
+                    stable.* = .{ .name = param.name, .value = head[offset..][0..param.value.len] };
+                }
+                break :blk stable_params[0..params.len];
+            } else params;
+            const target_offset = @intFromPtr(req.head.target.ptr) - @intFromPtr(original.ptr);
+            var req_state: RequestState = .{ .req = req, .head_bytes = head, .body_limit = self.server.opts.body_limit };
             var problem: Problem = .{};
             const parts: extract.Parts = .{
-                .params = params,
-                .query_raw = queryOf(req.head.target),
+                .params = routed_params,
+                .query_raw = queryOf(head[target_offset..][0..req.head.target.len]),
                 .header_fn = RequestState.header,
                 .header_ctx = &req_state,
                 .body_fn = RequestState.readBody,
@@ -92,7 +108,7 @@ pub fn Pipeline(comptime State: type, comptime middleware: []const type) type {
                 .entry = entry,
                 .req = req,
                 .parts = &parts,
-                .params = params,
+                .params = routed_params,
                 .template = template,
                 .arena = arena,
                 .trace = &trace,
@@ -103,7 +119,7 @@ pub fn Pipeline(comptime State: type, comptime middleware: []const type) type {
                 .parts = &parts,
                 .template = template,
                 .method = req.head.method,
-                .params = params,
+                .params = routed_params,
                 .allocator = arena,
                 .shutdown = &self.shutdown,
                 .io = self.io,
@@ -194,7 +210,7 @@ pub fn Pipeline(comptime State: type, comptime middleware: []const type) type {
 
             outcome.writeTo(&writer) catch return error.Internal;
 
-            var headers: [4]std.http.Header = undefined;
+            var headers: [12]std.http.Header = undefined;
             var n: usize = 0;
             if (writer.content_type) |ct| {
                 headers[n] = .{ .name = "content-type", .value = ct };
@@ -212,6 +228,18 @@ pub fn Pipeline(comptime State: type, comptime middleware: []const type) type {
             }
             if (trace.set) {
                 headers[n] = .{ .name = "x-trace-id", .value = trace.hex[0..32] };
+                n += 1;
+            }
+            if (writer.extra_headers.len > 8) return error.Internal;
+            for (writer.extra_headers) |header| {
+                if (header.name.len == 0 or std.mem.indexOfAny(u8, header.value, "\r\n\x00") != null) return error.Internal;
+                for (header.name) |byte| {
+                    if (!std.ascii.isAlphanumeric(byte) and std.mem.indexOfScalar(u8, "!#$%&'*+-.^_`|~", byte) == null) return error.Internal;
+                }
+                for ([_][]const u8{ "content-length", "transfer-encoding", "connection", "upgrade", "trailer", "keep-alive", "content-type", "location", "cache-control", "x-trace-id" }) |reserved| {
+                    if (std.ascii.eqlIgnoreCase(header.name, reserved)) return error.Internal;
+                }
+                headers[n] = header;
                 n += 1;
             }
 

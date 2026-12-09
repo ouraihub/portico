@@ -2,11 +2,13 @@
   import { untrack } from 'svelte';
   import AppearanceControls from './AppearanceControls.svelte';
   import type { WorkspaceData, WorkspaceNotifications } from './model.js';
+  import { readLegacyData } from './model.js';
+  import { api, errorMessage, type Settings } from './api.js';
 
-  let { data, save, clearPreferences }: {
+  let { data, save, importWorkspace }: {
     data: WorkspaceData;
-    save: (values: { name: string; compact: boolean; notifications: WorkspaceNotifications; startInCalendar: boolean }) => void;
-    clearPreferences: () => void;
+    save: (values: Settings) => Promise<void>;
+    importWorkspace: (value: WorkspaceData) => Promise<void>;
   } = $props();
 
   let name = $state(untrack(() => data.name));
@@ -14,6 +16,9 @@
   let notifications = $state<WorkspaceNotifications>(untrack(() => ({ tasks: data.notifications?.tasks ?? true, messages: data.notifications?.messages ?? true, email: data.notifications?.email ?? false })));
   let startInCalendar = $state(untrack(() => data.startInCalendar ?? false));
   let saved = $state(false);
+  let busy = $state(false);
+  let error = $state('');
+  let notice = $state('');
   function valuesSnapshot(values: { name: string; compact: boolean; notifications: WorkspaceNotifications; startInCalendar: boolean }) {
     return JSON.stringify(values);
   }
@@ -21,13 +26,48 @@
   const currentValues = $derived({ name: normalizedName, compact, notifications: { ...notifications }, startInCalendar });
   let savedSnapshot = $state(valuesSnapshot(untrack(() => ({ name: data.name, compact: data.compact, notifications: { tasks: data.notifications?.tasks ?? true, messages: data.notifications?.messages ?? true, email: data.notifications?.email ?? false }, startInCalendar: data.startInCalendar ?? false }))));
   const settingsState = $derived(valuesSnapshot(currentValues) === savedSnapshot ? (saved ? 'saved' : 'unchanged') : 'dirty');
-  function persist() {
-    if (settingsState !== 'dirty') return;
+  async function persist() {
+    if (busy || settingsState !== 'dirty') return;
     const values = { ...currentValues, notifications: { ...currentValues.notifications } };
-    save(values);
-    name = values.name;
-    savedSnapshot = valuesSnapshot(values);
-    saved = true;
+    busy = true;
+    error = '';
+    try {
+      await save(values);
+      savedSnapshot = valuesSnapshot(values);
+      saved = true;
+    } catch (cause) { error = errorMessage(cause); }
+    finally { busy = false; }
+  }
+
+  async function importLegacy() {
+    if (busy) return;
+    busy = true;
+    error = '';
+    notice = '';
+    try {
+      const legacy = readLegacyData();
+      if (!legacy) { notice = '此浏览器没有旧版工作台数据。'; return; }
+      const account = await api.me();
+      const scope = `${legacy.tasks.length} 项任务、${legacy.projects.length} 个项目、${legacy.schedule.length} 项日程、${legacy.files.length + legacy.reviews.length + legacy.notes.length + legacy.people.length} 条记录、${legacy.messages?.length ?? 0} 条讨论及工作台设置`;
+      if (window.confirm(`导入到 ${account.email}？\n导入范围：${scope}。原浏览器数据不会删除。`)) await importWorkspace(legacy);
+    } catch (cause) { error = errorMessage(cause); }
+    finally { busy = false; }
+  }
+
+  async function logout() {
+    if (busy) return;
+    busy = true;
+    error = '';
+    try { await api.logout(); location.replace('/login'); }
+    catch (cause) { error = errorMessage(cause); }
+    finally { busy = false; }
+  }
+
+  function clearPreferences() {
+    try {
+      localStorage.removeItem('portico.ssr-svelte.appearance');
+      window.dispatchEvent(new StorageEvent('storage', { key: 'portico.ssr-svelte.appearance' }));
+    } catch (cause) { error = errorMessage(cause); }
   }
 
 </script>
@@ -52,11 +92,15 @@
   <section class="wp-settings-group" aria-labelledby="wp-advanced-title">
     <header><h2 id="wp-advanced-title">高级设置</h2><p>管理此浏览器保存的外观偏好</p></header>
     <div class="wp-setting-row"><span><strong>外观缓存</strong><small>重置配色和深色模式；不会删除工作记录</small></span><button type="button" class="wp-secondary-action" onclick={clearPreferences}>重置外观</button></div>
+    <div class="wp-setting-row"><span><strong>旧版工作台数据</strong><small>将此浏览器保留的旧记录导入当前账号</small></span><button type="button" class="wp-secondary-action" disabled={busy} onclick={importLegacy}>导入旧版数据</button></div>
+    <div class="wp-setting-row"><span><strong>当前账号</strong><small>退出后需要重新登录</small></span><button type="button" class="wp-secondary-action" disabled={busy} onclick={logout}>退出登录</button></div>
   </section>
 
   <section class="wp-settings-group wp-about" aria-labelledby="wp-about-title">
     <header><h2 id="wp-about-title">关于工作台</h2><p>个人工作台 · 本地工作管理工具</p></header>
-    <p>用于整理任务、项目、日程、资料与团队协作记录。工作数据保存在当前浏览器中，不会自动同步到其他设备或发送至服务器。</p>
+    <p>任务、项目、日程和业务记录按账号保存在服务端。主题配色与深浅模式只保存在此浏览器。</p>
   </section>
-  <footer class="wp-settings-footer"><span aria-live="polite">{settingsState === 'saved' ? '设置已保存' : settingsState === 'dirty' ? '有未保存的更改' : '设置未更改'}</span><button type="button" disabled={settingsState !== 'dirty'} onclick={persist}>保存设置</button></footer>
+  {#if error}<p class="ws-form-error" role="alert">{error}</p>{/if}
+  {#if notice}<p role="status">{notice}</p>{/if}
+  <footer class="wp-settings-footer"><span aria-live="polite">{settingsState === 'saved' ? '设置已保存' : settingsState === 'dirty' ? '有未保存的更改' : '设置未更改'}</span><button type="button" disabled={busy || settingsState !== 'dirty'} onclick={persist}>保存设置</button></footer>
 </div>

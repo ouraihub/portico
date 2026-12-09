@@ -55,6 +55,8 @@ pub const Writer = struct {
     location: ?[]const u8 = null,
     /// 应用定义的缓存策略，必须存活至写完响应。
     cache_control: ?[]const u8 = null,
+    /// Additional end-to-end headers, backed by request-lifetime storage.
+    extra_headers: []const std.http.Header = &.{},
     pub fn init(allocator: std.mem.Allocator) Writer {
         return .{ .allocator = allocator };
     }
