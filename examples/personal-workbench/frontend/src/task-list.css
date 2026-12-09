@@ -91,7 +91,7 @@
   .tl-row-actions { grid-area: actions; display: flex; justify-content: end; gap: var(--space-1); color: var(--subtle); }
   .tl-row-actions > button { display: grid; place-items: center; width: var(--space-6); height: var(--space-8); border-radius: var(--control-radius); }
   .tl-row-actions button:hover { background: var(--tl-active); color: var(--matrix-accent); }
-  .tl-row-menu { inset: auto; position-area: block-end span-inline-start; position-try-fallbacks: flip-block; min-width: 9rem; }
+  .tl-row-menu { inset: auto; position-area: block-end span-inline-start; position-try-fallbacks: flip-block; min-width: var(--context-menu-width); }
   .tl-row-menu > button { min-height: var(--form-control-height); }
   .tl-groups.cards .tl-group ul { display: grid; gap: var(--space-2); padding: var(--space-2); }
   .tl-groups.cards .tl-row { grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: 'check rank title actions' '. date date date'; border: 1px solid var(--tl-line); border-radius: var(--control-radius); }

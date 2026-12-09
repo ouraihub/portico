@@ -12,13 +12,13 @@
   .cs-weekdays, .cs-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
   .cs-weekdays { border-bottom: 1px solid var(--tl-line); background: var(--tl-wash); }
   .cs-weekdays span { padding: var(--space-2); color: var(--subtle); font-size: var(--text-small); font-weight: 700; text-align: center; }
-  .cs-grid { grid-auto-rows: minmax(6.75rem, auto); }
+  .cs-grid { grid-auto-rows: minmax(var(--cs-cell-height), auto); }
   .cs-cell { display: flex; min-width: 0; flex-direction: column; align-items: stretch; gap: var(--space-1); padding: var(--space-2); border-inline-end: 1px solid var(--tl-line); border-bottom: 1px solid var(--tl-line); text-align: start; }
   .cs-cell:nth-child(7n) { border-inline-end: 0; }
   .cs-cell:nth-last-child(-n+7) { border-bottom: 0; }
   .cs-cell:hover, .cs-cell.selected { background: var(--tl-active); }
   .cs-cell.adjacent { color: var(--subtle); opacity: .58; }
-  .cs-cell.current .cs-day-number { display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--matrix-accent); color: var(--matrix-on-accent); }
+  .cs-cell.current .cs-day-number { display: inline-grid; place-items: center; width: var(--kb-card-avatar-size); height: var(--kb-card-avatar-size); border-radius: 50%; background: var(--matrix-accent); color: var(--matrix-on-accent); }
   .cs-cell.selected { box-shadow: inset 0 0 0 2px var(--matrix-accent); }
   .cs-day-number { align-self: start; min-height: 1.75rem; padding: var(--space-1); font-size: var(--text-label); font-weight: 700; font-variant-numeric: tabular-nums; }
   .cs-cell-events { display: grid; gap: var(--space-1); min-width: 0; }
@@ -41,7 +41,7 @@
   .cs-range-grid.single { grid-template-columns: minmax(0, 1fr); }
   .cs-range-grid button { display: grid; gap: var(--space-1); min-height: 6rem; place-content: center; padding: var(--space-2); border: 1px solid var(--tl-line); border-radius: var(--control-radius); color: var(--subtle); text-align: center; }
   .cs-range-grid button:hover, .cs-range-grid button.selected { border-color: var(--matrix-accent); background: var(--tl-active); color: var(--matrix-accent); }
-  .cs-range-grid button.current strong { display: inline-grid; place-items: center; width: 2rem; height: 2rem; margin-inline: auto; border-radius: 50%; background: var(--matrix-accent); color: var(--matrix-on-accent); }
+  .cs-range-grid button.current strong { display: inline-grid; place-items: center; width: var(--kb-column-icon-size); height: var(--kb-column-icon-size); margin-inline: auto; border-radius: 50%; background: var(--matrix-accent); color: var(--matrix-on-accent); }
   .cs-range-grid strong { color: var(--ink); font-size: var(--text-heading); }
   .cs-range-grid span { font-size: var(--text-small); }
   .cs-schedule { overflow: hidden; }
@@ -55,10 +55,10 @@
     .cs-tools { align-items: stretch; }
     .cs-period, .cs-controls { justify-content: space-between; width: 100%; }
     .cs-period strong { min-width: 0; }
-    .cs-grid { grid-auto-rows: minmax(4.8rem, auto); }
+    .cs-grid { grid-auto-rows: minmax(var(--cs-cell-height-mobile), auto); }
     .cs-cell { padding: var(--space-1); }
-    .cs-event-chip { height: .35rem; padding: 0; border-inline-start-width: 0; font-size: 0; }
-    .cs-day-list li, .cs-timeline li { grid-template-columns: 5.5rem minmax(0, 1fr); }
+    .cs-event-chip { height: var(--space-1h); padding: 0; border-inline-start-width: 0; font-size: 0; }
+    .cs-day-list li, .cs-timeline li { grid-template-columns: var(--cs-time-col) minmax(0, 1fr); }
     .cs-timeline li > i { display: none; }
     .cs-timeline li em { grid-column: 2; justify-self: start; margin-inline-start: 0; }
     .cs-range-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }

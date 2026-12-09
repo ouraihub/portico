@@ -6,6 +6,8 @@
   --space-4: 1rem;
   --space-6: 1.5rem;
   --space-8: 2rem;
+  --space-05: .125rem;
+  --space-1h: .375rem;
   --panel-spacing: var(--space-4);
   --panel-spacing-compact: var(--space-2);
   --panel-radius: .875rem;
@@ -23,6 +25,14 @@
   --text-heading: clamp(1.625rem, 3vw, 2.25rem);
   --text-stat: 1.625rem;
   --progress-height: .5rem;
+  --input-height: 2.5rem;
+  --swatch-size: 3rem;
+  --date-input-width: 8.5rem;
+  --setting-input-width: 20rem;
+  --context-menu-width: 9rem;
+  --cs-cell-height: 6.75rem;
+  --cs-cell-height-mobile: 4.8rem;
+  --cs-time-col: 5.5rem;
   --progress-track: var(--soft);
   --progress-fill: var(--primary);
   --quadrant-min-height: 9rem;

@@ -38,7 +38,7 @@
   .wp-setting-row input[type=checkbox] { appearance: none; flex: none; width: var(--toggle-width); height: var(--toggle-height); border-radius: var(--matrix-pill); border: 1px solid var(--subtle); background: radial-gradient(circle at 24% 50%, var(--subtle) 0 24%, transparent 25%); cursor: pointer; }
   .wp-setting-row input[type=checkbox]:checked { border-color: var(--matrix-accent); background: radial-gradient(circle at 76% 50%, var(--matrix-on-accent) 0 24%, transparent 25%), var(--matrix-accent); }
   @media (forced-colors: active) { .wp-setting-row input[type=checkbox] { appearance: auto; } }
-  .wp-setting-row input:not([type=checkbox]) { width: min(100%, 20rem); }
+  .wp-setting-row input:not([type=checkbox]) { width: min(100%, var(--setting-input-width)); }
   .wp-static-row { color: var(--subtle); }
   .wp-readonly { color: var(--subtle); }
   .wp-secondary-action { padding: var(--space-2) var(--space-3); border: 1px solid var(--tl-line); border-radius: var(--control-radius); }
