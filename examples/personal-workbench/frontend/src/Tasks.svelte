@@ -1,19 +1,31 @@
 <script lang="ts">
   import { tick, type Snippet } from 'svelte';
+  import ArrowDown from '@lucide/svelte/icons/arrow-down';
+  import ArrowUp from '@lucide/svelte/icons/arrow-up';
+  import AlertCircle from '@lucide/svelte/icons/alert-circle';
+  import CalendarDays from '@lucide/svelte/icons/calendar-days';
+  import CheckCircle2 from '@lucide/svelte/icons/circle-check';
+  const CircleCheck = CheckCircle2;
+  import ChevronRight from '@lucide/svelte/icons/chevron-right';
   import ClipboardCheck from '@lucide/svelte/icons/clipboard-check';
+  import Clock from '@lucide/svelte/icons/clock';
+  import Ellipsis from '@lucide/svelte/icons/ellipsis';
+  import Filter from '@lucide/svelte/icons/filter';
+  import Hourglass from '@lucide/svelte/icons/hourglass';
   import LayoutGrid from '@lucide/svelte/icons/layout-grid';
-  import Zap from '@lucide/svelte/icons/zap';
+  import Lightbulb from '@lucide/svelte/icons/lightbulb';
+  import List from '@lucide/svelte/icons/list';
+  import Play from '@lucide/svelte/icons/play';
+  import Plus from '@lucide/svelte/icons/plus';
+  import RefreshCw from '@lucide/svelte/icons/refresh-cw';
+  import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
+  import SortAsc from '@lucide/svelte/icons/arrow-up-down';
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import Users from '@lucide/svelte/icons/users';
-  import ChevronRight from '@lucide/svelte/icons/chevron-right';
-  import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
-  import Lightbulb from '@lucide/svelte/icons/lightbulb';
-  import CalendarDays from '@lucide/svelte/icons/calendar-days';
-  import CircleCheck from '@lucide/svelte/icons/circle-check';
-  import Ellipsis from '@lucide/svelte/icons/ellipsis';
-  import Plus from '@lucide/svelte/icons/plus';
+  import Zap from '@lucide/svelte/icons/zap';
+  import TaskAvatar from './TaskAvatar.svelte';
   import QuadrantArt from './QuadrantArt.svelte';
-  import { statuses, type Status, type Task, type Project } from './model.js';
+  import { statuses, localDate, type Status, type Task, type Project } from './model.js';
 
   type TaskChange = Partial<Pick<Task, 'status' | 'priority' | 'urgent' | 'statusBeforeCompletion' | 'dueDate' | 'dueTime' | 'subtasks'>>;
   const views = [
@@ -44,6 +56,61 @@
   let selectedTask = $state<Task>();
   let selectedQuadrant = $state<typeof quadrants[number]>();
   let announcement = $state('');
+
+  /* ── Status board (kanban) state ── */
+  const today = localDate();
+  const weekAgo = (() => { const d = new Date(); d.setDate(d.getDate() - 7); return localDate(d); })();
+  type ColumnDef = { id: string; label: string; icon: typeof Play; tone: string; filter: (t: Task) => boolean; addable: boolean };
+  const columns: ColumnDef[] = [
+    { id: 'todo', label: '待办', icon: Play, tone: 'var(--matrix-accent)', filter: t => t.status === '待办' && !(t.dueDate && t.dueDate < today), addable: true },
+    { id: 'doing', label: '进行中', icon: Hourglass, tone: 'var(--quadrant-urgent)', filter: t => (t.status === '进行中' || t.status === '待验收') && !(t.dueDate && t.dueDate < today), addable: true },
+    { id: 'done', label: '已完成', icon: CheckCircle2, tone: 'var(--dash-green)', filter: t => t.status === '已完成', addable: false },
+    { id: 'overdue', label: '已延期', icon: AlertCircle, tone: 'var(--danger, #c62828)', filter: t => t.status !== '已完成' && !!t.dueDate && t.dueDate < today, addable: true },
+  ];
+  const columnTasks = $derived(columns.map(col => ({ ...col, items: tasks.filter(col.filter) })));
+
+  // Metric cards
+  const metrics = $derived(columnTasks.map(col => {
+    const count = col.items.length;
+    let delta = 0;
+    if (col.id === 'done') delta = tasks.filter(t => t.completedOn && t.completedOn > weekAgo && t.status === '已完成').length;
+    else if (col.id === 'overdue') delta = -col.items.filter(t => t.createdOn && t.createdOn > weekAgo).length;
+    else delta = col.items.filter(t => t.createdOn && t.createdOn > weekAgo).length;
+    return { ...col, count, delta };
+  }));
+
+  // Filters
+  let filterStatus = $state('');
+  let filterPriority = $state('');
+  let filterDueStart = $state('');
+  let filterDueEnd = $state('');
+  let sortBy = $state<'due' | 'priority' | 'created'>('due');
+
+  function matchesFilters(task: Task) {
+    if (filterStatus && task.status !== filterStatus) return false;
+    if (filterPriority === '高' && task.priority !== '高') return false;
+    if (filterPriority === '普通' && task.priority !== '普通') return false;
+    if (filterDueStart && (!task.dueDate || task.dueDate < filterDueStart)) return false;
+    if (filterDueEnd && (!task.dueDate || task.dueDate > filterDueEnd)) return false;
+    return true;
+  }
+
+  function sortTasks(list: Task[]): Task[] {
+    return [...list].sort((a, b) => {
+      if (sortBy === 'due') return (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999');
+      if (sortBy === 'priority') return (a.priority === '高' ? 0 : 1) - (b.priority === '高' ? 0 : 1);
+      return (b.createdOn ?? '').localeCompare(a.createdOn ?? '');
+    });
+  }
+
+  const filteredColumns = $derived(columnTasks.map(col => ({
+    ...col,
+    filtered: sortTasks(col.items.filter(matchesFilters)),
+  })));
+
+  const previewLimit = 5;
+  function priorityLabel(task: Task) { return task.priority === '高' ? (task.urgent ? '紧急' : '高') : '中'; }
+  function priorityTone(task: Task) { return task.priority === '高' ? (task.urgent ? 'var(--quadrant-first)' : 'var(--quadrant-plan)') : 'var(--quadrant-urgent)'; }
 
   function switchView(event: KeyboardEvent) {
     const target = views.find(item => item.id !== view)!;
@@ -145,13 +212,67 @@
   {#if searchResults}{@render searchResults()}{/if}
   <div role="tabpanel" id="pw-panel-status" aria-labelledby="pw-view-status" hidden={view !== 'status' || !!searchResults}>
     {#if view === 'status' && !searchResults}
-      <div class="pw-board">
-        {#each statuses as status (status)}
-          {@const column = tasks.filter(task => task.status === status)}
-          <section class="pw-card"><div class="pw-card-head"><h2>{status}</h2><span class="pw-muted">{column.length} 项</span></div>
-            <ul>{#each column as task (task.id)}{@render item(task)}{:else}<li class="pw-muted">暂无任务</li>{/each}</ul>
-          </section>
-        {/each}
+      <div class="kb-wrap">
+        <header class="kb-heading">
+          <div><h2>任务看板</h2><p>可视化管理任务，快速跟踪任务进度</p></div>
+          <div class="kb-heading-actions">
+            <div class="kb-view-toggle" role="group" aria-label="视图切换">
+              <button type="button" aria-pressed="true"><LayoutGrid size={16} aria-hidden="true" />看板视图</button>
+              <a href="#tasks"><List size={16} aria-hidden="true" />列表视图</a>
+            </div>
+            <button type="button" class="kb-create" onclick={(e) => createTask({ priority: '普通', urgent: false }, e.currentTarget as HTMLButtonElement)}>
+              <Plus size={16} aria-hidden="true" />新建任务
+            </button>
+          </div>
+        </header>
+        <div class="kb-metrics" aria-label="任务统计">
+          {#each metrics as m (m.id)}
+            <div class="kb-metric" style:--kb-tone={m.tone}>
+              <span class="kb-metric-icon"><m.icon size={24} aria-hidden="true" /></span>
+              <div class="kb-metric-body">
+                <span class="kb-metric-label">{m.label}</span>
+                <strong class="kb-metric-count">{m.count}</strong>
+                <span class="kb-metric-delta" class:positive={m.delta > 0} class:negative={m.delta < 0}>
+                  较上周{' '}
+                  {#if m.delta > 0}<ArrowUp size={13} aria-hidden="true" />{m.delta}{:else if m.delta < 0}<ArrowDown size={13} aria-hidden="true" />{Math.abs(m.delta)}{:else}—{/if}
+                </span>
+              </div>
+            </div>
+          {/each}
+        </div>
+        <div class="kb-filters">
+          <div class="kb-filter-group">
+            <label class="kb-select"><select bind:value={filterStatus}><option value="">全部状态</option>{#each statuses as s (s)}<option value={s}>{s}</option>{/each}</select></label>
+            <label class="kb-select"><select bind:value={filterPriority}><option value="">全部优先级</option><option value="高">高优先级</option><option value="普通">普通优先级</option></select></label>
+            <label class="kb-date-range"><CalendarDays size={15} aria-hidden="true" />截止日期：<input type="date" bind:value={filterDueStart} aria-label="起始日期" /><span>—</span><input type="date" bind:value={filterDueEnd} aria-label="结束日期" /></label>
+          </div>
+          <div class="kb-filter-actions">
+            <label class="kb-select kb-sort"><SortAsc size={15} aria-hidden="true" /><select bind:value={sortBy}><option value="due">按截止日期</option><option value="priority">按优先级</option><option value="created">按创建时间</option></select></label>
+            <button type="button" class="kb-refresh" aria-label="重置筛选" onclick={() => { filterStatus = ''; filterPriority = ''; filterDueStart = ''; filterDueEnd = ''; sortBy = 'due'; }}><RefreshCw size={16} aria-hidden="true" /></button>
+          </div>
+        </div>
+        <div class="kb-columns">
+          {#each filteredColumns as col (col.id)}
+            {@const preview = col.filtered.slice(0, col.id === 'done' ? 3 : previewLimit)}
+            <section class="kb-column" style:--kb-tone={col.tone}>
+              <header class="kb-column-head"><span class="kb-column-icon"><col.icon size={20} aria-hidden="true" /></span><h3>{col.label}</h3><span class="kb-column-count">{col.filtered.length}</span></header>
+              <ul class="kb-cards">
+                {#each preview as task (task.id)}
+                  <li class="kb-card" id={'pw-item-' + task.id}>
+                    {#if col.id === 'done'}<span class="kb-card-check"><CheckCircle2 size={18} aria-hidden="true" /></span>{/if}
+                    <div class="kb-card-body">
+                      <strong class:kb-done={col.id === 'done'}>{task.title}</strong>
+                      <div class="kb-card-meta"><span class="kb-card-date" class:kb-overdue={col.id === 'overdue'}><CalendarDays size={13} aria-hidden="true" />{task.dueDate ? dueDateFormat.format(new Date(task.dueDate + 'T12:00')) : '无截止'}</span><span class="kb-card-avatar"><TaskAvatar /></span></div>
+                    </div>
+                    {#if col.id !== 'done'}<span class="kb-priority-pill" style:--pill-tone={priorityTone(task)}>{priorityLabel(task)}</span>{/if}
+                  </li>
+                {:else}<li class="kb-empty">暂无任务</li>{/each}
+              </ul>
+              {#if col.id === 'done' && col.filtered.length > 3}<a href="#tasks" class="kb-view-all">查看全部 {col.filtered.length} 项 <ChevronRight size={14} aria-hidden="true" /></a>{/if}
+              {#if col.addable}<button type="button" class="kb-add" onclick={(e) => createTask({ priority: col.id === 'overdue' ? '高' : '普通', urgent: col.id === 'overdue' }, e.currentTarget as HTMLButtonElement)}><Plus size={14} aria-hidden="true" /> 添加任务</button>{/if}
+            </section>
+          {/each}
+        </div>
       </div>
     {/if}
   </div>

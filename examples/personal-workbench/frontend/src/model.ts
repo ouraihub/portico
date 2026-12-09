@@ -54,6 +54,9 @@ export function offsetDate(day: string, offset: number) {
 const demoDueDays: Record<string, string> = {
   t1: '12', t2: '20', t3: '22', t4: '15',
   t5: '20', t6: '24', t7: '25', t8: '28',
+  t10: '15', t11: '18', t12: '20', t13: '22',
+  t14: '12', t15: '14', t16: '16', t17: '20',
+  t18: '08', t19: '07', t20: '06',
 };
 
 function fillDemoDueDates(tasks: Task[], date: string) {
@@ -72,18 +75,40 @@ export function initialData(): WorkspaceData {
     { id: 't1', title: '整理品牌访谈要点', project: 'p1', status: '进行中', priority: '高' },
     { id: 't2', title: '复核首页信息层级', project: 'p1', status: '待验收', priority: '普通' },
     { id: 't3', title: '完成品牌素材盘点', project: 'p1', status: '已完成', priority: '普通' },
-    { id: 't4', title: '准备周五评审材料', project: 'p2', status: '待办', priority: '高', urgent: true, dueDate: date, dueTime: '18:00' },
-    { id: 't5', title: '汇总试用反馈', project: 'p2', status: '进行中', priority: '普通', urgent: true, dueDate: date, dueTime: '17:00' },
+    { id: 't4', title: '准备周五评审材料', project: 'p2', status: '待办', priority: '高', urgent: true },
+    { id: 't5', title: '汇总试用反馈', project: 'p2', status: '进行中', priority: '普通', urgent: true },
     { id: 't6', title: '确认发布窗口', project: 'p2', status: '已完成', priority: '普通' },
     { id: 't7', title: '归档上周会议纪要', project: 'p3', status: '已完成', priority: '普通' },
     { id: 't8', title: '补齐资料标签', project: 'p3', status: '待办', priority: '普通' },
-    { id: 't9', title: '完成发布流程交接', project: 'p4', status: '已完成', priority: '普通', createdOn: offsetDate(date, -2), completedOn: offsetDate(date, -1) },
+    { id: 't9', title: '完成发布流程交接', project: 'p4', status: '已完成', priority: '普通' },
+    // Extra tasks for richer kanban columns
+    { id: 't10', title: '评估 AI 工具在研发中的应用', project: 'p1', status: '待办', priority: '高' },
+    { id: 't11', title: '优化设备联机稳定性', project: 'p2', status: '待办', priority: '普通' },
+    { id: 't12', title: '撰写项目周报', project: 'p1', status: '待办', priority: '普通' },
+    { id: 't13', title: '调研开源视觉库', project: 'p3', status: '待办', priority: '普通' },
+    { id: 't14', title: '开发 MES 数据对接接口', project: 'p2', status: '进行中', priority: '高' },
+    { id: 't15', title: '实现设备参数配置功能', project: 'p2', status: '进行中', priority: '普通' },
+    { id: 't16', title: '优化报表导出性能', project: 'p1', status: '进行中', priority: '普通' },
+    { id: 't17', title: '增加日志分析功能', project: 'p3', status: '进行中', priority: '普通' },
+    { id: 't18', title: '修复登录异常问题', project: 'p2', status: '已完成', priority: '高' },
+    { id: 't19', title: '完善用户权限管理', project: 'p1', status: '已完成', priority: '普通' },
+    { id: 't20', title: '更新帮助文档', project: 'p3', status: '已完成', priority: '普通' },
+    // Overdue tasks (due date in the past, not completed)
+    { id: 't21', title: '增加数据备份功能', project: 'p2', status: '待办', priority: '高', urgent: true },
+    { id: 't22', title: '优化查询性能', project: 'p1', status: '进行中', priority: '普通' },
   ];
-  const createdOffsets = [-6, -6, -6, -5, -3, -3, -2, 0];
-  createdOffsets.forEach((offset, index) => { tasks[index].createdOn = offsetDate(date, offset); });
+  const createdOffsets = [-6, -6, -6, -5, -3, -3, -2, 0, -2, -4, -4, -3, -3, -5, -5, -4, -4, -7, -6, -5, -1, -2];
+  createdOffsets.forEach((offset, index) => { if (tasks[index]) tasks[index].createdOn = offsetDate(date, offset); });
   tasks[2].completedOn = offsetDate(date, -4);
   tasks[5].completedOn = offsetDate(date, -1);
   tasks[6].completedOn = date;
+  tasks[8].completedOn = offsetDate(date, -1);
+  tasks[17].completedOn = offsetDate(date, -2); // t18
+  tasks[18].completedOn = offsetDate(date, -3); // t19
+  tasks[19].completedOn = offsetDate(date, -4); // t20
+  // Set overdue due dates
+  tasks[20].dueDate = offsetDate(date, -2); // t21 overdue
+  tasks[21].dueDate = offsetDate(date, -1); // t22 overdue
   fillDemoDueDates(tasks, date);
   return {
     tasks,
