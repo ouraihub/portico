@@ -22,7 +22,7 @@
   }
 </script>
 
-<div class="auth-page">
+<div class="auth-page"><div class="auth-layout">
   <div class="auth-brand">
     <div class="auth-brand-top">
       <!-- Owl outline logo matching reference -->
@@ -114,4 +114,4 @@
       <p class="auth-switch">还没有账号？ <button type="button" class="auth-link" onclick={() => switchTo('register')}>立即注册</button></p>
     </form>
   </div>
-</div>
+</div></div>

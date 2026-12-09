@@ -30,7 +30,7 @@
   }
 </script>
 
-<div class="auth-page">
+<div class="auth-page"><div class="auth-layout">
   <div class="auth-brand">
     <div class="auth-brand-top">
       <!-- Owl outline logo -->
@@ -139,4 +139,4 @@
       <p class="auth-switch">已有账号？<button type="button" class="auth-link" onclick={() => switchTo('login')}>立即登录</button></p>
     </form>
   </div>
-</div>
+</div></div>
