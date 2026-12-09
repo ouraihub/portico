@@ -125,6 +125,15 @@ pub fn build(b: *std.Build) void {
     portico.addImport("server", server);
     portico.addImport("app", app);
 
+    const desktop = if (b.option(bool, "desktop", "Enable the separate Portico desktop module") orelse false)
+        b.addModule("portico_desktop", .{
+            .root_source_file = b.path("pkg/desktop/src/root.zig"),
+            .target = target,
+            .optimize = optimize,
+        })
+    else
+        null;
+
     if (!b.isRoot()) return;
 
     const structure = b.addSystemCommand(&.{ "bash", "scripts/check-structure.sh" });
@@ -133,6 +142,11 @@ pub fn build(b: *std.Build) void {
     // --- 测试 ---------------------------------------------------------------
     const test_step = b.step("test", "Run framework and example tests");
     const web_test_step = b.step("test-web", "Run web response and extraction tests");
+    if (desktop) |module| {
+        const desktop_checks = @import("pkg/desktop/build.zig");
+        desktop_checks.addUnitTests(b, test_step, module);
+        desktop_checks.addWindowSmoke(b, target, optimize);
+    }
     const test_modules = .{
         .{ "base", base },
         .{ "core", core },

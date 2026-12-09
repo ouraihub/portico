@@ -42,6 +42,10 @@ daily dashboard and a gallery with runnable components and their source.
 Only asset regeneration uses Node.js and pnpm. Use `zig build test-web` for
 the HTTP contracts and `zig build test-consumers` for isolated consumers.
 
+For desktop code, pass `.desktop = true` in the Portico dependency options and
+add `dependency.module("portico_desktop")` as a separate `portico_desktop`
+import. Web projects can leave their build configuration unchanged.
+
 ## Three-minute quickstart
 
 From the repository root:

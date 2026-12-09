@@ -31,6 +31,11 @@ LAYERS=(
 
 build_args() {
   local f="$1"
+  if [[ "$f" == tests/compile_errors/desktop_* ]]; then
+    echo "-fno-emit-bin --dep portico_desktop -Mroot=$f"
+    echo "-Mportico_desktop=pkg/desktop/src/root.zig"
+    return
+  fi
   # root 模块依赖全部层
   local root_deps=""
   for layer in "${LAYERS[@]}"; do
