@@ -175,14 +175,14 @@ body { background: var(--canvas); color: var(--ink); }
   .kb-date-range input[type=date] { width: 8.5rem; min-height: 2rem; padding-inline: var(--space-1); border: 1px solid var(--line); border-radius: var(--control-radius); font-size: var(--text-label); color: var(--ink); }
   .kb-refresh { display: grid; place-items: center; width: var(--form-control-height); height: var(--form-control-height); border: 1px solid var(--line); border-radius: var(--control-radius); color: var(--subtle); }
   .kb-refresh:hover { color: var(--matrix-accent); }
-  .kb-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--space-3); align-items: start; }
+  .kb-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1.15fr)) minmax(0, 1fr) minmax(0, .85fr); gap: var(--space-3); align-items: start; }
   .kb-column { border: 1px solid color-mix(in srgb, var(--line), var(--kb-tone) 20%); border-radius: var(--panel-radius); background: color-mix(in srgb, var(--surface), var(--kb-tone) 3%); overflow: hidden; }
   .kb-column-head { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-bottom: 2px solid color-mix(in srgb, var(--surface), var(--kb-tone) 22%); }
   .kb-column-icon { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: color-mix(in srgb, var(--surface), var(--kb-tone) 16%); color: var(--kb-tone); flex: none; }
   .kb-column-head h3 { flex: 1; font-size: var(--text-body); font-weight: 750; }
   .kb-column-count { display: grid; place-items: center; min-width: 2rem; height: 2rem; border-radius: var(--matrix-pill); background: color-mix(in srgb, var(--surface), var(--kb-tone) 12%); color: var(--kb-tone); font-size: var(--text-label); font-weight: 750; font-variant-numeric: tabular-nums; }
   .kb-cards { display: grid; gap: var(--space-2); padding: var(--space-3); }
-  .kb-card { display: flex; align-items: start; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--control-radius); background: var(--surface); border-inline-start: 3px solid color-mix(in srgb, var(--line), var(--kb-tone) 35%); }
+  .kb-card { display: flex; align-items: start; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--control-radius); background: var(--surface); border-top: 2px solid color-mix(in srgb, var(--line), var(--kb-tone) 45%); }
   .kb-card-check { flex: none; color: var(--dash-green); margin-block-start: .125rem; }
   .kb-card-body { flex: 1; min-width: 0; display: grid; gap: .375rem; }
   .kb-card-body strong { font-size: var(--text-label); font-weight: 700; overflow-wrap: anywhere; }
@@ -198,6 +198,8 @@ body { background: var(--canvas); color: var(--ink); }
   .kb-view-all:hover { background: var(--matrix-tabs); }
   .kb-add { display: flex; align-items: center; justify-content: center; gap: .375rem; width: 100%; padding: var(--space-2); color: var(--matrix-accent); font-size: var(--text-label); font-weight: 650; }
   .kb-add:hover { background: var(--matrix-tabs); border-radius: var(--control-radius); }
+  @media (max-width: 64rem) { .kb-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 40rem) { .kb-columns { grid-template-columns: 1fr; } }
   .pw-matrix { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3) var(--space-2); padding: var(--space-3); }
   .pw-matrix-axis { display: flex; align-items: center; gap: var(--space-2); color: var(--matrix-axis); font-size: var(--text-small); white-space: nowrap; }
   .pw-matrix-axis strong { color: var(--ink); }

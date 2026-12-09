@@ -9303,7 +9303,7 @@ function Oh(e, t) {
 		items: t.tasks.filter(e.filter)
 	}))), _ = /* @__PURE__ */ M(() => z(g).map((e) => {
 		let n = e.items.length, r = 0;
-		return r = e.id === "done" ? t.tasks.filter((e) => e.completedOn && e.completedOn > m && e.status === "已完成").length : e.id === "overdue" ? -e.items.filter((e) => e.createdOn && e.createdOn > m).length : e.items.filter((e) => e.createdOn && e.createdOn > m).length, {
+		return r = e.id === "done" ? t.tasks.filter((e) => e.completedOn && e.completedOn > m && e.status === "已完成").length : e.id === "overdue" ? n - t.tasks.filter((e) => e.status !== "已完成" && e.dueDate && e.dueDate < m).length : n - t.tasks.filter((t) => t.createdOn && t.createdOn <= m && e.filter(t)).length, {
 			...e,
 			count: n,
 			delta: r
@@ -9404,16 +9404,21 @@ function Oh(e, t) {
 		size: 18,
 		"aria-hidden": "true"
 	}), j(), A(me);
-	var he = L(me, 2);
-	Xa(F(he), () => t.toolbar ?? f), A(he), A(fe);
-	var ge = L(fe, 2), _e = (e) => {
+	var he = L(me, 2), ge = F(he), _e = (e) => {
+		var n = ya();
+		Xa(wn(n), () => t.toolbar ?? f), H(e, n);
+	};
+	W(ge, (e) => {
+		z(a) !== "status" && e(_e);
+	}), A(he), A(fe);
+	var ve = L(fe, 2), ye = (e) => {
 		var n = ya();
 		Xa(wn(n), () => t.searchResults), H(e, n);
 	};
-	W(ge, (e) => {
-		t.searchResults && e(_e);
+	W(ve, (e) => {
+		t.searchResults && e(ye);
 	});
-	var ve = L(ge, 2), ye = F(ve), k = (e) => {
+	var k = L(ve, 2), be = F(k), xe = (e) => {
 		var n = oh(), r = F(n), i = L(F(r), 2), a = F(i), s = F(a);
 		cp(F(s), {
 			size: 16,
@@ -9461,7 +9466,7 @@ function Oh(e, t) {
 				var i = L(r, 1, !0);
 				R((e) => U(i, e), [() => Math.abs(z(t).delta)]), H(e, n);
 			}, g = (e) => {
-				H(e, va("—"));
+				H(e, va("持平"));
 			};
 			W(p, (e) => {
 				z(t).delta > 0 ? e(m) : z(t).delta < 0 ? e(h, 1) : e(g, -1);
@@ -9597,12 +9602,12 @@ function Oh(e, t) {
 			P(v, ""), P(y, ""), P(b, ""), P(x, ""), P(S, "due");
 		}), H(e, n);
 	};
-	W(ye, (e) => {
-		z(a) === "status" && !t.searchResults && e(k);
-	}), A(ve);
-	var be = L(ve, 2);
-	let xe;
-	var Se = F(be), Ce = (e) => {
+	W(be, (e) => {
+		z(a) === "status" && !t.searchResults && e(xe);
+	}), A(k);
+	var Se = L(k, 2);
+	let Ce;
+	var we = F(Se), Te = (e) => {
 		var r = Eh(), a = wn(r), f = L(F(a), 4);
 		G(f, 21, () => i, (e) => e.id, (e, r) => {
 			let i = /* @__PURE__ */ M(() => t.tasks.filter((e) => ie(e, z(r))));
@@ -9791,10 +9796,10 @@ function Oh(e, t) {
 			z(l) && z(u) && e(_);
 		}), A(h), No(h, (e) => P(c, e), () => z(c)), H(e, r);
 	};
-	W(Se, (e) => {
-		z(a) === "matrix" && !t.searchResults && e(Ce);
-	}), A(be), A(de), R(() => {
-		U(ue, z(d)), K(ve, "hidden", z(a) !== "status" || !!t.searchResults), K(be, "hidden", z(a) !== "matrix" || !!t.searchResults), xe = eo(be, 1, "", null, xe, { expanded: z(s) !== void 0 });
+	W(we, (e) => {
+		z(a) === "matrix" && !t.searchResults && e(Te);
+	}), A(Se), A(de), R(() => {
+		U(ue, z(d)), K(k, "hidden", z(a) !== "status" || !!t.searchResults), K(Se, "hidden", z(a) !== "matrix" || !!t.searchResults), Ce = eo(Se, 1, "", null, Ce, { expanded: z(s) !== void 0 });
 	}), H(e, D), nt();
 }
 oa([

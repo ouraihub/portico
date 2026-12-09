@@ -73,9 +73,15 @@
   const metrics = $derived(columnTasks.map(col => {
     const count = col.items.length;
     let delta = 0;
-    if (col.id === 'done') delta = tasks.filter(t => t.completedOn && t.completedOn > weekAgo && t.status === '已完成').length;
-    else if (col.id === 'overdue') delta = -col.items.filter(t => t.createdOn && t.createdOn > weekAgo).length;
-    else delta = col.items.filter(t => t.createdOn && t.createdOn > weekAgo).length;
+    if (col.id === 'done') {
+      delta = tasks.filter(t => t.completedOn && t.completedOn > weekAgo && t.status === '已完成').length;
+    } else if (col.id === 'overdue') {
+      const prev = tasks.filter(t => t.status !== '已完成' && t.dueDate && t.dueDate < weekAgo).length;
+      delta = count - prev;
+    } else {
+      const prev = tasks.filter(t => t.createdOn && t.createdOn <= weekAgo && col.filter(t)).length;
+      delta = count - prev;
+    }
     return { ...col, count, delta };
   }));
 
@@ -207,7 +213,7 @@
   </div>
     <a href="#tasks"><ClipboardCheck size={18} aria-hidden="true" />任务清单</a>
     <a href="#calendar"><CalendarDays size={18} aria-hidden="true" />日历视图</a>
-    <div class="pw-board-actions">{@render toolbar?.()}</div>
+    <div class="pw-board-actions">{#if view !== 'status'}{@render toolbar?.()}{/if}</div>
   </div>
   {#if searchResults}{@render searchResults()}{/if}
   <div role="tabpanel" id="pw-panel-status" aria-labelledby="pw-view-status" hidden={view !== 'status' || !!searchResults}>
@@ -234,7 +240,7 @@
                 <strong class="kb-metric-count">{m.count}</strong>
                 <span class="kb-metric-delta" class:positive={m.delta > 0} class:negative={m.delta < 0}>
                   较上周{' '}
-                  {#if m.delta > 0}<ArrowUp size={13} aria-hidden="true" />{m.delta}{:else if m.delta < 0}<ArrowDown size={13} aria-hidden="true" />{Math.abs(m.delta)}{:else}—{/if}
+                  {#if m.delta > 0}<ArrowUp size={13} aria-hidden="true" />{m.delta}{:else if m.delta < 0}<ArrowDown size={13} aria-hidden="true" />{Math.abs(m.delta)}{:else}持平{/if}
                 </span>
               </div>
             </div>
