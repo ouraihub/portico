@@ -7,15 +7,19 @@
   import { api, errorMessage, type Settings } from './api.js';
   import { t, type LocalizedMessage } from './locale.js';
 
-  let { data, save, importWorkspace }: {
+  let { data, save, importWorkspace, desktopNotificationPermission, desktopNotifications, enableDesktopNotifications, setDesktopNotifications }: {
     data: WorkspaceData;
     save: (values: Settings) => Promise<void>;
     importWorkspace: (value: WorkspaceData) => Promise<void>;
+    desktopNotificationPermission: NotificationPermission | 'unsupported';
+    desktopNotifications: boolean;
+    enableDesktopNotifications: () => Promise<NotificationPermission | 'unsupported'>;
+    setDesktopNotifications: (enabled: boolean) => void;
   } = $props();
-
   let name = $state(untrack(() => data.name));
   let compact = $state(untrack(() => data.compact));
   let notifications = $state<WorkspaceNotifications>(untrack(() => ({ tasks: data.notifications?.tasks ?? true, messages: data.notifications?.messages ?? true, email: data.notifications?.email ?? false })));
+  let requestingDesktop = $state(false);
   let startInCalendar = $state(untrack(() => data.startInCalendar ?? false));
   let saved = $state(false);
   let busy = $state(false);
@@ -35,6 +39,14 @@
     try { await save(values); savedSnapshot = valuesSnapshot(values); saved = true; }
     catch (cause) { error = choose => errorMessage(cause, choose); }
     finally { busy = false; }
+  }
+  async function enableDesktop() {
+    if (requestingDesktop) return;
+    requestingDesktop = true;
+    try {
+      if (await enableDesktopNotifications() === 'granted') setDesktopNotifications(true);
+    } catch (cause) { error = choose => errorMessage(cause, choose); }
+    finally { requestingDesktop = false; }
   }
 
   async function importLegacy() {
@@ -75,8 +87,20 @@
     <div class="wp-setting-row"><span><strong>{$t('界面语言', 'Interface language')}</strong></span><LanguageSwitch /></div>
   </section>
   <section class="wp-settings-group" aria-labelledby="wp-notification-title">
-    <header><h2 id="wp-notification-title">{$t('通知设置', 'Notifications')}</h2><p>{$t('仅影响工作台内提示，不会发送邮件或系统通知', 'Affects in-workbench notices only; no emails or system notifications are sent')}</p></header>
+    <header><h2 id="wp-notification-title">{$t('通知设置', 'Notifications')}</h2><p>{$t('管理任务提醒和团队动态。', 'Manage task reminders and team activity.')}</p></header>
     <label class="wp-setting-row"><span><strong>{$t('任务截止提醒', 'Task reminders')}</strong><small>{$t('显示工作台到期列表和任务定时提示；不影响已导入的系统日历', 'Show due tasks and timed reminders; imported calendar events are unaffected')}</small></span><input type="checkbox" bind:checked={notifications.tasks} /></label>
+    <div class="wp-setting-row">
+      <span><strong>{$t('浏览器桌面通知', 'Browser desktop notifications')}</strong><small>{$t('保持工作台打开，切到其他标签页或应用时也能收到到点提醒。此设置仅保存在当前浏览器。', 'Get due reminders in other tabs or apps while the workbench stays open. This preference is saved in this browser.')}</small></span>
+      {#if desktopNotificationPermission === 'unsupported'}
+        <small>{$t('需要受支持的桌面浏览器和 HTTPS 或本地地址。', 'Requires a supported desktop browser and HTTPS or a local address.')}</small>
+      {:else if desktopNotificationPermission === 'denied'}
+        <small>{$t('浏览器已阻止。请在此站点的权限设置中允许通知。', 'Blocked by your browser. Allow notifications in this site’s permissions.')}</small>
+      {:else if desktopNotificationPermission === 'default'}
+        <button type="button" class="wp-secondary-action" disabled={requestingDesktop} onclick={enableDesktop}>{requestingDesktop ? $t('正在请求…', 'Requesting…') : $t('开启桌面通知', 'Enable desktop notifications')}</button>
+      {:else}
+        <input type="checkbox" aria-label={$t('浏览器桌面通知', 'Browser desktop notifications')} checked={desktopNotifications} onchange={({ currentTarget }) => setDesktopNotifications(currentTarget.checked)} />
+      {/if}
+    </div>
     <label class="wp-setting-row"><span><strong>{$t('团队消息', 'Team messages')}</strong><small>{$t('在团队协同的通知页显示讨论动态', 'Show discussions in Team activity')}</small></span><input type="checkbox" bind:checked={notifications.messages} /></label>
     <label class="wp-setting-row"><span><strong>{$t('邮件通知', 'Email notifications')}</strong><small>{$t('当前版本只保存偏好，不发送邮件', 'Preference only; email delivery is not available')}</small></span><input type="checkbox" bind:checked={notifications.email} /></label>
   </section>

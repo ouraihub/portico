@@ -81,6 +81,17 @@
   let clockBase = 0;
   let clockSample = 0;
   let openedAt = $state<number>();
+  const desktopPreferenceKey = 'portico.personal-workbench.desktop-notifications';
+  function notificationPermission(): NotificationPermission | 'unsupported' {
+    return window.isSecureContext && typeof Notification !== 'undefined' ? Notification.permission : 'unsupported';
+  }
+  function readDesktopPreference() {
+    try { return localStorage.getItem(desktopPreferenceKey) === 'true'; } catch { return false; }
+  }
+  let desktopNotificationPermission = $state(notificationPermission());
+  let desktopNotifications = $state(readDesktopPreference());
+  let inBackground = $state(document.hidden || !document.hasFocus());
+  const notifiedReminders = new Set<string>();
   let taskScope = $state<TaskScope>(scopeFromHash());
   let data = $state<WorkspaceData>({ tasks: [], projects: [], schedule: [], files: [], reviews: [], notes: [], people: [], name: '', compact: false, messages: [], notifications: { tasks: true, messages: true, email: false }, startInCalendar: false });
   let selected = $state<Panel>(fromHash());
@@ -159,9 +170,20 @@
   void loadWorkspace().then(ok => { if (ok && !location.hash) selected = fromHash(); });
 
   function refreshClock() {
+    desktopNotificationPermission = notificationPermission();
+    inBackground = document.hidden || !document.hasFocus();
     if (!clockBase) return;
     now = clockBase + Math.floor((Date.now() - clockSample) / 1000);
     today = new Date((now + utcOffsetMinutes * 60) * 1000).toISOString().slice(0, 10);
+  }
+  async function enableDesktopNotifications() {
+    if (typeof Notification === 'undefined' || !window.isSecureContext) return 'unsupported' as const;
+    desktopNotificationPermission = await Notification.requestPermission();
+    return desktopNotificationPermission;
+  }
+  function setDesktopNotifications(enabled: boolean) {
+    desktopNotifications = enabled;
+    try { localStorage.setItem(desktopPreferenceKey, String(enabled)); } catch { /* Keep the preference for this tab. */ }
   }
 
   async function acknowledge(task: Task) {
@@ -182,6 +204,30 @@
     await open('tasks', { itemId: task.id });
     await startCreate('tasks', undefined, task);
   }
+
+  $effect(() => {
+    const start = openedAt;
+    if (start == null) return;
+    for (const task of dueReminders) {
+      const key = reminderKey(task);
+      if (task.dueAt! <= start || notifiedReminders.has(key)) continue;
+      notifiedReminders.add(key);
+      if (!desktopNotifications || !inBackground || desktopNotificationPermission !== 'granted') continue;
+      try {
+        const notice = new Notification($t('任务时间到了', 'Task due now'), {
+          body: `${task.title}\n${reminderText(task, now, $t)}`,
+          tag: key,
+        });
+        notice.onclick = () => {
+          notice.close();
+          window.focus();
+        };
+      } catch (cause) {
+        // Some browsers expose the API but do not support notifications from a page.
+        if (!(cause instanceof TypeError || cause instanceof DOMException)) throw cause;
+      }
+    }
+  });
 
   $effect(() => {
     const timer = window.setInterval(refreshClock, 2_000);
@@ -362,7 +408,7 @@
   }
 </script>
 
-<svelte:window onpopstate={syncPanel} onhashchange={syncPanel} onfocus={refreshClock} onresize={closeMenuOnDesktop} />
+<svelte:window onpopstate={syncPanel} onhashchange={syncPanel} onfocus={refreshClock} onblur={refreshClock} onresize={closeMenuOnDesktop} onstorage={(event) => { if (event.key === desktopPreferenceKey || event.key === null) desktopNotifications = readDesktopPreference(); }} />
 <svelte:document onvisibilitychange={refreshClock} />
 
 {#snippet panelLinks()}
@@ -506,7 +552,7 @@
           <WorkspacePeople people={data.people} files={data.files} messages={data.messages ?? []} {query}
             send={sendMessage} {toggleLike} messagesEnabled={data.notifications?.messages} />
         {:else if selected === 'settings'}
-          {#if !loading}{#key settingsVersion}<WorkspaceSettings {data} save={saveSettings} {importWorkspace} />{/key}{/if}
+          {#if !loading}{#key settingsVersion}<WorkspaceSettings {data} save={saveSettings} {importWorkspace} {desktopNotificationPermission} {desktopNotifications} {enableDesktopNotifications} {setDesktopNotifications} />{/key}{/if}
         {/if}
       </section>
     {/if}
