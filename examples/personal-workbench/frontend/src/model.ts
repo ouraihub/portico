@@ -9,6 +9,11 @@ export type Task = {
   urgent?: boolean;
   dueDate?: string | null;
   dueTime?: string;
+  reminderMinutes?: number | null;
+  reminderVersion?: number;
+  reminderAcknowledged?: boolean;
+  reminderAt?: number | null;
+  dueAt?: number | null;
   description?: string;
   tags?: string[];
   subtasks?: { title: string; completed: boolean }[];
@@ -56,7 +61,7 @@ export function readLegacyData(): WorkspaceData | null {
   if (!saved) return null;
   const data: WorkspaceData = JSON.parse(saved);
   if (!data || !(['tasks', 'projects', 'schedule', 'files', 'reviews', 'notes', 'people'] as const).every(key => Array.isArray(data[key]))) {
-    throw new Error('浏览器中的旧版工作台数据格式无效。');
+    throw new SyntaxError('Invalid legacy workbench data');
   }
   return data;
 }

@@ -10,6 +10,7 @@ const Allocator = std.mem.Allocator;
 pub const Snapshot = struct {
     today: []const u8,
     utcOffsetMinutes: i16,
+    serverTime: i64,
     workspace: struct {
         tasks: []tasks.Task,
         projects: []tasks.Project,
@@ -37,8 +38,9 @@ fn snapshot(s: *session.Session, conn: db.Conn, arena: Allocator, user: []const 
     return .{
         .today = try s.today(arena),
         .utcOffsetMinutes = s.config.utc_offset_minutes,
+        .serverTime = s.now(),
         .workspace = .{
-            .tasks = try tasks.listTasks(conn, arena, user),
+            .tasks = try tasks.readTasks(s, conn, arena, user),
             .projects = try tasks.listProjects(conn, arena, user),
             .schedule = try records.listAppointments(conn, arena, user),
             .files = try records.listEntries(conn, arena, user, "files"),

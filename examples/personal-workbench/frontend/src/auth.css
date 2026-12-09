@@ -36,6 +36,7 @@
   .auth-scene { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; pointer-events: none; }
   .auth-form-area { min-inline-size: 0; padding: 9.6cqi 5.1cqi var(--space-4) 6.8cqi; }
   .auth-register .auth-form-area { padding-block-start: 8.8cqi; }
+  .auth-language { display: flex; justify-content: flex-end; margin-block-end: var(--space-3); }
   .auth-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.7cqi; min-inline-size: 0; color: var(--auth-ink); font-size: clamp(var(--auth-text-compact), 2.25cqi, var(--text-small)); }
   .auth-card h2 { font-size: clamp(var(--text-body), 4.4cqi, var(--auth-heading-size)); line-height: 1.15; font-weight: 780; }
   .auth-subtitle { color: var(--auth-muted); font-size: var(--text-label); margin-block-start: -1.15cqi; margin-block-end: 3.6cqi; }

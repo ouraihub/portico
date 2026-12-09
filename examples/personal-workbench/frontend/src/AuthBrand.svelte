@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './locale.js';
   let { register = false }: { register?: boolean } = $props();
 </script>
 
@@ -19,7 +20,7 @@
       <path d="m16 25 4-3 4 3-4 6Z" fill="var(--avatar-beak)" />
     </svg>
     <p class="auth-wordmark">AutoOwl</p>
-    <p>{register ? '开启高效的工作之旅' : '让工作更高效 · 让管理更智能'}</p>
+    <p>{$t(register ? '开启高效的工作之旅' : '让工作更高效 · 让管理更智能', register ? 'Start your productive journey' : 'Work smarter · Manage better')}</p>
   </div>
 
   <svg class="auth-scene" viewBox="0 0 196 458" preserveAspectRatio="xMidYMax meet" aria-hidden="true">

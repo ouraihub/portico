@@ -23,6 +23,9 @@ CREATE TABLE tasks (
     created_on TEXT,
     completed_on TEXT,
     status_before_completion TEXT CHECK (status_before_completion IN ('待办','进行中','待验收')),
+    reminder_minutes INTEGER CHECK (reminder_minutes IN (0, 5, 15, 60)),
+    reminder_version INTEGER NOT NULL DEFAULT 0,
+    reminder_acknowledged INTEGER NOT NULL DEFAULT 0 CHECK (reminder_acknowledged IN (0, 1)),
     FOREIGN KEY (user_id, project_id) REFERENCES projects(user_id, id),
     CHECK (due_date IS NOT NULL OR due_time IS NULL),
     CHECK (status = '已完成' OR (completed_on IS NULL AND status_before_completion IS NULL))

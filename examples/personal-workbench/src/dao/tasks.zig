@@ -20,6 +20,11 @@ pub const Task = struct {
     urgent: bool = false,
     dueDate: ?[]const u8 = null,
     dueTime: ?[]const u8 = null,
+    reminderMinutes: ?i64 = null,
+    reminderVersion: i64 = 0,
+    reminderAcknowledged: bool = false,
+    dueAt: ?i64 = null,
+    reminderAt: ?i64 = null,
     description: []const u8 = "",
     tags: []const []const u8 = &.{},
     subtasks: []const Subtask = &.{},
@@ -29,7 +34,7 @@ pub const Task = struct {
 };
 
 const project_columns = "SELECT id,name,detail,due_date FROM projects WHERE user_id=?1";
-const task_columns = "SELECT id,title,project_id,status,priority,urgent,due_date,due_time,description,tags,subtasks,created_on,completed_on,status_before_completion FROM tasks WHERE user_id=?1";
+const task_columns = "SELECT id,title,project_id,status,priority,urgent,due_date,due_time,description,tags,subtasks,created_on,completed_on,status_before_completion,reminder_minutes,reminder_version,reminder_acknowledged FROM tasks WHERE user_id=?1";
 
 pub fn listProjects(conn: Conn, arena: Allocator, user: []const u8) ![]Project {
     const stmt = try conn.prepare(project_columns ++ " ORDER BY id");
@@ -85,9 +90,13 @@ pub fn saveTask(conn: Conn, arena: Allocator, user: []const u8, task: Task, inse
     const tags = try std.json.Stringify.valueAlloc(arena, task.tags, .{});
     const subtasks = try std.json.Stringify.valueAlloc(arena, task.subtasks, .{});
     try execute(conn, if (insert)
-        "INSERT INTO tasks(user_id,id,project_id,title,status,priority,urgent,due_date,due_time,description,tags,subtasks,created_on,completed_on,status_before_completion) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15)"
+        "INSERT INTO tasks(user_id,id,project_id,title,status,priority,urgent,due_date,due_time,description,tags,subtasks,created_on,completed_on,status_before_completion,reminder_minutes,reminder_version,reminder_acknowledged) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18)"
     else
-        "UPDATE tasks SET project_id=?3,title=?4,status=?5,priority=?6,urgent=?7,due_date=?8,due_time=?9,description=?10,tags=?11,subtasks=?12,created_on=?13,completed_on=?14,status_before_completion=?15 WHERE user_id=?1 AND id=?2", .{ user, task.id, project, task.title, task.status, task.priority, task.urgent, task.dueDate, task.dueTime, task.description, tags, subtasks, task.createdOn, task.completedOn, task.statusBeforeCompletion });
+        "UPDATE tasks SET project_id=?3,title=?4,status=?5,priority=?6,urgent=?7,due_date=?8,due_time=?9,description=?10,tags=?11,subtasks=?12,created_on=?13,completed_on=?14,status_before_completion=?15,reminder_minutes=?16,reminder_version=?17,reminder_acknowledged=?18 WHERE user_id=?1 AND id=?2", .{ user, task.id, project, task.title, task.status, task.priority, task.urgent, task.dueDate, task.dueTime, task.description, tags, subtasks, task.createdOn, task.completedOn, task.statusBeforeCompletion, task.reminderMinutes, task.reminderVersion, task.reminderAcknowledged });
+}
+
+pub fn acknowledgeReminder(conn: Conn, user: []const u8, id: []const u8) !void {
+    try execute(conn, "UPDATE tasks SET reminder_acknowledged=1 WHERE user_id=?1 AND id=?2", .{ user, id });
 }
 
 pub fn saveStatus(conn: Conn, user: []const u8, task: Task) !void {
@@ -130,6 +139,9 @@ fn readTask(stmt: Stmt, arena: Allocator) !Task {
         .createdOn = try copyOptional(arena, stmt.text(11)),
         .completedOn = try copyOptional(arena, stmt.text(12)),
         .statusBeforeCompletion = try copyOptional(arena, stmt.text(13)),
+        .reminderMinutes = stmt.intOptional(14),
+        .reminderVersion = stmt.int(15),
+        .reminderAcknowledged = stmt.int(16) != 0,
     };
 }
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { tick, type Snippet } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import CalendarDays from '@lucide/svelte/icons/calendar-days';
   import CircleCheck from '@lucide/svelte/icons/circle-check';
@@ -19,28 +19,30 @@
   import TaskAvatar from './TaskAvatar.svelte';
   import { statuses, type Project, type Status, type Task } from './model.js';
   import { deadlineLabel, taskDates, taskPriority, matchesTaskScope, type TaskScope } from './task-list.js';
+  import { isDue } from './task-reminders.js';
+  import { language, statusLabel, tagLabel, t, type LocalizedMessage } from './locale.js';
 
   type Filter = Status | 'pending' | '';
   type DueFilter = '' | 'today' | 'week' | 'month';
-  const priorities = [
-    { id: 'first', title: '重要 · 紧急', rank: '高', icon: Zap },
-    { id: 'plan', title: '重要 · 不紧急', rank: '高', icon: CalendarDays },
-    { id: 'urgent', title: '不重要 · 紧急', rank: '中', icon: Users },
-    { id: 'later', title: '不重要 · 不紧急', rank: '低', icon: Coffee },
-  ] as const;
+  const priorities = $derived([
+    { id: 'first', title: $t('重要 · 紧急', 'Important · Urgent'), rank: $t('高', 'High'), icon: Zap },
+    { id: 'plan', title: $t('重要 · 不紧急', 'Important · Not urgent'), rank: $t('高', 'High'), icon: CalendarDays },
+    { id: 'urgent', title: $t('不重要 · 紧急', 'Not important · Urgent'), rank: $t('中', 'Medium'), icon: Users },
+    { id: 'later', title: $t('不重要 · 不紧急', 'Not important · Not urgent'), rank: $t('低', 'Low'), icon: Coffee },
+  ] as const);
   type Priority = typeof priorities[number]['id'];
-  const statusFilters = [
-    { value: '', title: '全部', icon: CircleCheck },
-    { value: '待办', title: '未开始', icon: CircleCheck },
-    { value: '进行中', title: '进行中', icon: CirclePlay },
-    { value: '已完成', title: '已完成', icon: CircleCheck },
-  ] as const;
-  const periods = [
-    { value: '', title: '全部' }, { value: 'today', title: '今天' },
-    { value: 'week', title: '本周' }, { value: 'month', title: '本月' },
-  ] as const;
+  const statusFilters = $derived([
+    { value: '', title: $t('全部', 'All'), icon: CircleCheck },
+    { value: '待办', title: $t('未开始', 'To do'), icon: CircleCheck },
+    { value: '进行中', title: $t('进行中', 'In progress'), icon: CirclePlay },
+    { value: '已完成', title: $t('已完成', 'Completed'), icon: CircleCheck },
+  ] as const);
+  const periods = $derived([
+    { value: '', title: $t('全部', 'All') }, { value: 'today', title: $t('今天', 'Today') },
+    { value: 'week', title: $t('本周', 'This week') }, { value: 'month', title: $t('本月', 'This month') },
+  ] as const);
 
-  let { tasks, projects, today, owner, filter = $bindable(), scope = $bindable(''), project = $bindable(''), heading = $bindable(), createTask, editTask, setStatus, batchStatus, remindersEnabled }: {
+  let { tasks, projects, today, now, reminderBell, owner, filter = $bindable(), scope = $bindable(''), project = $bindable(''), heading = $bindable(), createTask, editTask, setStatus, batchStatus }: {
     tasks: Task[];
     projects: Project[];
     today: string;
@@ -53,7 +55,8 @@
     editTask: (task: Task, trigger: HTMLButtonElement) => void;
     setStatus: (id: string, status: Status) => void;
     batchStatus?: (ids: string[], status: Status) => Promise<void>;
-    remindersEnabled?: boolean;
+    now: number;
+    reminderBell: Snippet;
   } = $props();
 
   let query = $state('');
@@ -65,7 +68,7 @@
   let layout = $state<'rows' | 'cards'>('rows');
   let pageSize = $state(20);
   let page = $state(1);
-  let notice = $state('');
+  let notice = $state<LocalizedMessage>();
   let addPanel: HTMLElement;
   let addTrigger: HTMLButtonElement;
   let groupsPanel: HTMLElement;
@@ -82,7 +85,7 @@
       (!project || task.project === project) && (!tag || task.tags?.includes(tag)) &&
       (!text || [task.title, task.description, names[task.project], ...(task.tags ?? [])].some(value => value?.toLowerCase().includes(text))));
     if (sort === 'deadline') found.sort((a, b) => (a.dueDate || '\uffff').localeCompare(b.dueDate || '\uffff') || (a.dueTime ?? '').localeCompare(b.dueTime ?? ''));
-    if (sort === 'name') found.sort((a, b) => a.title.localeCompare(b.title, 'zh-CN'));
+    if (sort === 'name') found.sort((a, b) => a.title.localeCompare(b.title, $language));
     if (sort === 'newest') found.reverse();
     if (groupBy === 'priority') found.sort((a, b) => priorityIndex(a) - priorityIndex(b));
     if (groupBy === 'status') found.sort((a, b) => statuses.indexOf(a.status) - statuses.indexOf(b.status));
@@ -92,8 +95,8 @@
   const currentPage = $derived(Math.min(page, lastPage));
   const pageTasks = $derived(matching.slice((currentPage - 1) * pageSize, currentPage * pageSize));
   const groups = $derived.by(() => {
-    if (groupBy === 'none') return [{ id: 'all', title: '全部任务', icon: List, tasks: pageTasks }];
-    if (groupBy === 'status') return statuses.map(status => ({ id: status, title: status, icon: CircleCheck, tasks: pageTasks.filter(task => task.status === status) }));
+    if (groupBy === 'none') return [{ id: 'all', title: $t('全部任务', 'All tasks'), icon: List, tasks: pageTasks }];
+    if (groupBy === 'status') return statuses.map(status => ({ id: status, title: statusLabel($t, status), icon: CircleCheck, tasks: pageTasks.filter(task => task.status === status) }));
     return priorities.map(group => ({ ...group, tasks: pageTasks.filter(task => taskPriority(task) === group.id) }));
   });
   const pageChecked = $derived(pageTasks.filter(task => checked.has(task.id)).length);
@@ -115,7 +118,7 @@
   function filtersChanged() {
     page = 1;
     checked.clear();
-    notice = '';
+    notice = undefined;
   }
 
   function resetFilters() {
@@ -154,8 +157,8 @@
     checked.clear();
     try {
       if (batchStatus) await batchStatus(ids, status); else for (const id of ids) setStatus(id, status);
-      notice = `已将 ${ids.length} 项任务设为${status}`;
-    } catch { notice = '批量更新失败，任务保持不变。'; }
+      notice = choose => choose(`已将 ${ids.length} 项任务设为${status}`, `Set ${ids.length} ${ids.length === 1 ? 'task' : 'tasks'} to ${statusLabel(choose, status)}`);
+    } catch { notice = choose => choose('批量更新失败，任务保持不变。', 'Batch update failed. Tasks were not changed.'); }
     event.currentTarget.value = '';
     document.getElementById('pw-task-select-page')?.focus();
   }
@@ -178,7 +181,7 @@
   {@const rank = priorities[priorityIndex(task)]}
   <li id={'pw-item-' + task.id} class="tl-row" data-tone={rank.id} tabindex="-1">
     <label class="tl-row-select">
-      <input type="checkbox" checked={checked.has(task.id)} aria-label={'选择 ' + task.title} onchange={({ currentTarget }) => {
+      <input type="checkbox" checked={checked.has(task.id)} aria-label={$t('选择 ', 'Select ') + task.title} onchange={({ currentTarget }) => {
         if (currentTarget.checked) checked.add(task.id); else checked.delete(task.id);
       }} />
     </label>
@@ -186,25 +189,25 @@
     <button type="button" class="tl-title" onclick={({ currentTarget }) => editTask(task, currentTarget)}>{task.title}</button>
     <span class="tl-date" class:today={task.dueDate === today}>
       <CalendarDays size={19} aria-hidden="true" />
-      {#if task.dueDate}<time datetime={task.dueTime ? `${task.dueDate}T${task.dueTime}` : task.dueDate}>{deadlineLabel(task.dueDate, task.dueTime, today)}</time>
-      {:else}<span>未设日期</span>{/if}
+      {#if task.dueDate}<time datetime={task.dueTime ? `${task.dueDate}T${task.dueTime}` : task.dueDate}>{deadlineLabel(task.dueDate, task.dueTime, today, $language)}</time>{#if isDue(task, now)}<small class="pw-due-label">{$t('已到时间', 'Due now')}</small>{/if}
+      {:else}<span>{$t('未设日期', 'No date')}</span>{/if}
     </span>
     <span class="tl-owner" title={owner} aria-label={owner} role="img"><TaskAvatar /></span>
-    <span class="tl-tag" class:empty={!task.tags?.length && !names[task.project]}>{task.tags?.[0] ?? names[task.project]}</span>
+    <span class="tl-tag" class:empty={!task.tags?.length && !names[task.project]}>{task.tags?.[0] ? tagLabel($t, task.tags[0]) : names[task.project]}</span>
     <div class="tl-row-actions">
       {#if rank.id === 'first'}
-        {#if task.status === '待办'}<button class="tl-row-quick" type="button" aria-label={'开始 ' + task.title} onclick={() => startTask(task)}><CirclePlay size={19} aria-hidden="true" /></button>{/if}
-        <button class="tl-row-quick" type="button" aria-label={'编辑 ' + task.title} onclick={({ currentTarget }) => editTask(task, currentTarget)}><Pencil size={19} aria-hidden="true" /></button>
+        {#if task.status === '待办'}<button class="tl-row-quick" type="button" aria-label={$t('开始 ', 'Start ') + task.title} onclick={() => startTask(task)}><CirclePlay size={19} aria-hidden="true" /></button>{/if}
+        <button class="tl-row-quick" type="button" aria-label={$t('编辑 ', 'Edit ') + task.title} onclick={({ currentTarget }) => editTask(task, currentTarget)}><Pencil size={19} aria-hidden="true" /></button>
       {/if}
-      <button type="button" aria-label={'更多操作 ' + task.title} popovertarget={'tl-actions-' + task.id}><Ellipsis size={20} aria-hidden="true" /></button>
+      <button type="button" aria-label={$t(`更多操作 ${task.title}`, `More actions for ${task.title}`)} popovertarget={'tl-actions-' + task.id}><Ellipsis size={20} aria-hidden="true" /></button>
       <div id={'tl-actions-' + task.id} class="tl-popover tl-row-menu" popover>
         <button type="button" onclick={({ currentTarget }) => {
           currentTarget.parentElement?.hidePopover();
           const trigger = document.querySelector<HTMLButtonElement>(`[popovertarget="tl-actions-${CSS.escape(task.id)}"]`);
           if (trigger) editTask(task, trigger);
-        }}>编辑任务</button>
+        }}>{$t('编辑任务', 'Edit task')}</button>
         {#each statuses.filter(status => status !== task.status) as status (status)}
-          <button type="button" onclick={({ currentTarget }) => { if (currentTarget.parentElement) void setRowStatus(task, status, currentTarget.parentElement); }}>设为{status}</button>
+          <button type="button" onclick={({ currentTarget }) => { if (currentTarget.parentElement) void setRowStatus(task, status, currentTarget.parentElement); }}>{$t(`设为${status}`, `Set to ${statusLabel($t, status)}`)}</button>
         {/each}
       </div>
     </div>
@@ -212,16 +215,16 @@
 {/snippet}
 
 <section class="tl-panel" aria-labelledby="tl-heading">
-  <TaskToolbar {tasks} {today} {remindersEnabled} bind:query searchChanged={filtersChanged} {reveal} />
+  <TaskToolbar {reminderBell} bind:query searchChanged={filtersChanged} />
 
   <div class="tl-heading">
-    <div><h1 id="tl-heading" bind:this={heading} tabindex="-1">任务清单</h1><p>管理所有任务，按优先级高效处理</p></div>
+    <div><h1 id="tl-heading" bind:this={heading} tabindex="-1">{$t('任务清单', 'Task list')}</h1><p>{$t('管理所有任务，按优先级高效处理', 'Manage and prioritize all your tasks')}</p></div>
     <div class="tl-add-actions">
-      <button type="button" class="tl-add" onclick={({ currentTarget }) => createTask(currentTarget)}><Plus size={20} aria-hidden="true" />添加任务</button>
-      <button type="button" class="tl-add-more" bind:this={addTrigger} aria-label="按优先级添加任务" popovertarget="tl-add-menu"><ChevronDown size={18} aria-hidden="true" /></button>
+      <button type="button" class="tl-add" onclick={({ currentTarget }) => createTask(currentTarget)}><Plus size={20} aria-hidden="true" />{$t('添加任务', 'Add task')}</button>
+      <button type="button" class="tl-add-more" bind:this={addTrigger} aria-label={$t('按优先级添加任务', 'Add task by priority')} popovertarget="tl-add-menu"><ChevronDown size={18} aria-hidden="true" /></button>
       <div id="tl-add-menu" class="tl-popover" popover bind:this={addPanel}>
         {#each priorities as item (item.id)}
-          <button type="button" onclick={() => { addPanel.hidePopover(); createTask(addTrigger, { priority: item.rank === '高' ? '高' : '普通', urgent: item.id === 'first' || item.id === 'urgent' }); }}>{item.title}</button>
+          <button type="button" onclick={() => { addPanel.hidePopover(); createTask(addTrigger, { priority: item.id === 'first' || item.id === 'plan' ? '高' : '普通', urgent: item.id === 'first' || item.id === 'urgent' }); }}>{item.title}</button>
         {/each}
       </div>
     </div>
@@ -229,73 +232,73 @@
 
   <div class="tl-body">
     <details class="tl-filters" open={filtersOpen}>
-      <summary>筛选与分类 <ChevronDown size={16} aria-hidden="true" /></summary>
+      <summary>{$t('筛选与分类', 'Filter and group')} <ChevronDown size={16} aria-hidden="true" /></summary>
       <div class="tl-filter-content">
-        <fieldset><legend>优先级</legend>
+        <fieldset><legend>{$t('优先级', 'Priority')}</legend>
           {#each priorities as item (item.id)}
             <button type="button" data-tone={item.id} aria-pressed={priority === item.id} onclick={() => { priority = priority === item.id ? '' : item.id; filtersChanged(); }}>
               <i class="tl-dot" aria-hidden="true"></i><span>{item.title}</span><span>{tasks.filter(task => taskPriority(task) === item.id).length}</span>
             </button>
           {/each}
         </fieldset>
-        <fieldset><legend>状态</legend>
+        <fieldset><legend>{$t('状态', 'Status')}</legend>
           {#each statusFilters as item (item.value)}
             <button type="button" aria-pressed={filter === item.value} onclick={() => { filter = item.value; filtersChanged(); }}>
               <item.icon size={17} aria-hidden="true" /><span>{item.title}</span><span>{tasks.filter(task => matchesStatus(task, item.value)).length}</span>
             </button>
           {/each}
           {#if filter === 'pending' || filter === '待验收'}
-            <button type="button" aria-pressed="true" onclick={() => { filter = ''; filtersChanged(); }}><CircleCheck size={17} aria-hidden="true" /><span>{filter === 'pending' ? '待处理' : filter}</span><span>{tasks.filter(task => matchesStatus(task, filter)).length}</span></button>
+            <button type="button" aria-pressed="true" onclick={() => { filter = ''; filtersChanged(); }}><CircleCheck size={17} aria-hidden="true" /><span>{filter === 'pending' ? $t('待处理', 'Pending') : statusLabel($t, filter)}</span><span>{tasks.filter(task => matchesStatus(task, filter)).length}</span></button>
           {/if}
         </fieldset>
-        <fieldset><legend>截止时间</legend>
+        <fieldset><legend>{$t('截止时间', 'Deadline')}</legend>
           {#each periods as item (item.value)}
             <button type="button" aria-pressed={due === item.value} onclick={() => { due = item.value; filtersChanged(); }}>
               <CalendarDays size={17} aria-hidden="true" /><span>{item.title}</span><span>{item.value ? tasks.filter(task => matchesDate(task, item.value)).length : ''}</span>
             </button>
           {/each}
         </fieldset>
-        <details class="tl-more"><summary>更多筛选 <ChevronDown size={15} aria-hidden="true" /></summary>
-          <label>任务状态<select bind:value={filter} onchange={filtersChanged}><option value="">全部状态</option><option value="pending">待处理</option>{#each statuses as item (item)}<option>{item}</option>{/each}</select></label>
-          <label>关联项目<select bind:value={project} onchange={filtersChanged}><option value="">全部项目</option>{#each projects as item (item.id)}<option value={item.id}>{item.name}</option>{/each}</select></label>
-          <label>标签<select bind:value={tag} onchange={filtersChanged}><option value="">全部标签</option>{#each tags as item (item)}<option>{item}</option>{/each}</select></label>
-          <button type="button" onclick={resetFilters}>清除筛选</button>
+        <details class="tl-more"><summary>{$t('更多筛选', 'More filters')} <ChevronDown size={15} aria-hidden="true" /></summary>
+          <label>{$t('任务状态', 'Task status')}<select bind:value={filter} onchange={filtersChanged}><option value="">{$t('全部状态', 'All statuses')}</option><option value="pending">{$t('待处理', 'Pending')}</option>{#each statuses as item (item)}<option value={item}>{statusLabel($t, item)}</option>{/each}</select></label>
+          <label>{$t('关联项目', 'Project')}<select bind:value={project} onchange={filtersChanged}><option value="">{$t('全部项目', 'All projects')}</option>{#each projects as item (item.id)}<option value={item.id}>{item.name}</option>{/each}</select></label>
+          <label>{$t('标签', 'Tag')}<select bind:value={tag} onchange={filtersChanged}><option value="">{$t('全部标签', 'All tags')}</option>{#each tags as item (item)}<option value={item}>{tagLabel($t, item)}</option>{/each}</select></label>
+          <button type="button" onclick={resetFilters}>{$t('清除筛选', 'Clear filters')}</button>
         </details>
       </div>
     </details>
 
-    <section class="tl-workspace" aria-label="任务列表">
+    <section class="tl-workspace" aria-label={$t('任务列表', 'Tasks')}>
       <div class="tl-tools">
         {#if scope}
-          <button class="tl-scope" type="button" onclick={() => { scope = ''; filtersChanged(); }} aria-label="清除工作台筛选">{scope === 'due' ? '今日到期' : scope === 'urgent' ? '紧急待办' : '今日完成'} ×</button>
+          <button class="tl-scope" type="button" onclick={() => { scope = ''; filtersChanged(); }} aria-label={$t('清除工作台筛选', 'Clear workbench filter')}>{scope === 'due' ? $t('今日到期', 'Due today') : scope === 'urgent' ? $t('紧急待办', 'Urgent tasks') : $t('今日完成', 'Completed today')} ×</button>
         {/if}
-        {#if project}<button class="tl-scope" type="button" onclick={() => { project = ''; filtersChanged(); }} aria-label="清除项目筛选">{names[project] ?? '未知项目'} ×</button>{/if}
-        <label><input id="pw-task-select-page" type="checkbox" checked={pageTasks.length > 0 && pageChecked === pageTasks.length} indeterminate={pageChecked > 0 && pageChecked < pageTasks.length} disabled={!pageTasks.length} onchange={({ currentTarget }) => selectPage(currentTarget.checked)} />全选</label>
-        <select aria-label="批量操作" disabled={!checked.size} onchange={bulkStatus}><option value="">批量操作</option>{#each statuses as item (item)}<option value={item}>设为{item}</option>{/each}</select>
-        <select aria-label="排序" bind:value={sort} onchange={() => page = 1}><option value="default">排序</option><option value="deadline">截止时间</option><option value="name">任务名称</option><option value="newest">最近添加</option></select>
-        <select aria-label="分组" bind:value={groupBy} onchange={() => page = 1}><option value="priority">分组</option><option value="status">按状态</option><option value="none">不分组</option></select>
-        <div class="tl-layout" role="group" aria-label="显示方式">
-          <button type="button" aria-pressed={layout === 'rows'} onclick={() => layout = 'rows'}><List size={19} aria-hidden="true" />列表</button>
-          <button type="button" aria-pressed={layout === 'cards'} onclick={() => layout = 'cards'}><LayoutGrid size={17} aria-hidden="true" />卡片</button>
+        {#if project}<button class="tl-scope" type="button" onclick={() => { project = ''; filtersChanged(); }} aria-label={$t('清除项目筛选', 'Clear project filter')}>{names[project] ?? $t('未知项目', 'Unknown project')} ×</button>{/if}
+        <label><input id="pw-task-select-page" type="checkbox" checked={pageTasks.length > 0 && pageChecked === pageTasks.length} indeterminate={pageChecked > 0 && pageChecked < pageTasks.length} disabled={!pageTasks.length} onchange={({ currentTarget }) => selectPage(currentTarget.checked)} />{$t('全选', 'Select all')}</label>
+        <select aria-label={$t('批量操作', 'Bulk actions')} disabled={!checked.size} onchange={bulkStatus}><option value="">{$t('批量操作', 'Bulk actions')}</option>{#each statuses as item (item)}<option value={item}>{$t(`设为${item}`, `Set to ${statusLabel($t, item)}`)}</option>{/each}</select>
+        <select aria-label={$t('排序', 'Sort')} bind:value={sort} onchange={() => page = 1}><option value="default">{$t('排序', 'Sort')}</option><option value="deadline">{$t('截止时间', 'Deadline')}</option><option value="name">{$t('任务名称', 'Task name')}</option><option value="newest">{$t('最近添加', 'Newest first')}</option></select>
+        <select aria-label={$t('分组', 'Group')} bind:value={groupBy} onchange={() => page = 1}><option value="priority">{$t('按优先级', 'By priority')}</option><option value="status">{$t('按状态', 'By status')}</option><option value="none">{$t('不分组', 'No grouping')}</option></select>
+        <div class="tl-layout" role="group" aria-label={$t('显示方式', 'Display layout')}>
+          <button type="button" aria-pressed={layout === 'rows'} onclick={() => layout = 'rows'}><List size={19} aria-hidden="true" />{$t('列表', 'List')}</button>
+          <button type="button" aria-pressed={layout === 'cards'} onclick={() => layout = 'cards'}><LayoutGrid size={17} aria-hidden="true" />{$t('卡片', 'Cards')}</button>
         </div>
       </div>
       <div class="tl-groups" class:cards={layout === 'cards'} bind:this={groupsPanel}>
         {#each groups.filter(group => group.tasks.length) as group (group.id)}
           <section class="tl-group" data-tone={group.id} aria-labelledby={'tl-group-' + group.id}>
-            <header><group.icon size={25} aria-hidden="true" /><h2 id={'tl-group-' + group.id}>{group.title}</h2><span>（{group.tasks.length} 项）</span></header>
+            <header><group.icon size={25} aria-hidden="true" /><h2 id={'tl-group-' + group.id}>{group.title}</h2><span>{$t(`（${group.tasks.length} 项）`, `(${group.tasks.length})`)}</span></header>
             <ul>{#each group.tasks as task (task.id)}{@render row(task)}{/each}</ul>
           </section>
         {:else}
-          <div class="tl-empty"><List size={28} aria-hidden="true" /><p>没有符合条件的任务</p><button type="button" onclick={resetFilters}>清除筛选</button></div>
+          <div class="tl-empty"><List size={28} aria-hidden="true" /><p>{$t('没有符合条件的任务', 'No matching tasks')}</p><button type="button" onclick={resetFilters}>{$t('清除筛选', 'Clear filters')}</button></div>
         {/each}
       </div>
       <footer class="tl-pagination">
-        <span aria-live="polite">{notice || `已选择 ${checked.size} 项任务`}</span>
-        <div><span>共 {matching.length} 项</span>
-          <button type="button" aria-label="上一页" disabled={currentPage <= 1} onclick={() => goToPage(currentPage - 1)}><ChevronLeft size={17} aria-hidden="true" /></button>
+        <span aria-live="polite">{notice?.($t) ?? $t(`已选择 ${checked.size} 项任务`, `${checked.size} tasks selected`)}</span>
+        <div><span>{$t(`共 ${matching.length} 项`, `${matching.length} total`)}</span>
+          <button type="button" aria-label={$t('上一页', 'Previous page')} disabled={currentPage <= 1} onclick={() => goToPage(currentPage - 1)}><ChevronLeft size={17} aria-hidden="true" /></button>
           <span class="tl-page" aria-current="page">{currentPage}</span>
-          <button type="button" aria-label="下一页" disabled={currentPage >= lastPage} onclick={() => goToPage(currentPage + 1)}><ChevronRight size={17} aria-hidden="true" /></button>
-          <select aria-label="每页任务数" bind:value={pageSize} onchange={() => goToPage(1)}>{#each [20, 50, 100] as size (size)}<option value={size}>{size} / 页</option>{/each}</select>
+          <button type="button" aria-label={$t('下一页', 'Next page')} disabled={currentPage >= lastPage} onclick={() => goToPage(currentPage + 1)}><ChevronRight size={17} aria-hidden="true" /></button>
+          <select aria-label={$t('每页任务数', 'Tasks per page')} bind:value={pageSize} onchange={() => goToPage(1)}>{#each [20, 50, 100] as size (size)}<option value={size}>{size} / {$t('页', 'page')}</option>{/each}</select>
         </div>
       </footer>
     </section>

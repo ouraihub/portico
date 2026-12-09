@@ -11,6 +11,7 @@
   import StickyNote from '@lucide/svelte/icons/sticky-note';
   import { type Entry } from './model.js';
   import { api } from './api.js';
+  import { language, t } from './locale.js';
 
   type Kind = 'files' | 'reviews' | 'notes';
   let { kind, entries, query, today, create, edit, remove, update }: {
@@ -32,6 +33,10 @@
   const pageSize = 6;
   const search = $derived(query.trim().toLowerCase());
   const tabs = $derived(kind === 'files' ? fileTabs : kind === 'reviews' ? reviewTabs : noteTabs);
+  const tabLabels = $derived({
+    '全部': $t('全部', 'All'), '文档': $t('文档', 'Documents'), '图片': $t('图片', 'Images'), '代码': $t('代码', 'Code'), '其他': $t('其他', 'Other'),
+    '进行中': $t('进行中', 'In progress'), '已完成': $t('已完成', 'Completed'), '仅自己': $t('仅自己', 'Only me'), '团队共享': $t('团队共享', 'Shared with team'),
+  });
   function fileCategory(item: Entry) {
     return fileTabs.slice(1).find(value => value === item.category) ?? '其他';
   }
@@ -52,13 +57,14 @@
     const month = today.slice(0, 7);
     const inWindow = (item: Entry) => item.date?.slice(0, 7) === month;
     return [
-      { label: '本月复盘', value: entries.filter(inWindow).length, tone: 'blue' },
-      { label: '已完成', value: entries.filter(item => inWindow(item) && item.completed).length, tone: 'green' },
-      { label: '进行中', value: entries.filter(item => inWindow(item) && !item.completed).length, tone: 'orange' },
+      { label: $t('本月复盘', 'Reviews this month'), value: entries.filter(inWindow).length, tone: 'blue' },
+      { label: tabLabels['已完成'], value: entries.filter(item => inWindow(item) && item.completed).length, tone: 'green' },
+      { label: tabLabels['进行中'], value: entries.filter(item => inWindow(item) && !item.completed).length, tone: 'orange' },
     ];
   });
-  const dateFormat = new Intl.DateTimeFormat('zh-CN', { month: 'short', day: 'numeric' });
-  function dateLabel(value: string) { return value === today ? '今天' : dateFormat.format(new Date(`${value}T12:00`)); }
+  const dateFormat = $derived(new Intl.DateTimeFormat($language, { month: 'short', day: 'numeric' }));
+  const countFormat = $derived(new Intl.NumberFormat($language));
+  function dateLabel(value: string) { return value === today ? $t('今天', 'Today') : dateFormat.format(new Date(`${value}T12:00`)); }
   function iconFor(item: Entry) {
     if (kind === 'notes') return StickyNote;
     if (kind === 'files') return Folder;
@@ -68,24 +74,24 @@
   function toggleReview(item: Entry) { update({ ...item, completed: !item.completed }); }
 </script>
 
-<section class={'workspace-records workspace-records-' + kind} aria-label={kind === 'files' ? '资料归档列表' : kind === 'reviews' ? '复盘列表' : '工作纪要列表'}>
+<section class={'workspace-records workspace-records-' + kind} aria-label={kind === 'files' ? $t('资料归档列表', 'Archived files') : kind === 'reviews' ? $t('复盘列表', 'Reviews') : $t('工作纪要列表', 'Work notes')}>
   <header class="records-toolbar">
-    <div class="records-tabs" role="group" aria-label="筛选记录">
-      {#each tabs as item (item)}<button type="button" aria-pressed={tab === item} onclick={() => setTab(item)}>{item}</button>{/each}
+    <div class="records-tabs" role="group" aria-label={$t('筛选记录', 'Filter records')}>
+      {#each tabs as item (item)}<button type="button" aria-pressed={tab === item} onclick={() => setTab(item)}>{tabLabels[item]}</button>{/each}
     </div>
   </header>
 
   {#if kind === 'reviews'}
-    <div class="review-metrics" aria-label="复盘统计">
-      {#each reviewMetrics as metric (metric.label)}
+    <div class="review-metrics" aria-label={$t('复盘统计', 'Review statistics')}>
+      {#each reviewMetrics as metric (metric.tone)}
         <div class={'review-metric metric-' + metric.tone}>
           {#if metric.tone === 'blue'}<ChartNoAxesColumnIncreasing size={22} aria-hidden="true" />{:else if metric.tone === 'green'}<Check size={22} aria-hidden="true" />{:else}<CalendarDays size={22} aria-hidden="true" />{/if}
-          <strong>{metric.value}</strong><span>{metric.label}</span>
+          <strong>{countFormat.format(metric.value)}</strong><span>{metric.label}</span>
         </div>
       {/each}
     </div>
   {/if}
-  {#if kind === 'reviews'}<h2 class="records-subtitle">复盘列表</h2>{/if}
+  {#if kind === 'reviews'}<h2 class="records-subtitle">{$t('复盘列表', 'Reviews')}</h2>{/if}
 
   <div class="records-list">
     {#each paged as item (item.id)}
@@ -94,25 +100,25 @@
         <span class="record-icon"><Icon size={21} aria-hidden="true" /></span>
         <div class="record-main"><h2>{item.title}</h2>{#if item.detail || (item.fileName && item.fileName !== item.title)}<p>{[item.detail, item.fileName !== item.title ? item.fileName : undefined].filter(Boolean).join(' · ')}</p>{/if}</div>
         <div class="record-meta">
-          <span>{kind === 'files' ? fileCategory(item) : kind === 'reviews' ? (item.completed ? '已完成' : '进行中') : (item.shared ? '团队共享' : '仅自己')}</span>
-          {#if kind === 'files' && !item.hasAttachment}<span>无附件</span>{/if}
+          <span>{tabLabels[kind === 'files' ? fileCategory(item) : kind === 'reviews' ? (item.completed ? '已完成' : '进行中') : (item.shared ? '团队共享' : '仅自己')]}</span>
+          {#if kind === 'files' && !item.hasAttachment}<span>{$t('无附件', 'No attachment')}</span>{/if}
           {#if item.date}<time datetime={item.date}>{dateLabel(item.date)}</time>{/if}
         </div>
         <div class="record-actions">
-          {#if kind === 'reviews'}<button type="button" aria-label={(item.completed ? '标记进行中 ' : '完成 ') + item.title} title={item.completed ? '标记进行中' : '标记已完成'} onclick={() => toggleReview(item)}>{#if item.completed}<Check size={17} aria-hidden="true" />{:else}<Circle size={17} aria-hidden="true" />{/if}</button>{/if}
-          {#if kind === 'files' && item.hasAttachment}<a href={api.attachment(item.id)} download={item.fileName || item.title} aria-label={'下载 ' + item.title} title="下载"><Download size={17} aria-hidden="true" /></a>{/if}
-          <button type="button" aria-label={'编辑 ' + item.title} title="编辑" onclick={() => edit(item)}><Pencil size={17} aria-hidden="true" /></button>
-          <button type="button" aria-label={'删除 ' + item.title} title="删除" onclick={() => remove(item)}><Trash2 size={17} aria-hidden="true" /></button>
+          {#if kind === 'reviews'}<button type="button" aria-label={item.completed ? $t(`标记进行中 ${item.title}`, `Mark ${item.title} as in progress`) : $t(`完成 ${item.title}`, `Complete ${item.title}`)} title={item.completed ? $t('标记进行中', 'Mark as in progress') : $t('标记已完成', 'Mark as completed')} onclick={() => toggleReview(item)}>{#if item.completed}<Check size={17} aria-hidden="true" />{:else}<Circle size={17} aria-hidden="true" />{/if}</button>{/if}
+          {#if kind === 'files' && item.hasAttachment}<a href={api.attachment(item.id)} download={item.fileName || item.title} aria-label={$t(`下载 ${item.title}`, `Download ${item.title}`)} title={$t('下载', 'Download')}><Download size={17} aria-hidden="true" /></a>{/if}
+          <button type="button" aria-label={$t(`编辑 ${item.title}`, `Edit ${item.title}`)} title={$t('编辑', 'Edit')} onclick={() => edit(item)}><Pencil size={17} aria-hidden="true" /></button>
+          <button type="button" aria-label={$t(`删除 ${item.title}`, `Delete ${item.title}`)} title={$t('删除', 'Delete')} onclick={() => remove(item)}><Trash2 size={17} aria-hidden="true" /></button>
         </div>
       </article>
     {:else}
       <div class="records-empty">
-        <p>{entries.length ? '没有匹配的记录' : '暂无记录'}</p>
-        {#if !entries.length && !search}<button type="button" class="ws-add" onclick={create}><Plus size={17} aria-hidden="true" />{kind === 'files' ? '上传' : kind === 'reviews' ? '发起复盘' : '新建纪要'}</button>{/if}
+        <p>{entries.length ? $t('没有匹配的记录', 'No matching records') : $t('暂无记录', 'No records yet')}</p>
+        {#if !entries.length && !search}<button type="button" class="ws-add" onclick={create}><Plus size={17} aria-hidden="true" />{kind === 'files' ? $t('上传', 'Upload') : kind === 'reviews' ? $t('发起复盘', 'Start a review') : $t('新建纪要', 'New note')}</button>{/if}
       </div>
     {/each}
   </div>
   {#if kind === 'files'}
-    <nav class="records-pagination" aria-label="记录分页"><span>共 {visible.length} 项</span><button type="button" disabled={currentPage === 1} onclick={() => page = currentPage - 1}>上一页</button><span role="status">{currentPage} / {pages}</span><button type="button" disabled={currentPage === pages} onclick={() => page = currentPage + 1}>下一页</button></nav>
+    <nav class="records-pagination" aria-label={$t('记录分页', 'Records pagination')}><span>{$t(`共 ${countFormat.format(visible.length)} 项`, `${countFormat.format(visible.length)} ${visible.length === 1 ? 'record' : 'records'}`)}</span><button type="button" disabled={currentPage === 1} onclick={() => page = currentPage - 1}>{$t('上一页', 'Previous')}</button><span role="status">{countFormat.format(currentPage)} / {countFormat.format(pages)}</span><button type="button" disabled={currentPage === pages} onclick={() => page = currentPage + 1}>{$t('下一页', 'Next')}</button></nav>
   {/if}
 </section>

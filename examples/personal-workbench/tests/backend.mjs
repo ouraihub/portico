@@ -63,6 +63,41 @@ assert.equal((await data('/api/tasks', { cookie: alice })).find(t => t.id === ta
 await request(`/api/projects/${project.id}`, { cookie: alice, method: 'DELETE', status: 204 });
 assert.equal((await data('/api/tasks', { cookie: alice })).find(t => t.id === task.id).project, '');
 
+const clock = await data('/api/workspace', { cookie: alice });
+const utc = (date, time) => Date.parse(`${date}T${time}:00Z`) / 1000 - clock.utcOffsetMinutes * 60;
+const ack = (task, cookie = alice, status = 204) => request(`/api/tasks/${task.id}/reminder-ack`, {
+  cookie, status, method: 'PUT', body: { version: task.reminderVersion, at: task.reminderAt },
+});
+assert.ok(Math.abs(clock.serverTime - Date.now() / 1000) < 30);
+const dateOnly = await post('/api/tasks', { title: '仅日期', dueDate: '2031-05-14' });
+assert.equal(dateOnly.reminderAt, null);
+await request('/api/tasks', { cookie: alice, method: 'POST', status: 400, body: { title: '缺少钟点', dueDate: '2031-05-14', reminderMinutes: 0 } });
+await request('/api/tasks', { cookie: alice, method: 'POST', status: 400, body: { title: '无效提前量', dueDate: '2032-02-29', dueTime: '00:05', reminderMinutes: 2 } });
+const future = await post('/api/tasks', { title: '跨日提醒', dueDate: '2096-02-29', dueTime: '00:05', reminderMinutes: 15 });
+assert.equal(future.dueAt, utc('2096-02-29', '00:05'));
+assert.equal(future.reminderAt, future.dueAt - 900);
+await ack(future, alice, 409);
+const interview = await post('/api/tasks', { title: '面试提醒', dueDate: '2020-05-14', dueTime: '16:30', reminderMinutes: 0 });
+const interviewUrl = `/api/tasks/${interview.id}`;
+assert.equal(interview.reminderAt, utc('2020-05-14', '16:30'));
+await ack(interview, bob, 404);
+await ack(interview);
+await ack(interview);
+const confirmed = (await data('/api/workspace', { cookie: alice })).workspace.tasks.find(t => t.id === interview.id);
+assert.equal(confirmed.reminderAcknowledged, true);
+assert.equal((await patch(interviewUrl, { title: '只改标题' })).reminderAcknowledged, true);
+const moved = await patch(interviewUrl, { dueTime: '16:40' });
+assert.equal(moved.reminderAt, interview.reminderAt + 600);
+assert.equal(moved.reminderAcknowledged, false);
+await ack(interview, alice, 409);
+await patch(interviewUrl, { status: '已完成' });
+await ack(moved, alice, 409);
+const clearedReminder = await patch(interviewUrl, { dueDate: null });
+assert.equal(clearedReminder.reminderMinutes, null);
+assert.equal(clearedReminder.reminderAt, null);
+await request(interviewUrl, { cookie: alice, method: 'DELETE', status: 204 });
+await ack(moved, alice, 404);
+
 const file = Buffer.alloc(512 * 1024, 0xa7);
 const entry = await post('/api/entries', { kind: 'files', title: '归档', fileName: '附件.bin', attachmentBase64: file.toString('base64') });
 assert.equal(entry.hasAttachment, true);
@@ -84,6 +119,9 @@ const message = await post('/api/messages', { text: '讨论' });
 for (let i = 0; i < 2; i++) assert.equal((await data(`/api/messages/${message.id}/like`, { cookie: alice, method: 'PUT', body: { liked: true } })).liked, true);
 const settings = { name: '验收工作台', compact: true, notifications: { tasks: true, messages: false, email: false }, startInCalendar: true };
 assert.deepEqual(await data('/api/settings', { method: 'PUT', cookie: alice, body: settings }), settings);
+const resetName = { ...settings, name: '' };
+assert.deepEqual(await data('/api/settings', { method: 'PUT', cookie: alice, body: resetName }), resetName);
+assert.equal((await data('/api/workspace', { cookie: alice })).workspace.name, '');
 
 const legacy = { projects: [{ id: 'p1', name: '旧项目', detail: '' }], tasks: [{ id: 't1', project: 'p1', title: '旧任务', status: '已完成', priority: '普通', createdOn: '2025-01-01', completedOn: '2025-01-02' }], schedule: [], files: [], reviews: [], notes: [], people: [], name: '旧工作台', compact: false };
 const importOptions = { method: 'POST', cookie: alice, body: legacy };

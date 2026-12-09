@@ -2,16 +2,37 @@ import { mount, unmount } from 'svelte';
 import Login from './Login.svelte';
 import Register from './Register.svelte';
 import PersonalWorkbench from './PersonalWorkbench.svelte';
+import { language, t, type Translator } from './locale.js';
 
 type Page = 'login' | 'register' | 'workbench';
 
 const target = document.querySelector('#personal-workbench')!;
 let current: Record<string, unknown> | undefined;
 let activePage: Page | undefined;
+let choose: Translator;
+const titles = {
+  login: ['登录 · AutoOwl', 'Sign in · AutoOwl'],
+  register: ['注册 · AutoOwl', 'Sign up · AutoOwl'],
+  workbench: ['个人工作台 · Portico', 'Workbench · Portico'],
+} as const;
+
+function updateTitle(page: Page) {
+  const [zh, en] = titles[page];
+  document.title = choose(zh, en);
+}
+
+language.subscribe(locale => {
+  document.documentElement.lang = locale;
+});
+t.subscribe(next => {
+  choose = next;
+  if (activePage) updateTitle(activePage);
+});
 
 function render(page: Page) {
   if (page === activePage) return;
   activePage = page;
+  updateTitle(page);
   if (current) { unmount(current); current = undefined; }
   target.replaceChildren();
   const switchTo = (next: Page) => {
@@ -19,16 +40,9 @@ function render(page: Page) {
     history.pushState(null, '', next === 'login' ? '/login' : '/register');
     render(next);
   };
-  if (page === 'login') {
-    document.title = '登录 · AutoOwl';
-    current = mount(Login, { target, props: { switchTo } });
-  } else if (page === 'register') {
-    document.title = '注册 · AutoOwl';
-    current = mount(Register, { target, props: { switchTo } });
-  } else {
-    document.title = '个人工作台 · Portico';
-    current = mount(PersonalWorkbench, { target });
-  }
+  if (page === 'login') current = mount(Login, { target, props: { switchTo } });
+  else if (page === 'register') current = mount(Register, { target, props: { switchTo } });
+  else current = mount(PersonalWorkbench, { target });
 }
 
 function pageFromLocation(): Page {

@@ -1,4 +1,5 @@
 import { localDate, type Task } from './model.js';
+import type { Language } from './locale.js';
 
 export type TaskScope = '' | 'due' | 'urgent' | 'done';
 
@@ -24,9 +25,9 @@ export function taskPriority(task: Task) {
   return task.urgent ? 'urgent' : 'later';
 }
 
-const dateLabel = new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric' });
+const dates = { 'zh-CN': new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric' }), en: new Intl.DateTimeFormat('en', { month: 'long', day: 'numeric' }) };
 
-export function deadlineLabel(date: string, time: string | undefined, today: string) {
-  const day = date === today ? '今天' : dateLabel.format(new Date(`${date}T12:00`));
+export function deadlineLabel(date: string, time: string | undefined, today: string, locale: Language) {
+  const day = date === today ? (locale === 'en' ? 'Today' : '今天') : dates[locale].format(new Date(`${date}T12:00`));
   return time ? `${day} ${time}` : day;
 }

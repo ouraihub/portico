@@ -97,6 +97,11 @@ body { background: var(--canvas); color: var(--ink); }
   .pw-nav a:hover, .pw-menu-drawer button:hover { background: var(--sidebar-hover); }
   .pw-nav a[aria-current] { background: var(--on-sidebar); color: var(--sidebar); font-weight: 750; }
   :is(.pw-sidebar, .pw-menu-drawer) :is(a, button):focus-visible { outline-color: var(--on-sidebar); }
+  .pw-language { min-height: var(--form-control-height); max-width: 100%; padding-inline: var(--space-3); border: 1px solid var(--line); border-radius: var(--control-radius); background: var(--surface); color: var(--ink); }
+  .pw-signout { display: inline-flex; align-items: center; gap: var(--space-2); justify-content: center; min-height: var(--form-control-height); padding-inline: var(--space-3); border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: var(--control-radius); white-space: nowrap; }
+  .pw-signout:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+  .pw-account-actions { display: flex; flex-wrap: wrap; grid-column: 1 / -1; justify-content: end; gap: var(--space-2); }
+  .pw-mobile-actions { display: flex; align-items: center; flex-wrap: wrap; justify-content: end; gap: var(--space-2); }
   html:has(.pw-menu-drawer[open]) { overflow-y: hidden; }
   .pw-menu-drawer { position: fixed; inset: 0 auto 0 0; width: min(var(--drawer-width), 100% - var(--space-8)); max-height: none; height: 100dvh; margin: 0; padding: var(--space-4) var(--space-3); overflow-y: auto; background: var(--sidebar); color: var(--on-sidebar); }
   .pw-menu-drawer::backdrop { background: var(--overlay); }
@@ -293,6 +298,22 @@ body { background: var(--canvas); color: var(--ink); }
   .pw-task-form footer button[type=submit]:hover { background: color-mix(in srgb, var(--matrix-accent), var(--ink) 12%); }
   .pw-task-form-body { display: grid; align-content: start; gap: var(--space-4); padding: var(--space-4) var(--space-6); overflow-y: auto; }
   .pw-task-field { display: grid; gap: var(--space-1); min-width: 0; font-size: var(--text-label); font-weight: 650; }
+  .pw-task-schedule, .pw-task-calendar { display: grid; gap: var(--space-2); }
+  .pw-task-calendar { justify-items: start; }
+  .pw-task-schedule small, .pw-task-calendar small { color: var(--subtle); font-size: var(--text-label); }
+  .pw-task-form select:disabled { color: var(--subtle); background: var(--soft); }
+  .pw-reminder-toast { position: fixed; inset: auto var(--space-4) var(--space-4) auto; z-index: 10; display: grid; gap: var(--space-3); width: min(var(--dialog-width), calc(100% - var(--space-8))); padding: var(--space-4); border: 1px solid var(--line); border-inline-start: var(--space-1) solid var(--matrix-accent); border-radius: var(--panel-radius); background: var(--surface); color: var(--ink); box-shadow: 0 var(--space-2) var(--space-8) var(--tl-shadow); }
+  .pw-reminder-toast p { display: grid; gap: var(--space-1); overflow-wrap: anywhere; }
+  .pw-reminder-toast p span, .pw-reminder-list small { color: var(--subtle); font-size: var(--text-label); }
+  .pw-reminder-toast div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
+  .pw-reminder-list h3 { margin-block: var(--space-2); color: var(--subtle); font-size: var(--text-label); }
+  .pw-reminder-list li { display: flex; align-items: center; gap: var(--space-2); border-block-end: 1px solid var(--line); }
+  .pw-reminder-list li button { padding: var(--space-2); text-align: start; }
+  .pw-reminder-list li button:hover { background: var(--soft); }
+  .pw-reminder-list li button:first-child { display: grid; flex: 1; overflow-wrap: anywhere; }
+  .pw-reminder-list li button:last-child { flex: none; color: var(--primary); }
+  .pw-due-label { color: var(--danger); font-size: var(--text-small); }
+  :is(.tl-date, .dash-deadline):has(.pw-due-label) { flex-wrap: wrap; }
   .pw-task-form :is(input:not([type=radio]), textarea, select) { width: 100%; min-width: 0; min-height: var(--form-control-height); padding: var(--space-2) var(--space-3); border: 1px solid var(--matrix-line); border-radius: var(--control-radius); background: var(--surface); color: var(--ink); font-weight: 400; }
   .pw-task-field-icon { position: relative; display: block; }
   .pw-task-field-icon > svg { position: absolute; inset: 50% auto auto var(--space-3); transform: translateY(-50%); color: var(--matrix-axis); pointer-events: none; }
@@ -363,6 +384,8 @@ body { background: var(--canvas); color: var(--ink); }
     .pw-brand { margin-block-end: var(--space-3); }
     .pw-menu { display: none; }
     .pw-nav-desktop { display: grid; }
+    .pw-mobile-actions { display: none; }
+    .pw-account-actions { flex-direction: column; margin-block-start: auto; padding: var(--space-2); }
     .board-shell { background: var(--matrix-tabs); }
     .board-shell .pw-main { width: 100%; padding: var(--space-3) var(--space-2) var(--space-6) 0; }
     .pw-task-drawer { inset: var(--space-3) var(--space-1) var(--space-6) auto; width: var(--matrix-drawer-width); height: auto; border-radius: var(--panel-radius); }

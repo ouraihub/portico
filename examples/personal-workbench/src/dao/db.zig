@@ -39,8 +39,8 @@ pub const Db = struct {
             break :blk query.int(0);
         };
         switch (version) {
-            0 => try conn.exec(@embedFile("accounts.sql") ++ @embedFile("tasks.sql") ++ @embedFile("records.sql") ++ "PRAGMA user_version=1;"),
-            1 => {},
+            0 => try conn.exec(@embedFile("accounts.sql") ++ @embedFile("tasks.sql") ++ @embedFile("records.sql") ++ "PRAGMA user_version=2;"),
+            2 => {},
             else => return error.UnsupportedSchema,
         }
         try conn.exec("COMMIT");
@@ -129,5 +129,10 @@ pub const Stmt = struct {
 
     pub fn int(self: Stmt, index: c_int) i64 {
         return sqlite.sqlite3_column_int64(self.handle, index);
+    }
+
+    pub fn intOptional(self: Stmt, index: c_int) ?i64 {
+        if (sqlite.sqlite3_column_type(self.handle, index) == sqlite.SQLITE_NULL) return null;
+        return self.int(index);
     }
 };

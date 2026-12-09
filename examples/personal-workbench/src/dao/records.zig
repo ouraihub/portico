@@ -144,7 +144,7 @@ pub fn getSettings(conn: Conn, a: Arena, user: []const u8) !Settings {
     const q = try conn.prepare("SELECT name,compact,notify_tasks,notify_messages,notify_email,start_in_calendar FROM settings WHERE user_id=?1");
     defer q.deinit();
     try q.bind(1, user);
-    if (!try q.step()) return .{ .name = "工作伙伴", .compact = false, .notifications = .{ .tasks = true, .messages = true, .email = false }, .startInCalendar = false };
+    if (!try q.step()) return .{ .name = "", .compact = false, .notifications = .{ .tasks = true, .messages = true, .email = false }, .startInCalendar = false };
     return .{ .name = try text(q, a, 0), .compact = q.int(1) != 0, .notifications = .{ .tasks = q.int(2) != 0, .messages = q.int(3) != 0, .email = q.int(4) != 0 }, .startInCalendar = q.int(5) != 0 };
 }
 pub fn putSettings(conn: Conn, user: []const u8, v: Settings) !void {

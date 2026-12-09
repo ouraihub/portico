@@ -1,7 +1,8 @@
 import type { Appointment, Entry, Project, Status, Task, TeamMessage, WorkspaceData, WorkspaceNotifications } from './model.js';
+import type { Translator } from './locale.js';
 
 export type Account = { id: string; email: string; name: string };
-export type WorkspaceResponse = { today: string; utcOffsetMinutes: number; workspace: WorkspaceData };
+export type WorkspaceResponse = { today: string; utcOffsetMinutes: number; serverTime: number; workspace: WorkspaceData };
 export type Settings = { name: string; compact: boolean; notifications: WorkspaceNotifications; startInCalendar: boolean };
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -11,11 +12,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     headers: { ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...(init.headers ?? {}) },
   });
   if (!response.ok) {
-    let message = `请求失败（${response.status}）`;
-    try { const body = await response.json(); message = body.message || body.error?.message || message; } catch { /* non-JSON error */ }
-    const error = new Error(message) as Error & { status?: number };
-    error.status = response.status;
-    throw error;
+    throw new HttpError(response.status, path);
   }
   if (response.status === 204) return undefined as T;
   const body = await response.json();
@@ -36,6 +33,7 @@ export const api = {
   saveSettings: (value: Settings) => request<Settings>('/api/settings', { method: 'PUT', body: JSON.stringify(value) }),
   createTask: (value: Omit<Task, 'id' | 'status'> & { status?: '待办' | '进行中' }) => request<Task>('/api/tasks', json(value)),
   updateTask: (id: string, value: Record<string, unknown>) => request<Task>(`/api/tasks/${encodeURIComponent(id)}`, patch(value)),
+  acknowledgeReminder: (id: string, version: number, at: number) => request<void>(`/api/tasks/${encodeURIComponent(id)}/reminder-ack`, { method: 'PUT', body: JSON.stringify({ version, at }) }),
   batchStatus: (ids: string[], status: Status) => request<Task[]>('/api/tasks/batch-status', patch({ ids, status })),
   createProject: (value: Omit<Project, 'id'>) => request<Project>('/api/projects', json(value)),
   createAppointment: (value: Omit<Appointment, 'id'>) => request<Appointment>('/api/appointments', json(value)),
@@ -47,6 +45,26 @@ export const api = {
   like: (id: string, liked: boolean) => request<TeamMessage>(`/api/messages/${encodeURIComponent(id)}/like`, { method: 'PUT', body: JSON.stringify({ liked }) }),
 };
 
-export function errorMessage(error: unknown) {
-  return error instanceof Error ? error.message : '网络请求失败，请稍后重试。';
+class HttpError extends Error {
+  constructor(readonly status: number, readonly path: string) { super(`HTTP ${status}`); }
+}
+
+const errors: Record<number, readonly [string, string]> = {
+  400: ['请求内容无效，请检查后重试。', 'Check the details and try again.'],
+  401: ['请重新登录。', 'Please sign in again.'],
+  403: ['当前操作不被允许。', 'This action is not allowed.'],
+  404: ['未找到该记录。', 'The requested item was not found.'],
+  409: ['数据已变化或存在冲突，请刷新后重试。', 'The data changed or conflicts with an existing record. Refresh and try again.'],
+  413: ['请求内容超过允许大小。', 'The request exceeds the allowed size.'],
+  429: ['操作过于频繁，请稍后重试。', 'Too many requests. Please try again later.'],
+  503: ['服务暂时不可用，请稍后重试。', 'The service is temporarily unavailable. Please try again later.'],
+};
+
+export function errorMessage(error: unknown, choose: Translator) {
+  if (error instanceof HttpError) {
+    if (error.status === 401 && error.path === '/api/auth/login') return choose('邮箱或密码错误。', 'Incorrect email or password.');
+    if (error.status === 409 && error.path === '/api/auth/register') return choose('该邮箱已注册。', 'This email address is already registered.');
+    return choose(...(errors[error.status] ?? ['请求失败，请稍后重试。', 'The request failed. Please try again.']));
+  }
+  return choose('操作失败，请稍后重试。', 'The operation failed. Please try again.');
 }

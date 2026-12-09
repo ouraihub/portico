@@ -3,6 +3,7 @@ const db = @import("../dao/db.zig");
 const dao = @import("../dao/tasks.zig");
 const Session = @import("session.zig").Session;
 const input = @import("input.zig");
+const reminders = @import("task_reminders.zig");
 const object = input.object;
 const array = input.array;
 const boolean = input.boolean;
@@ -22,8 +23,28 @@ const priorities = [_][]const u8{ "普通", "高" };
 
 pub const Task = dao.Task;
 pub const Project = dao.Project;
-pub const listTasks = dao.listTasks;
 pub const listProjects = dao.listProjects;
+
+pub fn listTasks(s: *Session, arena: Allocator, user: []const u8) ![]Task {
+    const conn = s.db.lock();
+    defer s.db.unlock();
+    return readTasks(s, conn, arena, user);
+}
+
+pub fn readTasks(s: *Session, conn: db.Conn, arena: Allocator, user: []const u8) ![]Task {
+    const items = try dao.listTasks(conn, arena, user);
+    for (items) |*task| try reminders.setTimes(task, s.config.utc_offset_minutes);
+    return items;
+}
+
+pub fn acknowledgeReminder(s: *Session, arena: Allocator, user: []const u8, id: []const u8, version: i64, at: i64) !void {
+    const conn = s.db.lock();
+    defer s.db.unlock();
+    var task = try dao.getTask(conn, arena, user, id);
+    try reminders.setTimes(&task, s.config.utc_offset_minutes);
+    if (task.reminderVersion != version or task.reminderAt != at or at > s.now() or eq(u8, task.status, statuses[3])) return error.Conflict;
+    try dao.acknowledgeReminder(conn, user, id);
+}
 
 pub fn createProject(s: *Session, arena: Allocator, user: []const u8, body: Value) !Project {
     const project = try newProject(s, arena, try object(body));
@@ -60,6 +81,7 @@ pub fn createTask(s: *Session, arena: Allocator, user: []const u8, body: Value) 
     var task = try newTask(s, arena, fields);
     if (fields.get("status")) |value| task.status = try choice(value, statuses[0..2]);
     task.createdOn = try s.today(arena);
+    try reminders.setTimes(&task, s.config.utc_offset_minutes);
     const conn = s.db.lock();
     defer s.db.unlock();
     try conn.exec("BEGIN IMMEDIATE");
@@ -88,6 +110,7 @@ pub fn patchTask(s: *Session, arena: Allocator, user: []const u8, id: []const u8
     } else if (restore and eq(u8, task.status, statuses[3])) {
         setStatus(&task, task.statusBeforeCompletion orelse statuses[0], null);
     }
+    try reminders.setTimes(&task, s.config.utc_offset_minutes);
     try dao.saveTask(conn, arena, user, task, false);
     try conn.exec("COMMIT");
     return task;
@@ -116,6 +139,7 @@ pub fn batchStatus(s: *Session, arena: Allocator, user: []const u8, body: Value)
         if ((try ids.getOrPut(arena, id)).found_existing) continue;
         var task = try dao.getTask(conn, arena, user, id);
         setStatus(&task, status, today);
+        try reminders.setTimes(&task, s.config.utc_offset_minutes);
         try dao.saveStatus(conn, user, task);
         try updated.append(arena, task);
     }
@@ -176,6 +200,7 @@ fn newTask(s: *Session, arena: Allocator, fields: Object) !Task {
 }
 
 fn applyTask(task: *Task, arena: Allocator, fields: Object) !void {
+    const previous = task.*;
     if (fields.get("title")) |value| task.title = try text(value, 200, true);
     if (fields.get("project")) |value| task.project = try clearableText(value, 128);
     if (fields.get("priority")) |value| task.priority = try choice(value, &priorities);
@@ -183,6 +208,7 @@ fn applyTask(task: *Task, arena: Allocator, fields: Object) !void {
     if (fields.get("dueDate")) |value| task.dueDate = try nullableDate(value);
     if (fields.get("dueTime")) |value| task.dueTime = try nullableTime(value);
     if (task.dueDate == null) task.dueTime = null;
+    try reminders.apply(task, previous, fields.get("reminderMinutes"));
     if (fields.get("description")) |value| task.description = try clearableText(value, 500);
     if (fields.get("tags")) |value| task.tags = try tags(arena, value);
     if (fields.get("subtasks")) |value| task.subtasks = try subtasks(arena, value);

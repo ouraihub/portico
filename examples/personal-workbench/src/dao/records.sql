@@ -38,7 +38,7 @@ CREATE INDEX messages_user_at ON messages(user_id, at, id);
 
 CREATE TABLE settings (
     user_id TEXT PRIMARY KEY NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    name TEXT NOT NULL DEFAULT '工作伙伴',
+    name TEXT NOT NULL DEFAULT '',
     compact INTEGER NOT NULL DEFAULT 0,
     notify_tasks INTEGER NOT NULL DEFAULT 1,
     notify_messages INTEGER NOT NULL DEFAULT 1,

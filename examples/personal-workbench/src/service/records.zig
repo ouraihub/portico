@@ -155,7 +155,7 @@ pub fn setLike(s: *Session, arena: Arena, user: []const u8, id: []const u8, like
 }
 
 pub fn saveSettings(s: *Session, user: []const u8, value: Settings) !Settings {
-    _ = try input.text(.{ .string = value.name }, 80, true);
+    _ = try input.text(.{ .string = value.name }, 80, false);
     const conn = s.db.lock();
     defer s.db.unlock();
     try dao.putSettings(conn, user, value);
@@ -192,7 +192,7 @@ pub fn importRecords(conn: db.Conn, arena: Arena, user: []const u8, s: *Session,
         });
     };
     var settings = try dao.getSettings(conn, arena, user);
-    if (fields.get("name")) |v| settings.name = try input.text(v, 80, true);
+    if (fields.get("name")) |v| settings.name = try input.text(v, 80, false);
     if (fields.get("compact")) |v| settings.compact = try input.boolean(v);
     if (fields.get("startInCalendar")) |v| settings.startInCalendar = try input.boolean(v);
     if (fields.get("notifications")) |v| {
