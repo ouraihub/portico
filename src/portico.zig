@@ -29,6 +29,9 @@ pub const Server = server.Server;
 pub const RequestGuard = server.dispatch.RequestGuard;
 pub const Options = base.Options;
 
+/// Runs a repeatable operation with caller-selected retry delays and cancellation.
+pub const retry = base.retry;
+
 // --- 路由声明 ---------------------------------------------------------------
 // 控制器里写 `pub const routes = .{ portico.get("/users/{id}", show) };`
 pub const route = router.declaration.route;

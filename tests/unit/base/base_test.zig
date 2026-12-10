@@ -63,3 +63,53 @@ test "shutdown drain times out while work remains" {
     try testing.expect(elapsed.raw.toMilliseconds() >= 50);
     sh.finish();
 }
+
+test "retry is bounded and preserves non-retryable failures" {
+    const Probe = struct {
+        fn run(calls: *usize, outcome: error{ Temporary, Permanent }, succeed: bool) error{ Temporary, Permanent }!u32 {
+            calls.* += 1;
+            if (succeed and calls.* == 2) return 17;
+            return outcome;
+        }
+        fn transient(err: anyerror) bool {
+            return err == error.Temporary;
+        }
+    };
+    const delays: []const std.Io.Duration = &.{ .zero, .zero };
+    var calls: usize = 0;
+    try testing.expectEqual(17, try base.retry(testing.io, delays, Probe.transient, Probe.run, .{ &calls, error.Temporary, true }));
+    try testing.expectEqual(2, calls);
+    calls = 0;
+    try testing.expectError(error.Temporary, base.retry(testing.io, delays, Probe.transient, Probe.run, .{ &calls, error.Temporary, false }));
+    try testing.expectEqual(3, calls);
+    calls = 0;
+    try testing.expectError(error.Permanent, base.retry(testing.io, delays, Probe.transient, Probe.run, .{ &calls, error.Permanent, true }));
+    try testing.expectEqual(1, calls);
+}
+
+test "canceling a retry delay prevents a second attempt" {
+    const Io = std.Io;
+    const Probe = struct {
+        attempted: Io.Event = .unset,
+        calls: usize = 0,
+
+        fn run(self: *@This(), io: Io) error{Temporary}!void {
+            self.calls += 1;
+            self.attempted.set(io);
+            return error.Temporary;
+        }
+        fn retryTemporary(err: anyerror) bool {
+            return err == error.Temporary;
+        }
+        fn work(self: *@This(), io: Io) error{ Temporary, Canceled }!void {
+            return base.retry(io, &.{.fromSeconds(2)}, retryTemporary, run, .{ self, io });
+        }
+    };
+    var probe: Probe = .{};
+    const io = testing.io;
+    var task = try io.concurrent(Probe.work, .{ &probe, io });
+    defer _ = task.cancel(io) catch {};
+    try probe.attempted.waitTimeout(io, .{ .duration = .{ .clock = .awake, .raw = .fromSeconds(2) } });
+    try testing.expectError(error.Canceled, task.cancel(io));
+    try testing.expectEqual(1, probe.calls);
+}
