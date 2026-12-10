@@ -7,6 +7,8 @@ error-catalog checks are resolved at compile time where possible.
 The public application API is the `portico` module. The framework currently
 builds against Zig **0.17.1**.
 
+See the [Portico engineering standards](docs/02-工程规范.md) for repository conventions and platform verification.
+
 ## Framework and application boundary
 
 | Portico provides | Your application provides |
