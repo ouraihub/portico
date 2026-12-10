@@ -1,5 +1,5 @@
 const std = @import("std");
-const Window = @import("desktop_window");
+const Window = @import("desktop_window").Window;
 
 const Rect = extern struct { left: i32, top: i32, right: i32, bottom: i32 };
 const Point = extern struct { x: i32, y: i32 };

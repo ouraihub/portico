@@ -12,6 +12,7 @@ pub const Manifest = struct {
     frontend: options.Frontend = .{},
     permissions: capability.Permissions = .{},
     security: options.Security = .{},
+    external_links: []const []const u8 = &.{},
     icons: []const Icon = &.{},
     /// Intended release targets, not a statement of host availability.
     targets: []const Target = &.{},
@@ -61,7 +62,7 @@ pub const PackageMetadata = struct {
 pub fn validateManifest(comptime manifest: Manifest, comptime declared_bridge_permissions: []const capability.Permission) void {
     comptime {
         @setEvalBranchQuota(100_000);
-        if (!validIdentifier(manifest.id, 128))
+        if (!validAppId(manifest.id))
             @compileError("desktop manifest: invalid app id");
         if (!validText(manifest.name, 128))
             @compileError("desktop manifest: invalid app name");
@@ -89,6 +90,10 @@ pub fn validateManifest(comptime manifest: Manifest, comptime declared_bridge_pe
         // A grant for shell.openExternal does not grant WebView navigation.
         if (manifest.security.allow_external_navigation)
             @compileError("desktop manifest: external WebView navigation must stay disabled");
+        for (manifest.external_links) |link| {
+            if (!manifest.permissions.external_links or !validExternalLink(link))
+                @compileError("desktop manifest: invalid external link policy");
+        }
         for (declared_bridge_permissions) |permission| {
             if (!manifest.permissions.allows(permission))
                 @compileError("desktop manifest: bridge permission not granted: " ++ @tagName(permission));
@@ -106,7 +111,18 @@ pub fn validateManifest(comptime manifest: Manifest, comptime declared_bridge_pe
     }
 }
 
-fn validText(value: []const u8, max: usize) bool {
+pub fn validExternalLink(url: []const u8) bool {
+    const prefix = "https://";
+    if (url.len > 2048 or !std.mem.startsWith(u8, url, prefix)) return false;
+    for (url) |c| if (c <= 32 or c >= 127 or c == '\\') return false;
+    const remainder = url[prefix.len..];
+    const host = remainder[0..(std.mem.indexOfAny(u8, remainder, "/?#") orelse remainder.len)];
+    if (host.len == 0 or !std.ascii.isAlphanumeric(host[0]) or !std.ascii.isAlphanumeric(host[host.len - 1])) return false;
+    for (host) |c| if (!std.ascii.isAlphanumeric(c) and c != '.' and c != '-') return false;
+    return true;
+}
+
+pub fn validText(value: []const u8, max: usize) bool {
     if (value.len > max or std.mem.trim(u8, value, " ").len == 0) return false;
     const view = std.unicode.Utf8View.init(value) catch return false;
     var it = view.iterator();
@@ -124,7 +140,12 @@ fn validVersion(value: []const u8) bool {
     return true;
 }
 
-fn validIdentifier(value: []const u8, max: usize) bool {
+/// App IDs are safe as one portable directory component.
+pub fn validAppId(value: []const u8) bool {
+    return validIdentifier(value, 128);
+}
+
+pub fn validIdentifier(value: []const u8, max: usize) bool {
     if (value.len == 0 or value.len > max or !std.ascii.isAlphanumeric(value[0])) return false;
     return portableComponent(value);
 }
@@ -157,7 +178,8 @@ fn validIconPath(path: []const u8) bool {
     return true;
 }
 
-fn validEntry(path: []const u8) bool {
+/// Accepts canonical application entry paths, excluding the API namespace.
+pub fn validEntry(path: []const u8) bool {
     if (path.len == 0 or path.len > 2048 or path[0] != '/') return false;
     if (path.len == 1) return true;
     // Only report canonical same-origin route paths. No query, fragment,

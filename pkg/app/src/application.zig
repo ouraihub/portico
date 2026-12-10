@@ -151,6 +151,15 @@ pub fn App(
             self.* = undefined;
         }
 
+        /// 启动前设置或移除请求守卫。回调上下文由调用方持有，须在请求处理期间保持有效。
+        pub fn setRequestGuard(self: *Self, guard: ?server_mod.dispatch.RequestGuard) !void {
+            switch (self.state.lifecycle) {
+                .created => self.state.dispatch_obj.guard = guard,
+                .running => return error.AlreadyStarted,
+                .stopping, .stopped => return error.AlreadyStopped,
+            }
+        }
+
         /// 启动后台监听。由组合根串行调用 start、stop、run 和 deinit。
         /// 失败后仍可调用 stop 或 deinit；已停止的实例不能重启。
         pub fn start(self: *Self) !void {
@@ -241,7 +250,7 @@ pub fn App(
 
         /// 直接在内存中处理一个已拼好的请求，返回完整响应字节。
         ///
-        /// 与生产路径共用 `receiveHead` → 匹配 → 中间件 → handler → 响应，
+        /// 与生产路径共用 `receiveHead` → 守卫 → 匹配 → 中间件 → handler → 响应，
         /// 只是不经过 socket。测试工具（`portico.testing`）基于它。
         /// 临时数据和响应都使用调用方提供的请求 arena；读完响应后方可重置它。
         pub fn handleRaw(

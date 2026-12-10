@@ -1,0 +1,9 @@
+Package: portico-desktop-example
+Version: 0.1.0
+Section: devel
+Priority: optional
+Architecture: amd64
+Maintainer: Portico contributors
+Depends: libc6 (>= 2.39), libgtk-3-0t64, libwebkit2gtk-4.1-0, libjavascriptcoregtk-4.1-0, libglib2.0-0t64
+Description: Portico WebKitGTK desktop example
+ Demonstrates the Portico desktop host with an embedded frontend and local API.

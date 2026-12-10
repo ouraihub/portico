@@ -264,6 +264,35 @@ Server integration tests send requests over loopback.
 `bench` compares routing with a simple linear scan, then measures JSON and
 text responses in memory, including a 100-worker run. It is not a network load test.
 
+## Linux desktop example
+
+On Ubuntu 24.04 x86_64 (including WSLg), install the system development packages:
+
+```sh
+sudo apt install pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev
+cd examples/desktop
+zig build run
+zig build -Doptimize=ReleaseSafe
+```
+
+Run from a graphical session. The install tree contains `bin/portico-desktop-example`,
+a `.desktop` launcher and its SVG icon under `share/`; install them under a standard
+prefix with `bin` on `PATH`. The binary uses the system GTK 3 and WebKitGTK 4.1
+runtime (`libgtk-3-0t64`, `libwebkit2gtk-4.1-0` on Ubuntu 24.04), not a bundled browser.
+
+Build the Ubuntu example package from `examples/desktop` with:
+
+```sh
+stage=$(mktemp -d)
+zig build -Doptimize=ReleaseSafe --prefix "$stage/usr"
+cp -R packaging/DEBIAN "$stage/"
+dpkg-deb --root-owner-group --build "$stage" portico-desktop-example_0.1.0_amd64.deb
+```
+
+The package declares the system runtime dependencies. Window size can be restored;
+the compositor controls position and focus. Linux notifications, tray and global
+shortcuts are unavailable.
+
 ## Portico compared with Spring Boot 3 and axum
 
 | Capability | Portico | Spring Boot 3 | axum |

@@ -18,6 +18,14 @@ pub const MonitorInfo = extern struct {
     work: Rect = undefined,
     flags: u32 = undefined,
 };
+pub const Placement = extern struct {
+    size: u32 = @sizeOf(Placement),
+    flags: u32 = 0,
+    show: u32 = 0,
+    minimized: Point = .{ .x = -1, .y = -1 },
+    maximized: Point = .{ .x = -1, .y = -1 },
+    normal: Rect = undefined,
+};
 pub const CreateStruct = extern struct {
     param: *anyopaque,
     instance: ?HINSTANCE,
@@ -54,10 +62,13 @@ pub const Message = extern struct {
     private: u32,
 };
 
+pub const GWL_STYLE = -16;
 pub const GWLP_USERDATA = -21;
 pub const WM_DESTROY = 0x0002;
 pub const WM_SIZE = 0x0005;
 pub const WM_CLOSE = 0x0010;
+pub const WM_QUERYENDSESSION = 0x0011;
+pub const WM_ENDSESSION = 0x0016;
 pub const WM_GETMINMAXINFO = 0x0024;
 pub const WM_NCCREATE = 0x0081;
 pub const WM_NCDESTROY = 0x0082;
@@ -79,10 +90,11 @@ pub extern "kernel32" fn MulDiv(i32, i32, i32) callconv(.winapi) i32;
 pub extern "user32" fn SetThreadDpiAwarenessContext(HANDLE) callconv(.winapi) ?HANDLE;
 pub extern "user32" fn LoadCursorW(?HINSTANCE, [*:0]const u16) callconv(.winapi) ?HANDLE;
 pub extern "user32" fn RegisterClassW(*const WindowClass) callconv(.winapi) u16;
-pub extern "user32" fn UnregisterClassW([*:0]const u16, HINSTANCE) callconv(.winapi) i32;
+// Class parameters accept MAKEINTATOM as well as UTF-16 names.
+pub extern "user32" fn UnregisterClassW([*:0]align(1) const u16, HINSTANCE) callconv(.winapi) i32;
 pub extern "user32" fn CreateWindowExW(
     u32,
-    [*:0]const u16,
+    [*:0]align(1) const u16,
     [*:0]const u16,
     u32,
     i32,
@@ -92,7 +104,7 @@ pub extern "user32" fn CreateWindowExW(
     ?HWND,
     ?HANDLE,
     HINSTANCE,
-    *anyopaque,
+    ?*anyopaque,
 ) callconv(.winapi) ?HWND;
 pub extern "user32" fn DestroyWindow(HWND) callconv(.winapi) i32;
 pub extern "user32" fn DefWindowProcW(HWND, u32, usize, isize) callconv(.winapi) isize;
@@ -115,6 +127,11 @@ pub extern "user32" fn GetClientRect(HWND, *Rect) callconv(.winapi) i32;
 pub extern "user32" fn MonitorFromWindow(HWND, u32) callconv(.winapi) HANDLE;
 pub extern "user32" fn GetMonitorInfoW(HANDLE, *MonitorInfo) callconv(.winapi) i32;
 pub extern "user32" fn ShowWindow(HWND, i32) callconv(.winapi) i32;
+pub extern "user32" fn IsIconic(HWND) callconv(.winapi) i32;
+pub extern "user32" fn GetWindowPlacement(HWND, *Placement) callconv(.winapi) i32;
+pub extern "user32" fn SetWindowPlacement(HWND, *const Placement) callconv(.winapi) i32;
+pub extern "user32" fn MonitorFromRect(*const Rect, u32) callconv(.winapi) ?HANDLE;
+pub extern "user32" fn SetForegroundWindow(HWND) callconv(.winapi) i32;
 pub extern "user32" fn GetMessageW(*Message, ?HWND, u32, u32) callconv(.winapi) i32;
 pub extern "user32" fn TranslateMessage(*const Message) callconv(.winapi) i32;
 pub extern "user32" fn DispatchMessageW(*const Message) callconv(.winapi) isize;

@@ -1,0 +1,8 @@
+.{
+    .name = .portico_desktop_example,
+    .version = "0.1.0",
+    .fingerprint = 0x93360d310242c25a,
+    .minimum_zig_version = "0.17.1",
+    .dependencies = .{ .portico = .{ .path = "../.." } },
+    .paths = .{ "build.zig", "build.zig.zon", "src", "tests", "packaging" },
+}

@@ -8,6 +8,7 @@ pub const Error = error{
     SourceDenied,
     WindowClosed,
     PlatformFailure,
+    ShortcutConflict,
 };
 
 /// Stable wire code backed by static memory. Contains no backend diagnostics.
@@ -19,5 +20,6 @@ pub fn errorCode(err: Error) []const u8 {
         error.SourceDenied => "source_denied",
         error.WindowClosed => "window_closed",
         error.PlatformFailure => "platform_failure",
+        error.ShortcutConflict => "shortcut_conflict",
     };
 }

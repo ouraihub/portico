@@ -35,14 +35,37 @@ pub const InvokeFn = *const fn (
     scratch: std.mem.Allocator,
 ) void;
 
+/// 请求头解析后、路由匹配前执行。返回 null 放行，其他状态拒绝。
+/// 支持 400、401、403；其他状态统一映射到 403。
+pub const RequestGuard = struct {
+    context: *const anyopaque,
+    check: *const fn (*const anyopaque, *const std.http.Server.Request) ?Status,
+};
+
 pub const Dispatch = struct {
     table: *const Table,
     /// 传给 `invoke` 的不透明上下文。
     context: *anyopaque,
     invoke: InvokeFn,
+    guard: ?RequestGuard = null,
 
     /// 处理一个请求。总是写一次响应。
     pub fn handle(self: Dispatch, req: *std.http.Server.Request, scratch: std.mem.Allocator) void {
+        if (self.guard) |guard| {
+            if (guard.check(guard.context, req)) |status| {
+                const err = switch (status) {
+                    .bad_request, .unauthorized, .forbidden => response.carrierOf(status),
+                    else => error.Forbidden,
+                };
+                // 拒绝时直接发送最终响应，不发送 100 Continue 或等待请求体。
+                req.head.expect = null;
+                req.head.keep_alive = false;
+                var buf: [256]u8 = undefined;
+                response.writeError(req, err, "", &buf);
+                return;
+            }
+        }
+
         // 1) 拆 target：`?` 之前是路径，之后是 query
         const target = req.head.target;
         const q = std.mem.indexOfScalar(u8, target, '?');

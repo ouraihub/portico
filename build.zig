@@ -133,6 +133,13 @@ pub fn build(b: *std.Build) void {
         })
     else
         null;
+    const webview2_sdk = b.option([]const u8, "webview2-sdk", "Path to the pinned, extracted WebView2 SDK");
+    const webkitgtk = b.option(bool, "webkitgtk", "Enable the Linux x64 WebKitGTK 4.1 host") orelse false;
+    if (desktop) |module| {
+        const desktop_build = @import("pkg/desktop/build.zig");
+        desktop_build.configureWindows(b, module, webview2_sdk);
+        desktop_build.configureLinux(b, module, webkitgtk);
+    }
 
     if (!b.isRoot()) return;
 
@@ -144,7 +151,7 @@ pub fn build(b: *std.Build) void {
     const web_test_step = b.step("test-web", "Run web response and extraction tests");
     if (desktop) |module| {
         const desktop_checks = @import("pkg/desktop/build.zig");
-        desktop_checks.addUnitTests(b, test_step, module);
+        desktop_checks.addUnitTests(b, test_step, module, portico);
         desktop_checks.addWindowSmoke(b, target, optimize);
     }
     const test_modules = .{

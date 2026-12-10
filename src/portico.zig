@@ -26,6 +26,7 @@ const core = @import("core");
 
 pub const App = app.App;
 pub const Server = server.Server;
+pub const RequestGuard = server.dispatch.RequestGuard;
 pub const Options = base.Options;
 
 // --- 路由声明 ---------------------------------------------------------------

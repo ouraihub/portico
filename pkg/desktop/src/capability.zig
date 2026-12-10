@@ -40,6 +40,24 @@ pub const Permissions = struct {
 };
 
 pub const CapabilityStatus = enum { available, unavailable, denied };
+pub const Capabilities = @import("std").EnumArray(Capability, CapabilityStatus);
+
+/// Compact internal representation for the native host boundary.
+pub fn grantMask(grants: Permissions) u32 {
+    var mask: u32 = 0;
+    inline for (@import("std").enums.values(Capability)) |cap| {
+        if (grants.allows(cap)) mask |= @as(u32, 1) << @backingInt(cap);
+    }
+    return mask;
+}
+
+pub fn grantsFromMask(mask: u32) Permissions {
+    var grants: Permissions = .{};
+    inline for (@import("std").enums.values(Capability)) |cap| {
+        @field(grants, @tagName(cap)) = mask & (@as(u32, 1) << @backingInt(cap)) != 0;
+    }
+    return grants;
+}
 
 /// `implemented` describes the active backend, not the target OS. `allowed`
 /// combines the manifest grant and any stricter runtime policy.

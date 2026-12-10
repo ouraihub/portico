@@ -6,6 +6,8 @@ pub const Frontend = struct {
     entry: []const u8 = "/",
     /// Initial navigation timeout in milliseconds.
     navigation_timeout_ms: u32 = 15_000,
+    /// Application-owned HTML paths. A trailing `/*` allows canonical descendants of that path.
+    documents: []const [*:0]const u16 = &.{},
 };
 
 /// Host policy. An enabled flag is not a grant of API or bridge privileges.
@@ -29,6 +31,15 @@ pub const Options = struct {
     resizable: bool = true,
     decorations: bool = true,
     center: bool = true,
+    /// Restore and save the main window placement under the application's AppData.
+    restore_state: bool = false,
     frontend: Frontend = .{},
     security: Security = .{},
+    permissions: @import("capability.zig").Permissions = .{},
+    /// Keep the pump alive without windows only while an authorized tray is active.
+    keep_runtime_alive: bool = false,
+    /// Exact HTTPS allowlist from the application's manifest. Empty denies every URL.
+    external_links: []const []const u8 = &.{},
+    /// Borrow immutable registrations returned by `httpOperations`.
+    http_operations: []const @import("http_bridge.zig").Operation = &.{},
 };

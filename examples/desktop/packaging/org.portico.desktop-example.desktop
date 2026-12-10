@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Portico Desktop
+Comment=Open the Portico desktop example
+Exec=portico-desktop-example
+Icon=org.portico.desktop-example
+Terminal=false
+Categories=Development;
