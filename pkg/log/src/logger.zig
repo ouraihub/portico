@@ -7,6 +7,7 @@ pub const Logger = struct {
     min_level: types.Level = .info,
     sink: ?sink_mod.Sink = null,
     trace: types.TraceId = .{},
+    level_control: ?*const types.LevelControl = null,
 
     pub fn init(io: std.Io, min_level: types.Level) Logger {
         return .{ .io = io, .min_level = min_level };
@@ -21,6 +22,13 @@ pub const Logger = struct {
     pub fn withTrace(self: Logger, trace: types.TraceId) Logger {
         var copy = self;
         copy.trace = trace;
+        return copy;
+    }
+
+    /// The shared control outlives this logger and its copies.
+    pub fn withLevelControl(self: Logger, control: *const types.LevelControl) Logger {
+        var copy = self;
+        copy.level_control = control;
         return copy;
     }
 
@@ -48,10 +56,11 @@ pub const Logger = struct {
             }
         }
         const output = self.sink orelse return;
-        if (@backingInt(level) < @backingInt(self.min_level)) return;
+        const minimum = if (self.level_control) |control| control.get() else self.min_level;
+        if (@backingInt(level) < @backingInt(minimum)) return;
         var buf: [1024]u8 = undefined;
         var w: std.Io.Writer = .fixed(&buf);
-        w.print("{{\"level\":\"{s}\",\"event\":\"{s}\"", .{ level.label(), event }) catch return;
+        w.print("{{\"level\":\"{s}\",\"event\":\"{s}\",\"unix_ms\":{d}", .{ level.label(), event, std.Io.Clock.real.now(self.io).toMilliseconds() }) catch return;
         if (self.trace.set) w.print(",\"trace\":\"{x}\"", .{self.trace.bytes}) catch return;
         switch (@typeInfo(@TypeOf(fields))) {
             .@"struct" => |st| inline for (st.field_names, 0..) |name, i| {

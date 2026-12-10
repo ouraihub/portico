@@ -34,3 +34,19 @@ test "trace and Safe values are written" {
     try testing.expect(std.mem.indexOf(u8, cap.text(), "\"trace\":") != null);
     try testing.expect(std.mem.indexOf(u8, cap.text(), "\"profile\":\"dev\"") != null);
 }
+
+test "live level affects an existing trace-bound logger" {
+    var cap = sink_mod.CapturingSink.init(testing.allocator);
+    defer cap.deinit();
+    var control = log_mod.LevelControl.init(.info);
+    const log = Logger.init(testing.io, .info).withSink(cap.sink()).withLevelControl(&control).withTrace(types.TraceId.random(testing.io));
+    log.debug("query.sync.stage", .{});
+    try testing.expectEqual(0, cap.text().len);
+    control.set(.debug);
+    log.debug("query.sync.stage", .{});
+    control.set(.err);
+    log.info("query.sync.started", .{});
+    try testing.expect(std.mem.indexOf(u8, cap.text(), "\"trace\":") != null);
+    try testing.expect(std.mem.indexOf(u8, cap.text(), "\"unix_ms\":") != null);
+    try testing.expect(std.mem.indexOf(u8, cap.text(), "query.sync.started") == null);
+}

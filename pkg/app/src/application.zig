@@ -233,6 +233,11 @@ pub fn App(
             self.state.logger.min_level = level;
         }
 
+        /// Bind a live level shared by the application and its services. Call before start.
+        pub fn withLogLevelControl(self: *Self, control: *const log_mod.LevelControl) void {
+            self.state.logger = self.state.logger.withLevelControl(control);
+        }
+
         /// DI 容器，供测试读取 Bean 状态。
         pub fn container(self: *Self) *Container {
             return &self.state.container;

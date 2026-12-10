@@ -5,6 +5,7 @@ const logger = @import("logger.zig");
 const redact = @import("redact.zig");
 
 pub const Level = types.Level;
+pub const LevelControl = types.LevelControl;
 pub const Safe = types.Safe;
 pub const TraceId = types.TraceId;
 pub const isLoggable = types.isLoggable;

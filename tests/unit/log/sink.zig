@@ -41,4 +41,8 @@ test "rotating file sink rotates only after exceeding the size limit" {
     sink.sink().write("three");
     try testing.expectEqualStrings("three\n", try tmp.dir.readFile(io, "app.log", &buf));
     try testing.expectEqualStrings("one\ntwo\n", try tmp.dir.readFile(io, "app.log.1", &buf));
+    try testing.expectEqualStrings("one\ntwo\nthree\n", try sink.readRecent(&buf));
+    try testing.expectEqualStrings("two\nthree\n", try sink.readRecent(buf[0..10]));
+    try testing.expectEqualStrings("three\n", try sink.readRecent(buf[0..9]));
+    try testing.expectEqualStrings("", try sink.readRecent(buf[0..5]));
 }

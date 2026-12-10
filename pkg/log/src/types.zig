@@ -11,6 +11,23 @@ pub const Level = enum {
     }
 };
 
+/// A shared minimum level that can change while loggers are in use.
+pub const LevelControl = struct {
+    value: std.atomic.Value(u8),
+
+    pub fn init(level: Level) LevelControl {
+        return .{ .value = .init(@backingInt(level)) };
+    }
+
+    pub fn get(self: *const LevelControl) Level {
+        return @fromBackingInt(@intCast(self.value.load(.monotonic)));
+    }
+
+    pub fn set(self: *LevelControl, level: Level) void {
+        self.value.store(@backingInt(level), .monotonic);
+    }
+};
+
 /// 显式标记「可以安全记录」的常量字符串。
 pub const Safe = struct {
     text: []const u8,
