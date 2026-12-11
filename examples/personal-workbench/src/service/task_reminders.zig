@@ -37,7 +37,7 @@ pub fn setTimes(task: *Task, offset_minutes: i16) !void {
     const hour = try std.fmt.parseInt(u5, time[0..2], 10);
     const minute = try std.fmt.parseInt(u6, time[3..5], 10);
     var days = daysBeforeYear(year) - daysBeforeYear(epoch.epoch_year) + @as(i64, day) - 1;
-    for (1..month) |m| days += epoch.getDaysInMonth(year, @enumFromInt(m));
+    for (1..month) |m| days += epoch.getDaysInMonth(year, @fromBackingInt(@intCast(m)));
     const due = days * epoch.secs_per_day + (@as(i64, hour) * 60 + minute - offset_minutes) * 60;
     task.dueAt = due;
     if (task.reminderMinutes) |minutes| task.reminderAt = due - minutes * 60;
