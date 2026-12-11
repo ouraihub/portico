@@ -59,8 +59,13 @@ pub fn createNumbered(self: *Window, allocator: std.mem.Allocator, opts: Options
 
     const instance = win.GetModuleHandleW(null) orelse return error.PlatformFailure;
     const cursor = win.LoadCursorW(null, @ptrFromInt(32512)) orelse return error.PlatformFailure; // IDC_ARROW
+    const icon = if (opts.windows_icon_resource_id) |id| blk: {
+        if (id == 0) return error.PlatformFailure;
+        break :blk win.LoadIconW(instance, @ptrFromInt(id)) orelse return error.PlatformFailure;
+    } else null;
     if (win.RegisterClassW(&.{
         .instance = instance,
+        .icon = icon,
         .cursor = cursor,
         .proc = wndProc,
         .class_name = class_name.ptr,

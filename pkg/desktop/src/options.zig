@@ -24,6 +24,8 @@ pub const Options = struct {
     /// Stable ASCII application ID, bounded in length and without path separators.
     app_id: []const u8,
     title: []const u8 = "Portico",
+    /// Windows only: numeric ICON resource in the application executable.
+    windows_icon_resource_id: ?u16 = null,
     width: u32 = 1100,
     height: u32 = 760,
     min_width: u32 = 640,

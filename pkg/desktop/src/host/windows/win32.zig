@@ -89,6 +89,7 @@ pub extern "kernel32" fn GetModuleHandleW(?[*:0]const u16) callconv(.winapi) ?HI
 pub extern "kernel32" fn MulDiv(i32, i32, i32) callconv(.winapi) i32;
 pub extern "user32" fn SetThreadDpiAwarenessContext(HANDLE) callconv(.winapi) ?HANDLE;
 pub extern "user32" fn LoadCursorW(?HINSTANCE, [*:0]const u16) callconv(.winapi) ?HANDLE;
+pub extern "user32" fn LoadIconW(?HINSTANCE, [*:0]align(1) const u16) callconv(.winapi) ?HANDLE;
 pub extern "user32" fn RegisterClassW(*const WindowClass) callconv(.winapi) u16;
 // Class parameters accept MAKEINTATOM as well as UTF-16 names.
 pub extern "user32" fn UnregisterClassW([*:0]align(1) const u16, HINSTANCE) callconv(.winapi) i32;
