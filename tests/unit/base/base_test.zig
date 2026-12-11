@@ -113,3 +113,53 @@ test "canceling a retry delay prevents a second attempt" {
     try testing.expectError(error.Canceled, task.cancel(io));
     try testing.expectEqual(1, probe.calls);
 }
+
+test "parallel batch drains once per index when the runtime cannot spawn" {
+    const Io = std.Io;
+    const Probe = struct {
+        fn run(counts: *[4]u8, index: usize, slot: usize) Io.Cancelable!void {
+            counts[index] += if (slot == 0) 1 else 2;
+        }
+    };
+    var threaded: Io.Threaded = .init(testing.allocator, .{ .concurrent_limit = .nothing });
+    defer threaded.deinit();
+    const io = threaded.io();
+    var counts: [4]u8 = @splat(0);
+    try testing.expectError(error.InvalidConcurrency, base.parallel.parallelFor(io, counts.len, 0, &counts, Probe.run));
+    try testing.expectEqual(0, (try base.parallel.parallelFor(io, 0, 3, &counts, Probe.run)).workers_started);
+    try testing.expectEqual(1, (try base.parallel.parallelFor(io, counts.len, 3, &counts, Probe.run)).workers_started);
+    try testing.expectEqual(@as([4]u8, @splat(1)), counts);
+}
+
+test "parallel batch propagates a callback cancellation from a child worker" {
+    const Io = std.Io;
+    const Probe = struct {
+        calls: std.atomic.Value(usize) = .init(0),
+        child_entered: Io.Event = .unset,
+        caller_entered: Io.Event = .unset,
+        io: Io,
+
+        fn run(self: *@This(), _: usize, slot: usize) Io.Cancelable!void {
+            _ = self.calls.fetchAdd(1, .monotonic);
+            const deadline: Io.Timeout = .{ .duration = .{ .clock = .awake, .raw = .fromSeconds(2) } };
+            if (slot == 0) {
+                self.caller_entered.set(self.io);
+                self.child_entered.waitTimeout(self.io, deadline) catch |err| switch (err) {
+                    error.Timeout => return,
+                    error.Canceled => return error.Canceled,
+                };
+                // Keep the caller in the group await path once all indices are claimed.
+            } else {
+                self.child_entered.set(self.io);
+                self.caller_entered.waitTimeout(self.io, deadline) catch |err| switch (err) {
+                    error.Timeout => return,
+                    error.Canceled => return error.Canceled,
+                };
+                return error.Canceled;
+            }
+        }
+    };
+    var probe: Probe = .{ .io = testing.io };
+    try testing.expectError(error.Canceled, base.parallel.parallelFor(testing.io, 2, 2, &probe, Probe.run));
+    try testing.expectEqual(2, probe.calls.load(.monotonic));
+}

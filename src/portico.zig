@@ -31,6 +31,8 @@ pub const Options = base.Options;
 
 /// Runs a repeatable operation with caller-selected retry delays and cancellation.
 pub const retry = base.retry;
+pub const parallelFor = base.parallel.parallelFor;
+pub const BatchStats = base.parallel.BatchStats;
 
 // --- 路由声明 ---------------------------------------------------------------
 // 控制器里写 `pub const routes = .{ portico.get("/users/{id}", show) };`

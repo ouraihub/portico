@@ -6,6 +6,7 @@
 pub const options = @import("options.zig");
 pub const shutdown = @import("shutdown.zig");
 pub const retry = @import("retry.zig").retry;
+pub const parallel = @import("parallel.zig");
 
 /// 路径参数。router 与 extract 层共用，避免两份定义导致类型不兼容。
 pub const Param = struct { name: []const u8, value: []const u8 };
