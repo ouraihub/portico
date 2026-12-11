@@ -11,13 +11,14 @@
 
 const std = @import("std");
 
-pub const Backend = enum { mysql, sqlite };
+pub const Backend = enum { mysql, sqlite, mssql };
 
 /// 根据后端返回数据库类型。
 pub fn Db(comptime backend: Backend) type {
     return switch (backend) {
         .mysql => @import("mysql.zig").MySqlDb,
         .sqlite => @import("sqlite.zig").SqliteDb,
+        .mssql => @import("mssql.zig").MsSqlDb,
     };
 }
 

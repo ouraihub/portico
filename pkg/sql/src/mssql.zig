@@ -1,0 +1,459 @@
+//! SQL Server 后端：基于 ODBC，实现统一数据库接口。
+
+const std = @import("std");
+const root = @import("root.zig");
+const core = @import("core");
+const log_mod = @import("log");
+const Logger = log_mod.Logger;
+
+const Allocator = std.mem.Allocator;
+const Io = std.Io;
+
+// ── ODBC extern 声明 ─────────────────────────────────────────────────
+
+const SQLHANDLE = ?*anyopaque;
+const SQLHENV = SQLHANDLE;
+const SQLHDBC = SQLHANDLE;
+const SQLHSTMT = SQLHANDLE;
+const SQLSMALLINT = i16;
+const SQLUSMALLINT = u16;
+const SQLINTEGER = i32;
+const SQLUINTEGER = u32;
+const SQLLEN = i64;
+const SQLULEN = u64;
+const SQLRETURN = SQLSMALLINT;
+const SQLCHAR = u8;
+const SQLPOINTER = ?*anyopaque;
+
+const SQL_SUCCESS: SQLRETURN = 0;
+const SQL_SUCCESS_WITH_INFO: SQLRETURN = 1;
+const SQL_NO_DATA: SQLRETURN = 100;
+const SQL_NULL_DATA: SQLLEN = -1;
+const SQL_NTS: SQLLEN = -3;
+
+const SQL_HANDLE_ENV: SQLSMALLINT = 1;
+const SQL_HANDLE_DBC: SQLSMALLINT = 2;
+const SQL_HANDLE_STMT: SQLSMALLINT = 3;
+
+const SQL_ATTR_ODBC_VERSION: SQLINTEGER = 200;
+const SQL_OV_3: SQLINTEGER = 3;
+const SQL_ATTR_AUTOCOMMIT: SQLINTEGER = 102;
+const SQL_AUTOCOMMIT_ON: SQLULEN = 1;
+const SQL_AUTOCOMMIT_OFF: SQLULEN = 0;
+
+const SQL_DRIVER_NOPROMPT: SQLUSMALLINT = 0;
+
+const SQL_C_CHAR: SQLSMALLINT = 1;
+const SQL_C_SLONG: SQLSMALLINT = -16;
+const SQL_C_SBIGINT: SQLSMALLINT = -25;
+const SQL_C_DOUBLE: SQLSMALLINT = 8;
+const SQL_VARCHAR: SQLSMALLINT = 12;
+const SQL_INTEGER: SQLSMALLINT = 4;
+const SQL_BIGINT: SQLSMALLINT = -5;
+const SQL_FLOAT: SQLSMALLINT = 6;
+
+const SQL_PARAM_INPUT: SQLSMALLINT = 1;
+
+const odbc = struct {
+    extern "odbc32" fn SQLAllocHandle(HandleType: SQLSMALLINT, InputHandle: SQLHANDLE, OutputHandle: *SQLHANDLE) callconv(.C) SQLRETURN;
+    extern "odbc32" fn SQLFreeHandle(HandleType: SQLSMALLINT, Handle: SQLHANDLE) callconv(.C) SQLRETURN;
+    extern "odbc32" fn SQLSetEnvAttr(EnvironmentHandle: SQLHENV, Attribute: SQLINTEGER, Value: ?*anyopaque, StringLength: SQLINTEGER) callconv(.C) SQLRETURN;
+    extern "odbc32" fn SQLSetConnectAttr(ConnectionHandle: SQLHDBC, Attribute: SQLINTEGER, Value: ?*anyopaque, StringLength: SQLINTEGER) callconv(.C) SQLRETURN;
+    extern "odbc32" fn SQLDriverConnect(hdbc: SQLHDBC, hwnd: ?*anyopaque, szConnStrIn: [*]const SQLCHAR, cchConnStrIn: SQLSMALLINT, szConnStrOut: ?[*]SQLCHAR, cchConnStrOutMax: SQLSMALLINT, pcchConnStrOut: ?*SQLSMALLINT, fDriverCompletion: SQLUSMALLINT) callconv(.C) SQLRETURN;
+    extern "odbc32" fn SQLDisconnect(ConnectionHandle: SQLHDBC) callconv(.C) SQLRETURN;
+    extern "odbc32" fn SQLExecDirect(StatementHandle: SQLHSTMT, StatementText: [*]const SQLCHAR, TextLength: SQLINTEGER) callconv(.C) SQLRETURN;
+    extern "odbc32" fn SQLFetch(StatementHandle: SQLHSTMT) callconv(.C) SQLRETURN;
+    extern "odbc32" fn SQLGetData(StatementHandle: SQLHSTMT, Col_or_Param_Num: SQLUSMALLINT, TargetType: SQLSMALLINT, TargetValue: SQLPOINTER, BufferLength: SQLLEN, StrLen_or_Ind: *SQLLEN) callconv(.C) SQLRETURN;
+    extern "odbc32" fn SQLRowCount(StatementHandle: SQLHSTMT, RowCount: *SQLLEN) callconv(.C) SQLRETURN;
+    extern "odbc32" fn SQLBindParameter(hstmt: SQLHSTMT, ipar: SQLUSMALLINT, fParamType: SQLSMALLINT, fCType: SQLSMALLINT, fSqlType: SQLSMALLINT, cbColDef: SQLULEN, ibScale: SQLSMALLINT, rgbValue: SQLPOINTER, cbValueMax: SQLLEN, pcbValue: *SQLLEN) callconv(.C) SQLRETURN;
+    extern "odbc32" fn SQLCloseCursor(StatementHandle: SQLHSTMT) callconv(.C) SQLRETURN;
+    extern "odbc32" fn SQLEndTran(HandleType: SQLSMALLINT, Handle: SQLHANDLE, CompletionType: SQLSMALLINT) callconv(.C) SQLRETURN;
+};
+
+const SQL_COMMIT: SQLSMALLINT = 0;
+const SQL_ROLLBACK: SQLSMALLINT = 1;
+
+fn sqlOk(rc: SQLRETURN) bool {
+    return rc == SQL_SUCCESS or rc == SQL_SUCCESS_WITH_INFO;
+}
+
+// ── 公开接口 ─────────────────────────────────────────────────────────
+
+pub const Config = struct {
+    /// ODBC 连接串。优先使用；若为空则从其他字段拼接。
+    connection_string: []const u8 = "",
+    host: []const u8 = "127.0.0.1",
+    port: u16 = 1433,
+    username: []const u8 = "",
+    password: []const u8 = "",
+    database: []const u8 = "",
+    /// ODBC 驱动名，默认 SQL Server 自带。
+    driver: []const u8 = "ODBC Driver 17 for SQL Server",
+};
+
+pub const MsSqlDb = struct {
+    env: SQLHENV,
+    dbc: SQLHDBC,
+    io: Io,
+    allocator: Allocator,
+    logger: Logger,
+
+    pub const Error = error{ PoolExhausted, ServerError, ConnectionError, OutOfMemory };
+    pub const backend = root.Backend.mssql;
+
+    /// DI 容器自动调用。注入 Allocator、std.Io、Logger、Config。
+    pub fn init(allocator: Allocator, io: Io, logger: Logger, cfg: Config) Error!MsSqlDb {
+        // 分配 ODBC 环境
+        var env: SQLHENV = null;
+        if (!sqlOk(odbc.SQLAllocHandle(SQL_HANDLE_ENV, null, &env)))
+            return error.ConnectionError;
+        errdefer _ = odbc.SQLFreeHandle(SQL_HANDLE_ENV, env);
+
+        _ = odbc.SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, @ptrFromInt(@as(usize, @intCast(SQL_OV_3))), 0);
+
+        // 分配连接句柄
+        var dbc: SQLHDBC = null;
+        if (!sqlOk(odbc.SQLAllocHandle(SQL_HANDLE_DBC, env, &dbc)))
+            return error.ConnectionError;
+        errdefer _ = odbc.SQLFreeHandle(SQL_HANDLE_DBC, dbc);
+
+        // 构建或使用连接串
+        const conn_str = if (cfg.connection_string.len > 0)
+            cfg.connection_string
+        else blk: {
+            const s = std.fmt.allocPrint(allocator,
+                "Driver={{{s}}};Server={s},{d};Database={s};Uid={s};Pwd={s};",
+                .{ cfg.driver, cfg.host, cfg.port, cfg.database, cfg.username, cfg.password },
+            ) catch return error.OutOfMemory;
+            break :blk s;
+        };
+        defer if (cfg.connection_string.len == 0) allocator.free(conn_str);
+
+        const rc = odbc.SQLDriverConnect(
+            dbc, null,
+            conn_str.ptr, @intCast(conn_str.len),
+            null, 0, null,
+            SQL_DRIVER_NOPROMPT,
+        );
+        if (!sqlOk(rc)) return error.ConnectionError;
+
+        return .{ .env = env, .dbc = dbc, .io = io, .allocator = allocator, .logger = logger };
+    }
+
+    pub fn deinit(self: *MsSqlDb) void {
+        _ = odbc.SQLDisconnect(self.dbc);
+        _ = odbc.SQLFreeHandle(SQL_HANDLE_DBC, self.dbc);
+        _ = odbc.SQLFreeHandle(SQL_HANDLE_ENV, self.env);
+    }
+
+    // ── 查询 API ──────────────────────────────────────────────────────
+
+    /// 查询多行，映射为 `[]T`。
+    pub fn query(self: *MsSqlDb, comptime T: type, sql: []const u8, params: anytype, arena: Allocator) Error![]T {
+        const start = Io.Clock.Timestamp.now(self.io, .awake);
+        const sql_z = arena.dupeSentinel(u8, sql, 0) catch return error.OutOfMemory;
+
+        var stmt: SQLHSTMT = null;
+        if (!sqlOk(odbc.SQLAllocHandle(SQL_HANDLE_STMT, self.dbc, &stmt)))
+            return error.ServerError;
+        defer _ = odbc.SQLFreeHandle(SQL_HANDLE_STMT, stmt);
+
+        var storage: ParamStorage(@TypeOf(params)) = .{};
+        bindAllParams(stmt, params, &storage) catch return error.ServerError;
+
+        if (!sqlOk(odbc.SQLExecDirect(stmt, sql_z.ptr, @intCast(sql_z.len))))
+            return error.ServerError;
+
+        var list: std.ArrayListUnmanaged(T) = .empty;
+        while (odbc.SQLFetch(stmt) == SQL_SUCCESS) {
+            const row = readRow(T, stmt, arena) catch return error.ServerError;
+            list.append(arena, row) catch return error.OutOfMemory;
+        }
+        self.logElapsed("sql.db.query", start);
+        return list.items;
+    }
+
+    /// 查询单行。
+    pub fn queryOne(self: *MsSqlDb, comptime T: type, sql: []const u8, params: anytype, arena: Allocator) Error!?T {
+        const start = Io.Clock.Timestamp.now(self.io, .awake);
+        const sql_z = arena.dupeSentinel(u8, sql, 0) catch return error.OutOfMemory;
+
+        var stmt: SQLHSTMT = null;
+        if (!sqlOk(odbc.SQLAllocHandle(SQL_HANDLE_STMT, self.dbc, &stmt)))
+            return error.ServerError;
+        defer _ = odbc.SQLFreeHandle(SQL_HANDLE_STMT, stmt);
+
+        var storage: ParamStorage(@TypeOf(params)) = .{};
+        bindAllParams(stmt, params, &storage) catch return error.ServerError;
+
+        if (!sqlOk(odbc.SQLExecDirect(stmt, sql_z.ptr, @intCast(sql_z.len))))
+            return error.ServerError;
+
+        if (odbc.SQLFetch(stmt) != SQL_SUCCESS) {
+            self.logElapsed("sql.db.query_one", start);
+            return null;
+        }
+        const result = readRow(T, stmt, arena) catch return error.ServerError;
+        self.logElapsed("sql.db.query_one", start);
+        return result;
+    }
+
+    /// 执行写操作（INSERT / UPDATE / DELETE）。
+    pub fn exec(self: *MsSqlDb, sql: []const u8, params: anytype) Error!root.ExecResult {
+        const start = Io.Clock.Timestamp.now(self.io, .awake);
+        const sql_z = self.allocator.dupeSentinel(u8, sql, 0) catch return error.OutOfMemory;
+        defer self.allocator.free(sql_z);
+
+        var stmt: SQLHSTMT = null;
+        if (!sqlOk(odbc.SQLAllocHandle(SQL_HANDLE_STMT, self.dbc, &stmt)))
+            return error.ServerError;
+        defer _ = odbc.SQLFreeHandle(SQL_HANDLE_STMT, stmt);
+
+        var storage: ParamStorage(@TypeOf(params)) = .{};
+        bindAllParams(stmt, params, &storage) catch return error.ServerError;
+
+        if (!sqlOk(odbc.SQLExecDirect(stmt, sql_z.ptr, @intCast(sql_z.len))))
+            return error.ServerError;
+
+        var row_count: SQLLEN = 0;
+        _ = odbc.SQLRowCount(stmt, &row_count);
+
+        // 获取 SCOPE_IDENTITY（INSERT 后的自增 ID）
+        var last_id: u64 = 0;
+        {
+            var id_stmt: SQLHSTMT = null;
+            if (sqlOk(odbc.SQLAllocHandle(SQL_HANDLE_STMT, self.dbc, &id_stmt))) {
+                defer _ = odbc.SQLFreeHandle(SQL_HANDLE_STMT, id_stmt);
+                const id_sql = "SELECT SCOPE_IDENTITY()";
+                if (sqlOk(odbc.SQLExecDirect(id_stmt, id_sql.ptr, @intCast(id_sql.len)))) {
+                    if (odbc.SQLFetch(id_stmt) == SQL_SUCCESS) {
+                        var val: i64 = 0;
+                        var ind: SQLLEN = 0;
+                        if (sqlOk(odbc.SQLGetData(id_stmt, 1, SQL_C_SBIGINT, @ptrCast(&val), @sizeOf(i64), &ind))) {
+                            if (ind != SQL_NULL_DATA and val > 0) {
+                                last_id = @intCast(val);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        self.logElapsed("sql.db.exec", start);
+        return .{ .affected_rows = @intCast(@max(row_count, 0)), .last_insert_id = last_id };
+    }
+
+    /// 分页查询。自动生成 COUNT 和 OFFSET FETCH（SQL Server 2012+）。
+    pub fn page(
+        self: *MsSqlDb,
+        comptime T: type,
+        sql: []const u8,
+        params: anytype,
+        pq: core.PageQuery,
+        arena: Allocator,
+    ) Error!core.PageResult(T) {
+        const start = Io.Clock.Timestamp.now(self.io, .awake);
+
+        // COUNT 查询
+        const count_sql = std.fmt.allocPrint(
+            arena,
+            "SELECT COUNT(*) AS cnt FROM ({s}) AS _t",
+            .{sql},
+        ) catch return error.OutOfMemory;
+        const CountRow = struct { cnt: i64 };
+        const count_row = try self.queryOne(CountRow, count_sql, params, arena);
+        const total: usize = if (count_row) |r| @intCast(@max(r.cnt, 0)) else 0;
+
+        // 分页数据查询（OFFSET FETCH 语法）
+        const offset = (pq.page -| 1) * pq.page_size;
+        const paged_sql = std.fmt.allocPrint(
+            arena,
+            "{s} OFFSET {d} ROWS FETCH NEXT {d} ROWS ONLY",
+            .{ sql, offset, pq.page_size },
+        ) catch return error.OutOfMemory;
+
+        const records = try self.query(T, paged_sql, params, arena);
+
+        self.logElapsed("sql.db.page", start);
+        return .{ .records = records, .total = total, .page = pq.page, .page_size = pq.page_size };
+    }
+
+    // ── 事务 ──────────────────────────────────────────────────────────
+
+    pub const Tx = struct {
+        db: *MsSqlDb,
+        committed: bool = false,
+
+        pub fn query(self: *Tx, comptime T: type, sql: []const u8, params: anytype, arena: Allocator) Error![]T {
+            return self.db.query(T, sql, params, arena);
+        }
+
+        pub fn queryOne(self: *Tx, comptime T: type, sql: []const u8, params: anytype, arena: Allocator) Error!?T {
+            return self.db.queryOne(T, sql, params, arena);
+        }
+
+        pub fn exec(self: *Tx, sql: []const u8, params: anytype) Error!root.ExecResult {
+            return self.db.exec(sql, params);
+        }
+
+        pub fn commit(self: *Tx) Error!void {
+            if (!sqlOk(odbc.SQLEndTran(SQL_HANDLE_DBC, self.db.dbc, SQL_COMMIT)))
+                return error.ServerError;
+            self.committed = true;
+            // 恢复自动提交
+            _ = odbc.SQLSetConnectAttr(self.db.dbc, SQL_ATTR_AUTOCOMMIT, @ptrFromInt(SQL_AUTOCOMMIT_ON), 0);
+        }
+
+        pub fn deinit(self: *Tx) void {
+            if (!self.committed) {
+                _ = odbc.SQLEndTran(SQL_HANDLE_DBC, self.db.dbc, SQL_ROLLBACK);
+                _ = odbc.SQLSetConnectAttr(self.db.dbc, SQL_ATTR_AUTOCOMMIT, @ptrFromInt(SQL_AUTOCOMMIT_ON), 0);
+            }
+        }
+    };
+
+    /// 开始事务。
+    pub fn begin(self: *MsSqlDb) Error!Tx {
+        if (!sqlOk(odbc.SQLSetConnectAttr(self.dbc, SQL_ATTR_AUTOCOMMIT, @ptrFromInt(SQL_AUTOCOMMIT_OFF), 0)))
+            return error.ServerError;
+        return .{ .db = self };
+    }
+
+    // ── 内部 ──────────────────────────────────────────────────────────
+
+    fn logElapsed(self: *const MsSqlDb, comptime event: []const u8, start: Io.Clock.Timestamp) void {
+        self.logger.debug(event, .{
+            .elapsed_us = start.durationTo(Io.Clock.Timestamp.now(self.io, .awake)).raw.toMicroseconds(),
+        });
+    }
+
+    /// ODBC 参数绑定上下文。保存参数值的稳定存储，生命周期需覆盖到 SQLExecDirect 完成。
+    fn ParamStorage(comptime Params: type) type {
+        const info = @typeInfo(Params).@"struct";
+        const n = info.field_names.len;
+        return struct {
+            int_bufs: [n]i64 = undefined,
+            int_lens: [n]SQLLEN = undefined,
+            float_bufs: [n]f64 = undefined,
+            float_lens: [n]SQLLEN = undefined,
+            str_lens: [n]SQLLEN = undefined,
+        };
+    }
+
+    /// 绑定结构体/元组参数到 ODBC 语句。storage 须活到 SQLExecDirect 结束。
+    fn bindAllParams(stmt: SQLHSTMT, params: anytype, storage: *ParamStorage(@TypeOf(params))) !void {
+        const info = @typeInfo(@TypeOf(params)).@"struct";
+        inline for (info.field_names, 0..) |name, i| {
+            const idx: SQLUSMALLINT = @intCast(i + 1);
+            const value = @field(params, name);
+            try bindOne(stmt, idx, i, value, storage);
+        }
+    }
+
+    fn bindOne(stmt: SQLHSTMT, idx: SQLUSMALLINT, comptime slot: usize, value: anytype, storage: anytype) !void {
+        const T = @TypeOf(value);
+        const type_info = @typeInfo(T);
+
+        if (T == []const u8) {
+            storage.str_lens[slot] = @intCast(value.len);
+            const rc = odbc.SQLBindParameter(
+                stmt, idx, SQL_PARAM_INPUT,
+                SQL_C_CHAR, SQL_VARCHAR,
+                @intCast(value.len), 0,
+                @constCast(@ptrCast(value.ptr)), @intCast(value.len),
+                &storage.str_lens[slot],
+            );
+            if (!sqlOk(rc)) return error.ServerError;
+        } else if (type_info == .int or type_info == .comptime_int) {
+            storage.int_bufs[slot] = @intCast(value);
+            storage.int_lens[slot] = @sizeOf(i64);
+            const rc = odbc.SQLBindParameter(
+                stmt, idx, SQL_PARAM_INPUT,
+                SQL_C_SBIGINT, SQL_BIGINT,
+                0, 0,
+                @ptrCast(&storage.int_bufs[slot]), 0,
+                &storage.int_lens[slot],
+            );
+            if (!sqlOk(rc)) return error.ServerError;
+        } else if (type_info == .float or type_info == .comptime_float) {
+            storage.float_bufs[slot] = @floatCast(value);
+            storage.float_lens[slot] = @sizeOf(f64);
+            const rc = odbc.SQLBindParameter(
+                stmt, idx, SQL_PARAM_INPUT,
+                SQL_C_DOUBLE, SQL_FLOAT,
+                0, 0,
+                @ptrCast(&storage.float_bufs[slot]), 0,
+                &storage.float_lens[slot],
+            );
+            if (!sqlOk(rc)) return error.ServerError;
+        } else if (type_info == .bool) {
+            storage.int_bufs[slot] = if (value) 1 else 0;
+            storage.int_lens[slot] = @sizeOf(i32);
+            const rc = odbc.SQLBindParameter(
+                stmt, idx, SQL_PARAM_INPUT,
+                SQL_C_SLONG, SQL_INTEGER,
+                0, 0,
+                @ptrCast(&storage.int_bufs[slot]), 0,
+                &storage.int_lens[slot],
+            );
+            if (!sqlOk(rc)) return error.ServerError;
+        }
+    }
+
+    /// 从当前游标行读取一个结构体。
+    fn readRow(comptime T: type, stmt: SQLHSTMT, arena: Allocator) !T {
+        const info = @typeInfo(T).@"struct";
+        var result: T = undefined;
+        inline for (info.field_names, info.field_types, 0..) |name, field_type, i| {
+            const col: SQLUSMALLINT = @intCast(i + 1);
+            @field(result, name) = try readColumn(field_type, stmt, col, arena);
+        }
+        return result;
+    }
+
+    fn readColumn(comptime T: type, stmt: SQLHSTMT, col: SQLUSMALLINT, arena: Allocator) !T {
+        const type_info = @typeInfo(T);
+
+        if (T == []const u8) {
+            // 先用固定缓冲读，不够再 arena 分配
+            var buf: [4096]u8 = undefined;
+            var ind: SQLLEN = 0;
+            const rc = odbc.SQLGetData(stmt, col, SQL_C_CHAR, &buf, buf.len, &ind);
+            if (!sqlOk(rc) and rc != SQL_SUCCESS_WITH_INFO)
+                return error.ServerError;
+            if (ind == SQL_NULL_DATA) return "";
+            const len: usize = @intCast(@min(ind, buf.len - 1));
+            const copy = arena.alloc(u8, len) catch return error.OutOfMemory;
+            @memcpy(copy, buf[0..len]);
+            return copy;
+        } else if (type_info == .int) {
+            var val: i64 = 0;
+            var ind: SQLLEN = 0;
+            if (!sqlOk(odbc.SQLGetData(stmt, col, SQL_C_SBIGINT, @ptrCast(&val), @sizeOf(i64), &ind)))
+                return error.ServerError;
+            if (ind == SQL_NULL_DATA) return 0;
+            return @intCast(val);
+        } else if (type_info == .float) {
+            var val: f64 = 0;
+            var ind: SQLLEN = 0;
+            if (!sqlOk(odbc.SQLGetData(stmt, col, SQL_C_DOUBLE, @ptrCast(&val), @sizeOf(f64), &ind)))
+                return error.ServerError;
+            if (ind == SQL_NULL_DATA) return 0;
+            return @floatCast(val);
+        } else if (type_info == .optional) {
+            const child = type_info.optional.child;
+            var ind: SQLLEN = 0;
+            // peek null
+            if (child == []const u8) {
+                var tmp: [1]u8 = undefined;
+                _ = odbc.SQLGetData(stmt, col, SQL_C_CHAR, &tmp, 0, &ind);
+                if (ind == SQL_NULL_DATA) return null;
+                return try readColumn(child, stmt, col, arena);
+            } else {
+                return try readColumn(child, stmt, col, arena);
+            }
+        } else {
+            @compileError("unsupported column type: " ++ @typeName(T));
+        }
+    }
+};

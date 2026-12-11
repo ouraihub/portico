@@ -159,6 +159,8 @@ pub fn build(b: *std.Build) void {
         // MySQL 后端：myzql 驱动
         const myzql_dep = b.dependency("myzql", .{});
         mod.addImport("myzql", myzql_dep.module("myzql"));
+        // SQL Server 后端：ODBC 链接
+        mod.linkSystemLibrary("odbc32", .{});
         // SQLite 后端：应用自备 sqlite3 translateC import
     }
 
