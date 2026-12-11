@@ -61,6 +61,7 @@ pub fn build(b: *std.Build) void {
         .target = target,
         .optimize = optimize,
     });
+    di.addImport("log", log);
 
     const router = b.addModule("router", .{
         .root_source_file = b.path("pkg/router/src/root.zig"),
@@ -141,6 +142,26 @@ pub fn build(b: *std.Build) void {
         desktop_build.configureLinux(b, module, webkitgtk);
     }
 
+
+    // --- portico_sql（可选数据库访问层）------------------------------------
+    const enable_sql = b.option(bool, "sql", "Enable the portico_sql database module") orelse false;
+    const sql_mod = if (enable_sql)
+        b.addModule("portico_sql", .{
+            .root_source_file = b.path("pkg/sql/src/root.zig"),
+            .target = target,
+            .optimize = optimize,
+        })
+    else
+        null;
+    if (sql_mod) |mod| {
+        mod.addImport("core", core);
+        mod.addImport("log", log);
+        // MySQL 后端：myzql 驱动
+        const myzql_dep = b.dependency("myzql", .{});
+        mod.addImport("myzql", myzql_dep.module("myzql"));
+        // SQLite 后端：应用自备 sqlite3 translateC import
+    }
+
     if (!b.isRoot()) return;
 
     const structure = b.addSystemCommand(&.{ "bash", "scripts/check-structure.sh" });
@@ -218,6 +239,46 @@ pub fn build(b: *std.Build) void {
         {
             web_test_step.dependOn(&run.step);
         }
+    }
+
+    // --- SQL 集成测试（需要 -Dsql=true 且本地 MySQL 运行）--------------------
+    if (sql_mod) |mod| {
+        const sql_test_step = b.step("test-sql", "Run SQL integration tests");
+
+        // MySQL 测试（需要本地 MySQL）
+        const mysql_test = b.createModule(.{
+            .root_source_file = b.path("tests/integration/sql/mysql_test.zig"),
+            .target = target,
+            .optimize = optimize,
+        });
+        mysql_test.addImport("portico_sql", mod);
+        mysql_test.addImport("core", core);
+        mysql_test.addImport("log", log);
+        _ = addTestRun(b, sql_test_step, "test-sql-mysql", mysql_test);
+
+        // SQLite 测试（内存数据库，无外部依赖）
+        const sqlite_test = b.createModule(.{
+            .root_source_file = b.path("tests/integration/sql/sqlite_test.zig"),
+            .target = target,
+            .optimize = optimize,
+        });
+        sqlite_test.addImport("portico_sql", mod);
+        sqlite_test.addImport("core", core);
+        sqlite_test.addImport("log", log);
+        // translateC + sqlite3.c（复用 personal-workbench 的 vendor）
+        const sqlite_tc = b.addTranslateC(.{
+            .root_source_file = b.path("examples/personal-workbench/vendor/sqlite/sqlite3.h"),
+            .target = target,
+            .optimize = optimize,
+        });
+        const sqlite3_mod = sqlite_tc.createModule();
+        sqlite_test.addImport("sqlite3", sqlite3_mod);
+        mod.addImport("sqlite3", sqlite3_mod);
+        sqlite_test.addCSourceFile(.{
+            .file = b.path("examples/personal-workbench/vendor/sqlite/sqlite3.c"),
+            .flags = &.{ "-DSQLITE_OMIT_LOAD_EXTENSION", "-DSQLITE_DQS=0" },
+        });
+        _ = addTestRun(b, sql_test_step, "test-sql-sqlite", sqlite_test);
     }
 
     // --- 编译失败用例 --------------------------------------------------------

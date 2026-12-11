@@ -1,0 +1,315 @@
+//! portico_sql — 统一数据库访问层。
+//!
+//! 两层 API：
+//!   1. `Db(.mysql)` / `Db(.sqlite)` — 自定义 SQL，框架绑定参数和映射结果
+//!   2. `Mapper(Entity, .mysql)` — 实体绑定，单表 CRUD 自动生成
+//!
+//! 应用在 `application.zon` 配置数据源，DI 容器自动创建 `Db` Bean。
+//! `Mapper` 包装 `*Db`，给实体自动生成 findById / findAll / findPage /
+//! insert / updateById / deleteById，不用写 SQL。
+//! 需要自定义查询时直接用 `db.query(T, sql, params, arena)`。
+
+const std = @import("std");
+
+pub const Backend = enum { mysql, sqlite };
+
+/// 根据后端返回数据库类型。
+pub fn Db(comptime backend: Backend) type {
+    return switch (backend) {
+        .mysql => @import("mysql.zig").MySqlDb,
+        .sqlite => @import("sqlite.zig").SqliteDb,
+    };
+}
+
+/// 写操作结果。
+pub const ExecResult = struct {
+    affected_rows: u64,
+    last_insert_id: u64,
+};
+
+/// 实体绑定的 Mapper。编译期自动生成单表 CRUD SQL。
+///
+/// 实体须声明 `pub const table` 表名。主键列名默认 `"id"`，
+/// 可通过 `pub const primary_key` 覆盖。主键在 INSERT 时跳过（自增）。
+///
+///     const User = struct {
+///         id: u64,
+///         name: []const u8,
+///         email: []const u8,
+///         pub const table = "users";
+///     };
+///     pub const UserMapper = sql.Mapper(User, .mysql);
+pub fn Mapper(comptime Entity: type, comptime backend: Backend) type {
+    const DbType = Db(backend);
+
+    if (!@hasDecl(Entity, "table"))
+        @compileError(@typeName(Entity) ++ " 缺少 pub const table");
+
+    const em = entityMeta(Entity);
+
+    return struct {
+        db: *DbType,
+
+        /// 实体编译期元数据。内含 InsertTuple、UpdateTuple、PkType 等类型。
+        pub const Meta = em;
+        const Self = @This();
+
+        pub fn init(db: *DbType) Self {
+            return .{ .db = db };
+        }
+
+        /// SELECT ... WHERE pk = ?
+        pub fn findById(
+            self: Self,
+            id: em.PkType,
+            arena: std.mem.Allocator,
+        ) DbType.Error!?Entity {
+            return self.db.queryOne(Entity, em.find_by_id, .{id}, arena);
+        }
+
+        /// SELECT * FROM table
+        pub fn findAll(
+            self: Self,
+            arena: std.mem.Allocator,
+        ) DbType.Error![]Entity {
+            return self.db.query(Entity, em.select_all, .{}, arena);
+        }
+
+        /// 分页查询。
+        pub fn findPage(
+            self: Self,
+            pq: @import("core").PageQuery,
+            arena: std.mem.Allocator,
+        ) DbType.Error!@import("core").PageResult(Entity) {
+            return self.db.page(Entity, em.select_all, .{}, pq, arena);
+        }
+
+        /// INSERT（跳过主键，自增）。返回 last_insert_id。
+        pub fn insert(self: Self, values: em.InsertTuple) DbType.Error!u64 {
+            const result = try self.db.exec(em.insert_stmt, values);
+            return result.last_insert_id;
+        }
+
+        /// UPDATE ... SET ... WHERE pk = ?
+        pub fn updateById(
+            self: Self,
+            id: em.PkType,
+            values: em.InsertTuple,
+        ) DbType.Error!u64 {
+            const result = try self.db.exec(em.update_stmt, em.appendPk(values, id));
+            return result.affected_rows;
+        }
+
+        /// DELETE ... WHERE pk = ?
+        pub fn deleteById(self: Self, id: em.PkType) DbType.Error!bool {
+            const result = try self.db.exec(em.delete_stmt, .{id});
+            return result.affected_rows > 0;
+        }
+
+        /// SELECT COUNT(*) FROM table
+        pub fn count(self: Self) DbType.Error!u64 {
+            var arena = std.heap.ArenaAllocator.init(self.db.allocator);
+            defer arena.deinit();
+            const CountRow = struct { cnt: i64 };
+            const row = try self.db.queryOne(CountRow, em.count_all, .{}, arena.allocator());
+            return if (row) |r| @intCast(@max(r.cnt, 0)) else 0;
+        }
+
+        /// 判断主键是否存在。
+        pub fn existsById(self: Self, id: em.PkType) DbType.Error!bool {
+            var arena = std.heap.ArenaAllocator.init(self.db.allocator);
+            defer arena.deinit();
+            const One = struct { @"1": i64 };
+            const row = try self.db.queryOne(One, em.exists_by_id, .{id}, arena.allocator());
+            return row != null;
+        }
+
+        /// 批量插入。逐条执行，在同一事务内。返回插入行数。
+        pub fn batchInsert(self: Self, rows: []const em.InsertTuple) DbType.Error!u64 {
+            var tx = try self.db.begin();
+            errdefer tx.deinit();
+            var inserted: u64 = 0;
+            for (rows) |values| {
+                _ = try tx.exec(em.insert_stmt, values);
+                inserted += 1;
+            }
+            try tx.commit();
+            tx.deinit();
+            return inserted;
+        }
+
+        /// 自定义 WHERE 条件查询。传 WHERE 子句（不含 "WHERE"），参数自己绑。
+        ///
+        ///     mapper.findWhere("name = ? AND email LIKE ?", .{"Alice", "%@x.io"}, arena)
+        pub fn findWhere(
+            self: Self,
+            where_clause: []const u8,
+            params: anytype,
+            arena: std.mem.Allocator,
+        ) DbType.Error![]Entity {
+            const full_sql = std.fmt.allocPrint(
+                arena,
+                "{s} WHERE {s}",
+                .{ em.select_all, where_clause },
+            ) catch return error.OutOfMemory;
+            return self.db.query(Entity, full_sql, params, arena);
+        }
+
+        /// 带 WHERE 条件的分页查询。
+        ///
+        ///     mapper.findPageWhere("vip = ?", .{true}, pq, arena)
+        pub fn findPageWhere(
+            self: Self,
+            where_clause: []const u8,
+            params: anytype,
+            pq: @import("core").PageQuery,
+            arena: std.mem.Allocator,
+        ) DbType.Error!@import("core").PageResult(Entity) {
+            const full_sql = std.fmt.allocPrint(
+                arena,
+                "{s} WHERE {s}",
+                .{ em.select_all, where_clause },
+            ) catch return error.OutOfMemory;
+            return self.db.page(Entity, full_sql, params, pq, arena);
+        }
+    };
+}
+
+// ── 编译期实体元数据 ────────────────────────────────────────────────
+
+fn entityMeta(comptime Entity: type) type {
+    const info = @typeInfo(Entity).@"struct";
+    const all_names = info.field_names;
+    const all_types = info.field_types;
+
+    const tbl: []const u8 = Entity.table;
+    const pk: []const u8 = if (@hasDecl(Entity, "primary_key"))
+        Entity.primary_key
+    else
+        "id";
+
+    // 主键字段索引和类型
+    const pk_idx = comptime blk: {
+        for (all_names, 0..) |n, i| {
+            if (std.mem.eql(u8, n, pk)) break :blk i;
+        }
+        @compileError(@typeName(Entity) ++ " 没有字段 '" ++ pk ++ "'");
+    };
+
+    // 非主键字段类型元组
+    const InsertTypes = comptime blk: {
+        var types: []const type = &.{};
+        for (all_names, all_types) |n, t| {
+            if (std.mem.eql(u8, n, pk)) continue;
+            types = types ++ .{t};
+        }
+        break :blk types;
+    };
+    const UpdateTypes = InsertTypes ++ .{all_types[pk_idx]};
+
+    const cols = comptime joinNames(all_names, ", ");
+    const non_pk_cols = comptime joinNamesSkip(all_names, pk, ", ");
+    const non_pk_qs = comptime repeatSkip(all_names, pk, "?", ", ");
+    const non_pk_sets = comptime setClause(all_names, pk);
+
+    return struct {
+        pub const PkType = all_types[pk_idx];
+        pub const InsertTuple = @Tuple(InsertTypes);
+        pub const UpdateTuple = @Tuple(UpdateTypes);
+
+        pub const select_all: []const u8 =
+            "SELECT " ++ cols ++ " FROM " ++ tbl;
+        pub const find_by_id: []const u8 =
+            select_all ++ " WHERE " ++ pk ++ " = ?";
+        pub const insert_stmt: []const u8 =
+            "INSERT INTO " ++ tbl ++ " (" ++ non_pk_cols ++
+            ") VALUES (" ++ non_pk_qs ++ ")";
+        pub const update_stmt: []const u8 =
+            "UPDATE " ++ tbl ++ " SET " ++ non_pk_sets ++
+            " WHERE " ++ pk ++ " = ?";
+        pub const delete_stmt: []const u8 =
+            "DELETE FROM " ++ tbl ++ " WHERE " ++ pk ++ " = ?";
+        pub const count_all: []const u8 =
+            "SELECT COUNT(*) AS cnt FROM " ++ tbl;
+        pub const exists_by_id: []const u8 =
+            "SELECT 1 FROM " ++ tbl ++ " WHERE " ++ pk ++ " = ? LIMIT 1";
+
+        /// 在 InsertTuple 末尾追加主键值，构成 UpdateTuple。
+        pub fn appendPk(values: InsertTuple, id: PkType) UpdateTuple {
+            var result: UpdateTuple = undefined;
+            const n = @typeInfo(InsertTuple).@"struct".fields.len;
+            inline for (0..n) |i| {
+                result[i] = values[i];
+            }
+            result[n] = id;
+            return result;
+        }
+    };
+}
+
+// ── 编译期字符串辅助 ────────────────────────────────────────────────
+
+fn joinNames(comptime names: []const []const u8, comptime sep: []const u8) []const u8 {
+    comptime {
+        var r: []const u8 = "";
+        for (names, 0..) |n, i| {
+            if (i > 0) r = r ++ sep;
+            r = r ++ n;
+        }
+        return r;
+    }
+}
+
+fn joinNamesSkip(
+    comptime names: []const []const u8,
+    comptime skip: []const u8,
+    comptime sep: []const u8,
+) []const u8 {
+    comptime {
+        var r: []const u8 = "";
+        var first = true;
+        for (names) |n| {
+            if (std.mem.eql(u8, n, skip)) continue;
+            if (!first) r = r ++ sep;
+            r = r ++ n;
+            first = false;
+        }
+        return r;
+    }
+}
+
+fn repeatSkip(
+    comptime names: []const []const u8,
+    comptime skip: []const u8,
+    comptime token: []const u8,
+    comptime sep: []const u8,
+) []const u8 {
+    comptime {
+        var r: []const u8 = "";
+        var first = true;
+        for (names) |n| {
+            if (std.mem.eql(u8, n, skip)) continue;
+            if (!first) r = r ++ sep;
+            r = r ++ token;
+            first = false;
+        }
+        return r;
+    }
+}
+
+fn setClause(
+    comptime names: []const []const u8,
+    comptime skip: []const u8,
+) []const u8 {
+    comptime {
+        var r: []const u8 = "";
+        var first = true;
+        for (names) |n| {
+            if (std.mem.eql(u8, n, skip)) continue;
+            if (!first) r = r ++ ", ";
+            r = r ++ n ++ " = ?";
+            first = false;
+        }
+        return r;
+    }
+}

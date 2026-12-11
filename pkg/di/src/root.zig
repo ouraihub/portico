@@ -5,4 +5,5 @@
 pub const container = @import("container.zig");
 pub const Allocator = container.Allocator;
 pub const Container = container.Container;
+pub const Logger = container.Logger;
 pub const EmptyConfig = container.EmptyConfig;
