@@ -3,5 +3,12 @@
     .version = "0.1.0",
     .fingerprint = 0x3b3282bcdb8846ff,
     .minimum_zig_version = "0.17.1",
+    .dependencies = .{
+        .myzql = .{
+            .url = "https://github.com/speed2exe/myzql/archive/refs/tags/0.17.1.tar.gz",
+            .hash = "myzql-0.0.0-XU5aADXNBQC6nnZbXda4_p9Li19m_MENYfDw7j1iChXy",
+            .lazy = true,
+        },
+    },
     .paths = .{ "build.zig", "build.zig.zon", "src", "pkg" },
 }

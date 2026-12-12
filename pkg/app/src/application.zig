@@ -72,7 +72,7 @@ pub fn App(
                 self.logger = log_mod.Logger.init(io, spec.log_level);
 
                 self.container = undefined;
-                try self.container.init(allocator, &self.config);
+                try self.container.init(allocator, io, self.logger, &self.config);
                 errdefer self.container.deinit();
 
                 self.table = try router.Table.init(allocator, routes);

@@ -43,7 +43,7 @@ const UsesConfig = struct {
 test "empty bean list" {
     const C = di.Container(&.{}, di.EmptyConfig);
     var c: C = undefined;
-    try c.init(testing.allocator, &di.EmptyConfig{});
+    try c.init(testing.allocator, testing.io, di.Logger.init(testing.io, .debug), &di.EmptyConfig{});
     defer c.deinit();
 }
 
@@ -51,7 +51,7 @@ test "constructs beans and injects pointers, allocator, and config" {
     const C = di.Container(&.{ Repo, Service, Cache, UsesConfig }, Cfg);
     var config: Cfg = .{ .server = .{ .port = 7777 } };
     var c: C = undefined;
-    try c.init(testing.allocator, &config);
+    try c.init(testing.allocator, testing.io, di.Logger.init(testing.io, .debug), &config);
     defer c.deinit();
     try testing.expect(c.get(Service).repo == c.get(Repo));
     try testing.expect(c.get(Cache).allocator.ptr == testing.allocator.ptr);
@@ -92,7 +92,7 @@ test "deinitializes dependent beans in reverse construction order" {
     Trace.reset();
     const C = di.Container(&.{ Second, First }, di.EmptyConfig);
     var c: C = undefined;
-    try c.init(testing.allocator, &di.EmptyConfig{});
+    try c.init(testing.allocator, testing.io, di.Logger.init(testing.io, .debug), &di.EmptyConfig{});
     c.deinit();
     try testing.expectEqualStrings("21", Trace.slice());
 }
@@ -100,7 +100,7 @@ test "deinitializes dependent beans in reverse construction order" {
 test "get returns stable pointer and services use dependencies" {
     const C = di.Container(&.{ Repo, Service }, di.EmptyConfig);
     var c: C = undefined;
-    try c.init(testing.allocator, &di.EmptyConfig{});
+    try c.init(testing.allocator, testing.io, di.Logger.init(testing.io, .debug), &di.EmptyConfig{});
     defer c.deinit();
     try testing.expect(c.get(Repo) == c.get(Repo));
     try testing.expectEqual(@as(u32, 3), c.get(Service).count());
@@ -111,7 +111,7 @@ test "bean without init uses default field values" {
     const Plain = struct { value: u32 = 42 };
     const C = di.Container(&.{Plain}, di.EmptyConfig);
     var c: C = undefined;
-    try c.init(testing.allocator, &di.EmptyConfig{});
+    try c.init(testing.allocator, testing.io, di.Logger.init(testing.io, .debug), &di.EmptyConfig{});
     defer c.deinit();
     try testing.expectEqual(@as(u32, 42), c.get(Plain).value);
 }
@@ -140,7 +140,7 @@ test "constructor failure rolls back earlier beans" {
     const C = di.Container(&.{ Owned, Dependent }, di.EmptyConfig);
     var failing = testing.FailingAllocator.init(testing.allocator, .{ .fail_index = 1 });
     var c: C = undefined;
-    try testing.expectError(error.OutOfMemory, c.init(failing.allocator(), &di.EmptyConfig{}));
+    try testing.expectError(error.OutOfMemory, c.init(failing.allocator(), testing.io, di.Logger.init(testing.io, .debug), &di.EmptyConfig{}));
 }
 
 test "independent beans are constructed in declaration order" {
@@ -163,7 +163,7 @@ test "independent beans are constructed in declaration order" {
     const Second = Bean.of(20);
     const C = di.Container(&.{ First, Second }, di.EmptyConfig);
     var c: C = undefined;
-    try c.init(testing.allocator, &di.EmptyConfig{});
+    try c.init(testing.allocator, testing.io, di.Logger.init(testing.io, .debug), &di.EmptyConfig{});
     defer c.deinit();
     try testing.expectEqual(@as(u8, 10), c.get(First).order);
     try testing.expectEqual(@as(u8, 21), c.get(Second).order);

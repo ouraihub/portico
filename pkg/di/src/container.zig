@@ -9,8 +9,10 @@
 //! 依赖方向：di → std。不依赖 server/router/app。
 
 const std = @import("std");
+const log_mod = @import("log");
 
 pub const Allocator = std.mem.Allocator;
+pub const Logger = log_mod.Logger;
 
 /// 依赖注入容器。
 ///
@@ -26,7 +28,7 @@ pub fn Container(comptime Beans: []const type, comptime Config: type) type {
         built: usize = 0,
 
         /// 按依赖顺序构造全部 Bean。失败时回滚已构造部分并返回错误。
-        pub fn init(self: *Self, allocator: Allocator, config: *const Config) !void {
+        pub fn init(self: *Self, allocator: Allocator, io: std.Io, logger: Logger, config: *const Config) !void {
             comptime {
                 @setEvalBranchQuota(50_000);
                 // 在这里触发全部编译期校验，确保错误在类型实例化时暴露
@@ -40,7 +42,7 @@ pub fn Container(comptime Beans: []const type, comptime Config: type) type {
             const order = comptime constructionOrder(Beans);
             inline for (order) |bean_index| {
                 const B = Beans[bean_index];
-                @field(self.storage, @typeName(B)) = try constructInto(B, self, allocator, config);
+                @field(self.storage, @typeName(B)) = try constructInto(B, self, allocator, io, logger, config);
                 self.built += 1;
             }
         }
@@ -123,7 +125,8 @@ fn pointeeOf(comptime T: type) ?type {
     return info.pointer.child;
 }
 
-/// 编译期校验：每个 Bean 的 `init` 形参都必须可被满足。
+/// 编译期校验：每个 Bean 的 `init` 形参都必须可被满足
+/// （std.mem.Allocator、std.Io、Logger、*Bean、配置字段）。
 fn validateBeanShapes(comptime Beans: []const type, comptime Config: type) void {
     comptime {
         for (Beans) |B| {
@@ -140,6 +143,8 @@ fn validateBeanShapes(comptime Beans: []const type, comptime Config: type) void 
                     "bean init 不支持泛型参数: " ++ @typeName(B),
                 );
                 if (PT == Allocator) continue;
+                if (PT == std.Io) continue;
+                if (PT == Logger) continue;
                 if (configFieldName(Config, PT) != null) continue;
                 if (pointeeOf(PT)) |Child| {
                     if (beanIndex(Beans, Child) == null) {
@@ -247,14 +252,18 @@ fn constructionOrder(comptime Beans: []const type) []const usize {
 
 /// 构造单个 Bean：按 `init` 形参类型逐个填充实参。
 ///
-/// 支持三种形参：
+/// 支持五种形参：
 ///   - `std.mem.Allocator`：注入调用方传入的分配器
+///   - `std.Io`：注入运行时 I/O 句柄
+///   - `Logger`：注入应用级日志器（已配好 sink 和级别）
 ///   - `*OtherBean`：注入容器内字段的地址
 ///   - 配置字段类型：注入该配置字段的值副本
 fn constructInto(
     comptime B: type,
     self: anytype,
     allocator: Allocator,
+    io: std.Io,
+    logger: Logger,
     config: anytype,
 ) !B {
     if (!@hasDecl(B, "init")) return .{};
@@ -268,12 +277,17 @@ fn constructInto(
 
         if (comptime PT == Allocator) {
             args[k] = allocator;
+        } else if (comptime PT == std.Io) {
+            args[k] = io;
+        } else if (comptime PT == Logger) {
+            args[k] = logger;
         } else if (comptime configFieldName(@TypeOf(config.*), PT)) |field_name| {
             args[k] = @field(config.*, field_name);
         } else if (comptime pointeeOf(PT)) |Child| {
             args[k] = self.get(Child);
         } else {
-            @compileError("unsupported bean init parameter: " ++ @typeName(PT));
+            @compileError("unsupported bean init parameter: " ++ @typeName(PT) ++
+                "; supported: *Bean, std.mem.Allocator, std.Io, Logger, or a config field type");
         }
     }
 
