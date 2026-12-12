@@ -36,6 +36,8 @@
   --ws-main-bottom: var(--space-3);
   --ws-panel-padding: clamp(var(--space-3), 2vw, var(--space-8));
   --ws-empty-height: 10rem;
+  --control-height-compact: 2.25rem;
+  --control-target-secondary: var(--space-8);
   --rail-width: 12rem;
   --drawer-width: 18rem;
   --content-width: 90rem;
@@ -145,6 +147,13 @@
   --dash-orange-fill: var(--quadrant-urgent-art);
   --dash-chart-label: #58518e;
   --dash-on-chart-label: #fff;
+}
+
+@media (any-pointer: coarse) {
+  :root {
+    --control-height-compact: var(--form-control-height);
+    --control-target-secondary: var(--form-control-height);
+  }
 }
 
 :is(:root, .palette-swatch) {

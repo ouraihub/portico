@@ -27,7 +27,7 @@
 :root { --secondary: var(--soft); --foreground: var(--ink); }
 html, body { overflow-x: clip; }
 body { background: var(--canvas); color: var(--ink); font-family: var(--font-workbench); font-size: var(--text-body); line-height: var(--leading-body); }
-:where(a, button, input, select, textarea):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+:where(a, button, input, select, textarea):focus-visible { outline: 2px solid var(--focus); outline-offset: var(--focus-offset, 2px); }
 
 @layer components {
   .page-appearance { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-2); font-size: var(--text-label); }
@@ -191,7 +191,7 @@ body { background: var(--canvas); color: var(--ink); font-family: var(--font-wor
   .kb-empty { padding: var(--space-4); color: var(--subtle); text-align: center; font-size: var(--text-label); }
   .kb-view-all { display: flex; align-items: center; justify-content: center; gap: var(--space-1); width: 100%; min-height: var(--form-control-height); padding-inline: var(--space-3); border-top: 1px solid var(--line); color: var(--matrix-accent); font-size: var(--text-label); font-weight: 650; }
   .kb-view-all:hover { background: var(--matrix-tabs); }
-  .kb-add { display: flex; align-items: center; justify-content: center; gap: var(--space-1h); width: 100%; padding: var(--space-2); color: var(--matrix-accent); font-size: var(--text-label); font-weight: 650; }
+  .kb-add { display: flex; align-items: center; justify-content: center; gap: var(--space-1h); width: 100%; min-height: var(--control-target-secondary); padding: var(--space-2); color: var(--matrix-accent); font-size: var(--text-label); font-weight: 650; }
   .kb-add:hover { background: var(--matrix-tabs); border-radius: var(--control-radius); }
   @media (max-width: 74rem) { .kb-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 40rem) { .kb-columns { grid-template-columns: minmax(0, 1fr); } }
@@ -220,7 +220,7 @@ body { background: var(--canvas); color: var(--ink); font-family: var(--font-wor
   .pw-quadrant-tasks .pw-quadrant-empty { flex-direction: column; justify-content: center; gap: var(--space-2); min-height: var(--quadrant-empty-height); padding-inline: var(--space-2); background: transparent; color: var(--quadrant-muted); font-size: var(--text-small); text-align: center; }
   .pw-quadrant-empty svg { color: var(--quadrant-tone); }
   .pw-quadrant[data-quadrant=urgent] .pw-quadrant-empty svg { width: min(100%, var(--quadrant-list-art-size)); }
-  .pw-matrix-complete { display: grid; flex: none; width: var(--space-8); align-self: stretch; place-items: center; cursor: pointer; }
+  .pw-matrix-complete { display: grid; flex: none; width: var(--control-target-secondary); align-self: stretch; place-items: center; cursor: pointer; }
   .pw-matrix-complete input { appearance: none; width: var(--text-body); height: var(--text-body); border: 1px solid var(--subtle); border-radius: 50%; background: var(--surface); cursor: pointer; }
   .pw-matrix-complete input:checked { border: var(--space-1) solid var(--quadrant-tone); }
   .pw-matrix-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-1); flex: 1; min-width: 0; min-height: var(--form-control-height); padding: var(--space-1) var(--space-2) var(--space-1) 0; color: var(--ink); font-size: var(--text-small); text-align: start; }

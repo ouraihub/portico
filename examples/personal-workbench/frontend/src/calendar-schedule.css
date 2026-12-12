@@ -28,7 +28,7 @@
   .cs-selected { padding: var(--space-3); }
   .cs-section-head { justify-content: space-between; padding-block-end: var(--space-2); border-bottom: 1px solid var(--tl-line); }
   .cs-section-head h2 { font-size: var(--text-body); font-weight: 750; }
-  .cs-section-head a { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--matrix-accent); font-size: var(--text-label); font-weight: 700; }
+  .cs-section-head a { display: inline-flex; align-items: center; gap: var(--space-1); min-block-size: var(--control-target-secondary); color: var(--matrix-accent); font-size: var(--text-label); font-weight: 700; }
   .cs-day-list, .cs-timeline { display: grid; gap: 0; }
   .cs-day-list li { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: var(--space-3); padding: var(--space-3) 0; border-bottom: 1px solid var(--tl-line); border-inline-start: 3px solid var(--cs-tone, var(--matrix-accent)); padding-inline-start: var(--space-3); }
   .cs-day-list li:last-child { border-bottom: 0; }

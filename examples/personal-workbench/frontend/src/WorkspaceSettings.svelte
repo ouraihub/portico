@@ -99,7 +99,7 @@
     <label class="wp-setting-row"><span><strong>{$t('工作台名称', 'Workbench name')}</strong><small>{$t('显示在个人工作台中', 'Shown in your workbench')}</small></span><input aria-label={$t('工作台名称', 'Workbench name')} placeholder={$t('工作伙伴', 'Work partner')} bind:value={name} maxlength="40" /></label>
     <label class="wp-setting-row"><span><strong>{$t('紧凑布局', 'Compact layout')}</strong><small>{$t('减少列表间距，一屏显示更多内容', 'Reduce spacing to show more items')}</small></span><Switch bind:checked={compact} /></label>
     <label class="wp-setting-row"><span><strong>{$t('启动时打开日历', 'Open calendar on start')}</strong><small>{$t('关闭时进入今日工作台', 'Otherwise open Today')}</small></span><Switch bind:checked={startInCalendar} /></label>
-    <div class="wp-setting-row"><span><strong>{$t('界面语言', 'Interface language')}</strong></span><LanguageSwitch /></div>
+    <div class="wp-setting-row wp-language-row"><span><strong>{$t('界面语言', 'Interface language')}</strong></span><LanguageSwitch /></div>
   </section>
   <section class="wp-settings-group" aria-labelledby="wp-notification-title">
     <header><h2 id="wp-notification-title">{$t('通知设置', 'Notifications')}</h2><p>{$t('管理任务提醒和团队动态。', 'Manage task reminders and team activity.')}</p></header>

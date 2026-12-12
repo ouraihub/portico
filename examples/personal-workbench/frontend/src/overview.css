@@ -21,12 +21,12 @@
   .dash-card header { min-height: var(--space-6); margin-block-end: var(--space-3); }
   .dash-card h2 { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--tl-group-title-size); line-height: 1.22; font-weight: 750; }
   .dash-card h2 svg, .dash-quick svg, .dash-footer p svg { flex: none; color: var(--matrix-accent); }
-  .dash-card header button, .dash-footer button { display: inline-flex; align-items: center; min-height: var(--space-8); gap: var(--space-1); color: var(--dash-muted); font-size: var(--text-label); white-space: nowrap; }
+  .dash-card header button, .dash-footer button { display: inline-flex; align-items: center; min-height: var(--control-target-secondary); gap: var(--space-1); color: var(--dash-muted); font-size: var(--text-label); white-space: nowrap; }
   .dash-card header button:hover, .dash-task-title:hover, .dash-footer button:hover { color: var(--matrix-accent); text-decoration: underline; }
   .dash-filters { display: inline-flex; max-inline-size: 100%; }
   .dash-rows li:not(.ws-empty) { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: 'check rank title more' '. date date status'; align-items: center; column-gap: var(--space-2); min-height: var(--dash-task-height); padding-block: var(--space-1); border-bottom: 1px solid var(--tl-line); }
   .dash-rows li:last-child { border-bottom: 0; }
-  .dash-check { grid-area: check; display: grid; width: var(--space-8); min-height: var(--space-8); place-items: center; cursor: pointer; }
+  .dash-check { grid-area: check; display: grid; width: var(--control-target-secondary); min-height: var(--control-target-secondary); place-items: center; cursor: pointer; }
   .dash-check input { width: var(--dash-checkbox); height: var(--dash-checkbox); accent-color: var(--matrix-accent); cursor: pointer; }
   .dash-rank, .dash-task-status { justify-self: start; padding-inline: var(--space-2); border-radius: var(--matrix-pill); font-size: var(--text-small); font-weight: 700; white-space: nowrap; }
   .dash-rank { grid-area: rank; background: color-mix(in srgb, var(--surface), var(--dash-fill) 20%); color: var(--dash-tone); }
@@ -36,7 +36,7 @@
   .dash-deadline.due-today { color: var(--dash-tone); }
   .dash-task-status { grid-area: status; background: var(--tl-active); color: var(--matrix-accent); }
   .dash-task-status.in-progress { background: color-mix(in srgb, var(--surface), var(--dash-red-fill) 20%); color: var(--quadrant-first); }
-  .dash-task-more { grid-area: more; display: grid; place-items: center; width: var(--space-8); height: var(--space-8); color: var(--dash-muted); }
+  .dash-task-more { grid-area: more; display: grid; place-items: center; width: var(--control-target-secondary); height: var(--control-target-secondary); color: var(--dash-muted); }
   .dash-task-more:hover { background: var(--tl-active); border-radius: var(--control-radius); }
   .dash-empty { padding: var(--space-4) 0; color: var(--dash-muted); }
   .dash-projects ul { display: grid; gap: var(--space-4); }
