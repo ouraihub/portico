@@ -160,7 +160,7 @@ pub fn build(b: *std.Build) void {
         const myzql_dep = b.dependency("myzql", .{});
         mod.addImport("myzql", myzql_dep.module("myzql"));
         // SQL Server 后端：ODBC 链接
-        mod.linkSystemLibrary("odbc32", .{});
+        if (target.result.os.tag == .windows) mod.linkSystemLibrary("odbc32", .{});
         // SQLite 后端：应用自备 sqlite3 translateC import
     }
 
@@ -247,7 +247,11 @@ pub fn build(b: *std.Build) void {
     if (sql_mod) |mod| {
         const sql_test_step = b.step("test-sql", "Run SQL integration tests");
 
-        // MySQL 测试（需要本地 MySQL）
+        const contract_options = b.addOptions();
+        contract_options.addOption(?u16, "mysql_port", b.option(u16, "sql-test-mysql-port", "Loopback port for a disposable MySQL contract fixture"));
+        contract_options.addOption(?[]const u8, "mysql_ca", b.option([]const u8, "sql-test-mysql-ca", "Optional CA file to require and verify TLS for the MySQL fixture"));
+
+        // Fixed-backend and runtime tests share the disposable MySQL fixture.
         const mysql_test = b.createModule(.{
             .root_source_file = b.path("tests/integration/sql/mysql_test.zig"),
             .target = target,
@@ -256,6 +260,7 @@ pub fn build(b: *std.Build) void {
         mysql_test.addImport("portico_sql", mod);
         mysql_test.addImport("core", core);
         mysql_test.addImport("log", log);
+        mysql_test.addOptions("contract_options", contract_options);
         _ = addTestRun(b, sql_test_step, "test-sql-mysql", mysql_test);
 
         // SQLite 测试（内存数据库，无外部依赖）
@@ -280,7 +285,25 @@ pub fn build(b: *std.Build) void {
             .file = b.path("examples/personal-workbench/vendor/sqlite/sqlite3.c"),
             .flags = &.{ "-DSQLITE_OMIT_LOAD_EXTENSION", "-DSQLITE_DQS=0" },
         });
-        _ = addTestRun(b, sql_test_step, "test-sql-sqlite", sqlite_test);
+        const sqlite_step = b.step("test-sql-sqlite", "Run SQLite integration tests");
+        _ = addTestRun(b, sqlite_step, "test-sql-sqlite-run", sqlite_test);
+        sql_test_step.dependOn(sqlite_step);
+        const contract = b.createModule(.{
+            .root_source_file = b.path("tests/integration/sql/data_source_test.zig"),
+            .target = target,
+            .optimize = optimize,
+        });
+        contract.addImport("portico_sql", mod);
+        contract.addImport("log", log);
+        contract.addCSourceFile(.{
+            .file = b.path("examples/personal-workbench/vendor/sqlite/sqlite3.c"),
+            .flags = &.{ "-DSQLITE_OMIT_LOAD_EXTENSION", "-DSQLITE_DQS=0" },
+        });
+        contract.addOptions("contract_options", contract_options);
+        const contract_step = b.step("test-sql-contract", "Run the runtime data source contract on SQLite and an optional MySQL fixture");
+        _ = addTestRun(b, contract_step, "test-sql-contract-run", contract);
+        sql_test_step.dependOn(contract_step);
+
     }
 
     // --- 编译失败用例 --------------------------------------------------------

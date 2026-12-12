@@ -47,8 +47,45 @@ const Controller = struct {
         return .{};
     }
 };
-const spec: portico.Spec = .{ .middleware = &.{portico.mw.TraceId} };
+const spec: portico.Spec = .{ .middleware = &.{portico.mw.TraceId}, .request_logging = true };
 const App = portico.App(spec, portico.collectRoutes(spec, &.{Controller}));
+
+test "request logs correlate with HTTP errors and omit values from the request" {
+    var app: portico.testing.TestApp(App) = undefined;
+    try app.init(testing.allocator, .{}, .{});
+    defer app.deinit();
+    var captured = portico.log.CapturingSink.init(testing.allocator);
+    defer captured.deinit();
+    app.app.withLogSink(captured.sink());
+
+    var read = try app.client.get("/preview?secret=query-secret");
+    defer read.deinit();
+    try testing.expectEqual(@as(u16, 200), read.status);
+    try testing.expectEqual(@as(usize, 0), captured.text().len);
+
+    var failed = try app.client.send(.{
+        .method = .POST,
+        .path = "/preview/private-id?secret=query-secret",
+        .headers = &.{ .{ "content-type", "application/json" }, .{ "cookie", "session=cookie-secret" } },
+        .body = "{\"title\":\"body-secret\"}",
+    });
+    defer failed.deinit();
+    try testing.expectEqual(@as(u16, 404), failed.status);
+    const trace = failed.header("x-trace-id").?;
+    try testing.expect(portico.log.TraceId.parse(trace) != null);
+    const problem = try std.json.parseFromSlice(std.json.Value, testing.allocator, failed.body, .{});
+    defer problem.deinit();
+    try testing.expectEqualStrings(trace, problem.value.object.get("trace_id").?.string);
+    const row = try std.json.parseFromSlice(std.json.Value, testing.allocator, captured.text(), .{});
+    defer row.deinit();
+    try testing.expectEqualStrings(trace, row.value.object.get("trace").?.string);
+    try testing.expectEqualStrings("/preview/{id}", row.value.object.get("route").?.string);
+    try testing.expectEqualStrings("NotFound", row.value.object.get("error_name").?.string);
+    try testing.expectEqual(@as(i64, 404), row.value.object.get("status").?.integer);
+    for ([_][]const u8{ "private-id", "query-secret", "cookie-secret", "body-secret" }) |value| {
+        try testing.expect(std.mem.indexOf(u8, captured.text(), value) == null);
+    }
+}
 
 fn expectReply(res: portico.testing.Response, status: u16, content_type: []const u8, body: []const u8) !void {
     try testing.expectEqual(status, res.status);

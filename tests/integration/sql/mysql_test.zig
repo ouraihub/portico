@@ -1,9 +1,9 @@
-//! MySQL 后端集成测试。需要本地 MySQL 运行在 127.0.0.1:3306，
-//! 数据库 portico_test 已建好 users 表。
+//! Fixed MySQL backend regression tests. Use a disposable portico_contract schema.
 const std = @import("std");
 const sql = @import("portico_sql");
 const log = @import("log");
 const testing = std.testing;
+const options = @import("contract_options");
 
 const Db = sql.Db(.mysql);
 
@@ -12,24 +12,38 @@ const User = struct {
     name: []const u8,
     email: []const u8,
 
-    pub const table = "users";
+    pub const table = "portico_mapper_users";
     pub const primary_key = "id";
 };
 
 const UserMapper = sql.Mapper(User, .mysql);
 
-test "mysql: exec insert and queryOne" {
-    var db = try Db.init(testing.allocator, testing.io, log.Logger.init(testing.io, .debug), .{
-        .database = "portico_test",
+fn fixture() !Db {
+    const port = options.mysql_port orelse return error.SkipZigTest;
+    var db = try Db.init(testing.allocator, testing.io, log.Logger.init(testing.io, .err), .{
+        .port = port,
+        .host = "localhost",
+        .username = "portico_test",
+        .password = "portico-disposable-contract-test",
+        .database = "portico_contract",
+        .tls = options.mysql_ca != null,
+        .tls_ca = options.mysql_ca,
     });
+    errdefer db.deinit();
+    _ = try db.exec("CREATE TABLE IF NOT EXISTS portico_mapper_users (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, name VARCHAR(100), email VARCHAR(100))", .{});
+    return db;
+}
+
+test "mysql: exec insert and queryOne" {
+    var db = try fixture();
     defer db.deinit();
 
     // 清表
-    _ = try db.exec("DELETE FROM users", .{});
+    _ = try db.exec("DELETE FROM portico_mapper_users", .{});
 
     // 插入
     const ins = try db.exec(
-        "INSERT INTO users (name, email) VALUES (?, ?)",
+        "INSERT INTO portico_mapper_users (name, email) VALUES (?, ?)",
         .{ "Test", "test@example.com" },
     );
     try testing.expect(ins.affected_rows == 1);
@@ -40,7 +54,7 @@ test "mysql: exec insert and queryOne" {
     defer arena.deinit();
     const user = try db.queryOne(
         User,
-        "SELECT id, name, email FROM users WHERE id = ?",
+        "SELECT id, name, email FROM portico_mapper_users WHERE id = ?",
         .{ins.last_insert_id},
         arena.allocator(),
     );
@@ -50,38 +64,34 @@ test "mysql: exec insert and queryOne" {
 }
 
 test "mysql: query multiple rows" {
-    var db = try Db.init(testing.allocator, testing.io, log.Logger.init(testing.io, .debug), .{
-        .database = "portico_test",
-    });
+    var db = try fixture();
     defer db.deinit();
 
-    _ = try db.exec("DELETE FROM users", .{});
-    _ = try db.exec("INSERT INTO users (name, email) VALUES (?, ?)", .{ "A", "a@x.io" });
-    _ = try db.exec("INSERT INTO users (name, email) VALUES (?, ?)", .{ "B", "b@x.io" });
+    _ = try db.exec("DELETE FROM portico_mapper_users", .{});
+    _ = try db.exec("INSERT INTO portico_mapper_users (name, email) VALUES (?, ?)", .{ "A", "a@x.io" });
+    _ = try db.exec("INSERT INTO portico_mapper_users (name, email) VALUES (?, ?)", .{ "B", "b@x.io" });
 
     var arena = std.heap.ArenaAllocator.init(testing.allocator);
     defer arena.deinit();
-    const users = try db.query(
+    const portico_mapper_users = try db.query(
         User,
-        "SELECT id, name, email FROM users ORDER BY name",
+        "SELECT id, name, email FROM portico_mapper_users ORDER BY name",
         .{},
         arena.allocator(),
     );
-    try testing.expectEqual(@as(usize, 2), users.len);
-    try testing.expectEqualStrings("A", users[0].name);
-    try testing.expectEqualStrings("B", users[1].name);
+    try testing.expectEqual(@as(usize, 2), portico_mapper_users.len);
+    try testing.expectEqualStrings("A", portico_mapper_users[0].name);
+    try testing.expectEqualStrings("B", portico_mapper_users[1].name);
 }
 
 test "mysql: page" {
-    var db = try Db.init(testing.allocator, testing.io, log.Logger.init(testing.io, .debug), .{
-        .database = "portico_test",
-    });
+    var db = try fixture();
     defer db.deinit();
 
-    _ = try db.exec("DELETE FROM users", .{});
-    _ = try db.exec("INSERT INTO users (name, email) VALUES (?, ?)", .{ "A", "a@x.io" });
-    _ = try db.exec("INSERT INTO users (name, email) VALUES (?, ?)", .{ "B", "b@x.io" });
-    _ = try db.exec("INSERT INTO users (name, email) VALUES (?, ?)", .{ "C", "c@x.io" });
+    _ = try db.exec("DELETE FROM portico_mapper_users", .{});
+    _ = try db.exec("INSERT INTO portico_mapper_users (name, email) VALUES (?, ?)", .{ "A", "a@x.io" });
+    _ = try db.exec("INSERT INTO portico_mapper_users (name, email) VALUES (?, ?)", .{ "B", "b@x.io" });
+    _ = try db.exec("INSERT INTO portico_mapper_users (name, email) VALUES (?, ?)", .{ "C", "c@x.io" });
 
     var arena = std.heap.ArenaAllocator.init(testing.allocator);
     defer arena.deinit();
@@ -90,7 +100,7 @@ test "mysql: page" {
     // 第一页：2 条
     const p1 = try db.page(
         User,
-        "SELECT id, name, email FROM users ORDER BY name",
+        "SELECT id, name, email FROM portico_mapper_users ORDER BY name",
         .{},
         core.PageQuery{ .page = 1, .page_size = 2 },
         arena.allocator(),
@@ -104,7 +114,7 @@ test "mysql: page" {
     // 第二页：1 条
     const p2 = try db.page(
         User,
-        "SELECT id, name, email FROM users ORDER BY name",
+        "SELECT id, name, email FROM portico_mapper_users ORDER BY name",
         .{},
         core.PageQuery{ .page = 2, .page_size = 2 },
         arena.allocator(),
@@ -116,7 +126,7 @@ test "mysql: page" {
     // 超出范围：空
     const p3 = try db.page(
         User,
-        "SELECT id, name, email FROM users ORDER BY name",
+        "SELECT id, name, email FROM portico_mapper_users ORDER BY name",
         .{},
         core.PageQuery{ .page = 99, .page_size = 2 },
         arena.allocator(),
@@ -126,17 +136,15 @@ test "mysql: page" {
 }
 
 test "mysql: transaction commit and rollback" {
-    var db = try Db.init(testing.allocator, testing.io, log.Logger.init(testing.io, .debug), .{
-        .database = "portico_test",
-    });
+    var db = try fixture();
     defer db.deinit();
-    _ = try db.exec("DELETE FROM users", .{});
+    _ = try db.exec("DELETE FROM portico_mapper_users", .{});
 
     // 提交的事务
     {
         var tx = try db.begin();
         defer tx.deinit();
-        _ = try tx.exec("INSERT INTO users (name, email) VALUES (?, ?)", .{ "Committed", "c@x.io" });
+        _ = try tx.exec("INSERT INTO portico_mapper_users (name, email) VALUES (?, ?)", .{ "Committed", "c@x.io" });
         try tx.commit();
     }
 
@@ -144,23 +152,21 @@ test "mysql: transaction commit and rollback" {
     {
         var tx = try db.begin();
         defer tx.deinit();
-        _ = try tx.exec("INSERT INTO users (name, email) VALUES (?, ?)", .{ "Rolled", "r@x.io" });
+        _ = try tx.exec("INSERT INTO portico_mapper_users (name, email) VALUES (?, ?)", .{ "Rolled", "r@x.io" });
         // 不 commit，deinit 自动 rollback
     }
 
     var arena = std.heap.ArenaAllocator.init(testing.allocator);
     defer arena.deinit();
-    const users = try db.query(User, "SELECT id, name, email FROM users", .{}, arena.allocator());
-    try testing.expectEqual(@as(usize, 1), users.len);
-    try testing.expectEqualStrings("Committed", users[0].name);
+    const portico_mapper_users = try db.query(User, "SELECT id, name, email FROM portico_mapper_users", .{}, arena.allocator());
+    try testing.expectEqual(@as(usize, 1), portico_mapper_users.len);
+    try testing.expectEqualStrings("Committed", portico_mapper_users[0].name);
 }
 
 test "mysql: mapper count and existsById" {
-    var db = try Db.init(testing.allocator, testing.io, log.Logger.init(testing.io, .debug), .{
-        .database = "portico_test",
-    });
+    var db = try fixture();
     defer db.deinit();
-    _ = try db.exec("DELETE FROM users", .{});
+    _ = try db.exec("DELETE FROM portico_mapper_users", .{});
 
     var mapper = UserMapper.init(&db);
 
@@ -182,11 +188,9 @@ test "mysql: mapper count and existsById" {
 }
 
 test "mysql: mapper batchInsert" {
-    var db = try Db.init(testing.allocator, testing.io, log.Logger.init(testing.io, .debug), .{
-        .database = "portico_test",
-    });
+    var db = try fixture();
     defer db.deinit();
-    _ = try db.exec("DELETE FROM users", .{});
+    _ = try db.exec("DELETE FROM portico_mapper_users", .{});
 
     var mapper = UserMapper.init(&db);
     const rows = [_]UserMapper.Meta.InsertTuple{
@@ -202,11 +206,9 @@ test "mysql: mapper batchInsert" {
 }
 
 test "mysql: mapper findWhere" {
-    var db = try Db.init(testing.allocator, testing.io, log.Logger.init(testing.io, .debug), .{
-        .database = "portico_test",
-    });
+    var db = try fixture();
     defer db.deinit();
-    _ = try db.exec("DELETE FROM users", .{});
+    _ = try db.exec("DELETE FROM portico_mapper_users", .{});
 
     var mapper = UserMapper.init(&db);
     _ = try mapper.insert(.{ "Alice", "alice@x.io" });
@@ -221,11 +223,9 @@ test "mysql: mapper findWhere" {
 }
 
 test "mysql: mapper findPageWhere" {
-    var db = try Db.init(testing.allocator, testing.io, log.Logger.init(testing.io, .debug), .{
-        .database = "portico_test",
-    });
+    var db = try fixture();
     defer db.deinit();
-    _ = try db.exec("DELETE FROM users", .{});
+    _ = try db.exec("DELETE FROM portico_mapper_users", .{});
 
     var mapper = UserMapper.init(&db);
     _ = try mapper.insert(.{ "A1", "a1@x.io" });
@@ -258,11 +258,9 @@ test "mysql: mapper findPageWhere" {
 }
 
 test "mysql: mapper findById insert deleteById" {
-    var db = try Db.init(testing.allocator, testing.io, log.Logger.init(testing.io, .debug), .{
-        .database = "portico_test",
-    });
+    var db = try fixture();
     defer db.deinit();
-    _ = try db.exec("DELETE FROM users", .{});
+    _ = try db.exec("DELETE FROM portico_mapper_users", .{});
 
     var mapper = UserMapper.init(&db);
 

@@ -85,7 +85,7 @@ fn writeValue(w: *std.Io.Writer, value: anytype) !void {
         .optional => |o| if (value) |v| try writeValue(w, @as(o.child, v)) else try w.writeAll("null"),
         .@"struct" => {
             const T = @TypeOf(value);
-            if (T == types.Safe) try w.print("\"{s}\"", .{value.text}) else if (T == types.TraceId) {
+            if (T == types.Safe) try std.json.Stringify.value(value.text, .{}, w) else if (T == types.TraceId) {
                 if (value.set) try w.print("\"{x}\"", .{value.bytes}) else try w.writeAll("null");
             } else try w.writeAll("null");
         },

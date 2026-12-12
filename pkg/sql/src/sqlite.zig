@@ -24,12 +24,14 @@ pub const SqliteDb = struct {
     logger: Logger,
     mutex: Io.Mutex = .init,
 
-    pub const Error = error{ ServerError, ConnectionError, OutOfMemory };
+    pub const Error = error{ ServerError, ConnectionError, OutOfMemory, Constraint, Busy, InvalidConfiguration };
     pub const backend = root.Backend.sqlite;
 
     /// DI 容器自动调用。注入 Allocator、std.Io、Logger、Config。
     pub fn init(allocator: Allocator, io: Io, logger: Logger, cfg: Config) Error!SqliteDb {
-        const path_z = allocator.dupeSentinel(u8, cfg.path, 0) catch return error.OutOfMemory;
+        if (cfg.path.len == 0 or std.mem.indexOfScalar(u8, cfg.path, 0) != null)
+            return error.InvalidConfiguration;
+        const path_z = try allocator.dupeSentinel(u8, cfg.path, 0);
         defer allocator.free(path_z);
 
         var handle: ?*sqlite.sqlite3 = null;
@@ -42,12 +44,14 @@ pub const SqliteDb = struct {
         );
         if (rc != sqlite.SQLITE_OK) {
             if (handle) |h| _ = sqlite.sqlite3_close(h);
-            return error.ConnectionError;
+            return connectionError(sqliteError(rc));
         }
         const h = handle orelse return error.ConnectionError;
-        _ = sqlite.sqlite3_busy_timeout(h, 3000);
-        sqliteExec(h, "PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL;") catch
-            return error.ConnectionError;
+        errdefer _ = sqlite.sqlite3_close(h);
+        checkSqlite(sqlite.sqlite3_busy_timeout(h, 3000)) catch |err|
+            return connectionError(err);
+        sqliteExec(h, "PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL;") catch |err|
+            return connectionError(err);
 
         return .{ .handle = h, .io = io, .allocator = allocator, .logger = logger };
     }
@@ -149,13 +153,14 @@ pub const SqliteDb = struct {
         }
 
         pub fn commit(self: *Tx) Error!void {
-            sqliteExec(self.db.handle, "COMMIT") catch
-                return error.ServerError;
+            try sqliteExec(self.db.handle, "COMMIT");
             self.committed = true;
         }
 
+        /// Best-effort rollback. The transaction still owns the lock until deinit.
         pub fn rollback(self: *Tx) void {
-            sqliteExec(self.db.handle, "ROLLBACK") catch {};
+            if (sqlite.sqlite3_get_autocommit(self.db.handle) == 0)
+                sqliteExec(self.db.handle, "ROLLBACK") catch {};
         }
 
         /// 未提交时自动回滚，释放互斥锁。
@@ -168,10 +173,8 @@ pub const SqliteDb = struct {
     /// 开启事务，获取互斥锁。
     pub fn begin(self: *SqliteDb) Error!Tx {
         self.mutex.lockUncancelable(self.io);
-        sqliteExec(self.handle, "BEGIN IMMEDIATE") catch {
-            self.mutex.unlock(self.io);
-            return error.ServerError;
-        };
+        errdefer self.mutex.unlock(self.io);
+        try sqliteExec(self.handle, "BEGIN IMMEDIATE");
         return .{ .db = self };
     }
 
@@ -186,14 +189,13 @@ pub const SqliteDb = struct {
     ) Error![]T {
         const start = Io.Clock.Timestamp.now(self.io, .awake);
         const sql_z = arena.dupeSentinel(u8, sql, 0) catch return error.OutOfMemory;
-        const stmt = sqlitePrepare(self.handle, sql_z) orelse
-            return error.ServerError;
+        const stmt = try sqlitePrepare(self.handle, sql_z);
         defer _ = sqlite.sqlite3_finalize(stmt);
-        sqliteBindAll(stmt, params) catch return error.ServerError;
+        try sqliteBindAll(stmt, params);
 
         var list: std.ArrayList(T) = .empty;
-        while (sqliteStep(stmt) catch return error.ServerError) {
-            const row = readRow(T, stmt, arena) catch return error.ServerError;
+        while (try sqliteStep(stmt)) {
+            const row = try readRow(T, stmt, arena);
             list.append(arena, row) catch return error.OutOfMemory;
         }
         self.logElapsed("sql.db.query", start);
@@ -209,16 +211,13 @@ pub const SqliteDb = struct {
     ) Error!?T {
         const start = Io.Clock.Timestamp.now(self.io, .awake);
         const sql_z = arena.dupeSentinel(u8, sql, 0) catch return error.OutOfMemory;
-        const stmt = sqlitePrepare(self.handle, sql_z) orelse
-            return error.ServerError;
-        defer _ = sqlite.sqlite3_finalize(stmt);
-        sqliteBindAll(stmt, params) catch return error.ServerError;
-
-        if (!(sqliteStep(stmt) catch return error.ServerError)) {
-            self.logElapsed("sql.db.query_one", start);
-            return null;
-        }
-        const result = readRow(T, stmt, arena) catch return error.ServerError;
+        const stmt = try sqlitePrepare(self.handle, sql_z);
+        const result: ?T = blk: {
+            errdefer _ = sqlite.sqlite3_finalize(stmt);
+            try sqliteBindAll(stmt, params);
+            break :blk if (try sqliteStep(stmt)) try readRow(T, stmt, arena) else null;
+        };
+        try checkSqlite(sqlite.sqlite3_finalize(stmt));
         self.logElapsed("sql.db.query_one", start);
         return result;
     }
@@ -233,11 +232,10 @@ pub const SqliteDb = struct {
             return error.OutOfMemory;
         defer self.allocator.free(sql_z);
 
-        const stmt = sqlitePrepare(self.handle, sql_z) orelse
-            return error.ServerError;
+        const stmt = try sqlitePrepare(self.handle, sql_z);
         defer _ = sqlite.sqlite3_finalize(stmt);
-        sqliteBindAll(stmt, params) catch return error.ServerError;
-        _ = sqliteStep(stmt) catch return error.ServerError;
+        try sqliteBindAll(stmt, params);
+        while (try sqliteStep(stmt)) {}
 
         const exec_result: root.ExecResult = .{
             .affected_rows = @intCast(
@@ -270,11 +268,10 @@ pub const SqliteDb = struct {
         const count_z = arena.dupeSentinel(u8, count_sql, 0) catch
             return error.OutOfMemory;
         const total: usize = blk: {
-            const cs = sqlitePrepare(self.handle, count_z) orelse
-                return error.ServerError;
+            const cs = try sqlitePrepare(self.handle, count_z);
             defer _ = sqlite.sqlite3_finalize(cs);
-            sqliteBindAll(cs, params) catch return error.ServerError;
-            if (!(sqliteStep(cs) catch return error.ServerError))
+            try sqliteBindAll(cs, params);
+            if (!try sqliteStep(cs))
                 break :blk 0;
             const v = sqlite.sqlite3_column_int64(cs, 0);
             break :blk @intCast(@max(v, 0));
@@ -296,8 +293,7 @@ pub const SqliteDb = struct {
             "{s} LIMIT {d} OFFSET {d}",
             .{ sql, q.page_size, q.offset() },
         ) catch return error.OutOfMemory;
-        const records = self.queryInner(T, data_sql, params, arena) catch
-            return error.ServerError;
+        const records = try self.queryInner(T, data_sql, params, arena);
 
         return .{
             .records = records,
@@ -315,29 +311,45 @@ pub const SqliteDb = struct {
         });
     }
 
-    fn sqliteExec(handle: *sqlite.sqlite3, sql_z: [*:0]const u8) !void {
-        if (sqlite.sqlite3_exec(handle, sql_z, null, null, null) !=
-            sqlite.SQLITE_OK) return error.ServerError;
+    fn sqliteError(rc: c_int) Error {
+        // The low byte is the primary result code even for extended results.
+        return switch (rc & 0xff) {
+            sqlite.SQLITE_CONSTRAINT => error.Constraint,
+            sqlite.SQLITE_BUSY, sqlite.SQLITE_LOCKED => error.Busy,
+            sqlite.SQLITE_NOMEM => error.OutOfMemory,
+            else => error.ServerError,
+        };
+    }
+
+    fn connectionError(err: Error) Error {
+        return if (err == error.ServerError) error.ConnectionError else err;
+    }
+
+    fn checkSqlite(rc: c_int) Error!void {
+        if (rc != sqlite.SQLITE_OK) return sqliteError(rc);
+    }
+
+    fn sqliteExec(handle: *sqlite.sqlite3, sql_z: [*:0]const u8) Error!void {
+        return checkSqlite(sqlite.sqlite3_exec(handle, sql_z, null, null, null));
     }
 
     fn sqlitePrepare(
         handle: *sqlite.sqlite3,
         sql_z: [*:0]const u8,
-    ) ?*sqlite.sqlite3_stmt {
+    ) Error!*sqlite.sqlite3_stmt {
         var stmt: ?*sqlite.sqlite3_stmt = null;
-        if (sqlite.sqlite3_prepare_v2(handle, sql_z, -1, &stmt, null) !=
-            sqlite.SQLITE_OK) return null;
-        return stmt;
+        try checkSqlite(sqlite.sqlite3_prepare_v2(handle, sql_z, -1, &stmt, null));
+        return stmt orelse error.ServerError;
     }
 
-    fn sqliteStep(stmt: *sqlite.sqlite3_stmt) !bool {
+    fn sqliteStep(stmt: *sqlite.sqlite3_stmt) Error!bool {
         const rc = sqlite.sqlite3_step(stmt);
         if (rc == sqlite.SQLITE_ROW) return true;
         if (rc == sqlite.SQLITE_DONE) return false;
-        return error.ServerError;
+        return sqliteError(rc);
     }
 
-    fn sqliteBindAll(stmt: *sqlite.sqlite3_stmt, params: anytype) !void {
+    fn sqliteBindAll(stmt: *sqlite.sqlite3_stmt, params: anytype) Error!void {
         const info = @typeInfo(@TypeOf(params)).@"struct";
         inline for (info.field_names, 0..) |name, i| {
             const idx: c_int = @intCast(i + 1);
@@ -350,50 +362,38 @@ pub const SqliteDb = struct {
         stmt: *sqlite.sqlite3_stmt,
         idx: c_int,
         value: anytype,
-    ) !void {
+    ) Error!void {
         const T = @TypeOf(value);
-        switch (@typeInfo(T)) {
-            .optional => {
-                if (value) |v|
-                    try sqliteBindOne(stmt, idx, v)
-                else {
-                    if (sqlite.sqlite3_bind_null(stmt, idx) !=
-                        sqlite.SQLITE_OK) return error.ServerError;
-                }
-            },
-            .null => {
-                if (sqlite.sqlite3_bind_null(stmt, idx) !=
-                    sqlite.SQLITE_OK) return error.ServerError;
-            },
-            .bool => {
-                if (sqlite.sqlite3_bind_int(
-                    stmt,
-                    idx,
-                    @intFromBool(value),
-                ) != sqlite.SQLITE_OK) return error.ServerError;
-            },
-            .int, .comptime_int => {
-                if (sqlite.sqlite3_bind_int64(
-                    stmt,
-                    idx,
-                    @intCast(value),
-                ) != sqlite.SQLITE_OK) return error.ServerError;
-            },
-            else => {
+        if (T == root.Blob) {
+            const bytes = value.bytes;
+            return checkSqlite(sqlite.sqlite3_bind_blob64(
+                stmt,
+                idx,
+                if (bytes.len == 0) "" else bytes.ptr,
+                bytes.len,
+                sqlite.SQLITE_TRANSIENT,
+            ));
+        }
+        return switch (@typeInfo(T)) {
+            .optional => if (value) |v| sqliteBindOne(stmt, idx, v) else checkSqlite(sqlite.sqlite3_bind_null(stmt, idx)),
+            .null => checkSqlite(sqlite.sqlite3_bind_null(stmt, idx)),
+            .bool => checkSqlite(sqlite.sqlite3_bind_int(stmt, idx, @intFromBool(value))),
+            .int, .comptime_int => checkSqlite(sqlite.sqlite3_bind_int64(stmt, idx, @intCast(value))),
+            else => blk: {
                 const str: []const u8 = value;
-                if (sqlite.sqlite3_bind_text64(
+                break :blk checkSqlite(sqlite.sqlite3_bind_text64(
                     stmt,
                     idx,
                     if (str.len == 0) "" else str.ptr,
                     str.len,
                     sqlite.SQLITE_TRANSIENT,
                     sqlite.SQLITE_UTF8,
-                ) != sqlite.SQLITE_OK) return error.ServerError;
+                ));
             },
-        }
+        };
     }
 
-    fn readRow(comptime T: type, stmt: *sqlite.sqlite3_stmt, arena: Allocator) !T {
+    fn readRow(comptime T: type, stmt: *sqlite.sqlite3_stmt, arena: Allocator) Error!T {
         const info = @typeInfo(T).@"struct";
         var result: T = undefined;
         inline for (info.field_names, info.field_types, 0..) |name, field_type, i| {
@@ -408,12 +408,16 @@ pub const SqliteDb = struct {
         stmt: *sqlite.sqlite3_stmt,
         col: c_int,
         arena: Allocator,
-    ) !T {
+    ) Error!T {
         const info = @typeInfo(T);
         if (info == .optional) {
             if (sqlite.sqlite3_column_type(stmt, col) == sqlite.SQLITE_NULL)
                 return null;
             return try readColumn(info.optional.child, stmt, col, arena);
+        }
+        if (T == root.Blob) {
+            const ptr: [*c]const u8 = if (sqlite.sqlite3_column_blob(stmt, col)) |data| @ptrCast(data) else null;
+            return .{ .bytes = try copyColumnBytes(stmt, col, ptr, arena) };
         }
         switch (info) {
             .bool => return sqlite.sqlite3_column_int(stmt, col) != 0,
@@ -421,16 +425,18 @@ pub const SqliteDb = struct {
             .float => {
                 return @floatCast(sqlite.sqlite3_column_double(stmt, col));
             },
-            else => {
-                const ptr = sqlite.sqlite3_column_text(stmt, col);
-                if (ptr == null)
-                    return arena.dupe(u8, "") catch return error.OutOfMemory;
-                const len: usize = @intCast(
-                    sqlite.sqlite3_column_bytes(stmt, col),
-                );
-                return arena.dupe(u8, ptr[0..len]) catch
-                    return error.OutOfMemory;
-            },
+            else => return copyColumnBytes(stmt, col, sqlite.sqlite3_column_text(stmt, col), arena),
         }
+    }
+
+    fn copyColumnBytes(stmt: *sqlite.sqlite3_stmt, col: c_int, ptr: [*c]const u8, arena: Allocator) Error![]const u8 {
+        if (ptr == null) {
+            // A zero-length BLOB can have a null data pointer; only the column type identifies SQL NULL.
+            if (sqlite.sqlite3_errcode(sqlite.sqlite3_db_handle(stmt)) == sqlite.SQLITE_NOMEM)
+                return error.OutOfMemory;
+            return "";
+        }
+        const len: usize = @intCast(sqlite.sqlite3_column_bytes(stmt, col));
+        return arena.dupe(u8, ptr[0..len]);
     }
 };

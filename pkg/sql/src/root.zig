@@ -1,15 +1,17 @@
-//! portico_sql — 统一数据库访问层。
+//! Portico SQL: parameterized queries and transactions.
 //!
-//! 两层 API：
-//!   1. `Db(.mysql)` / `Db(.sqlite)` — 自定义 SQL，框架绑定参数和映射结果
-//!   2. `Mapper(Entity, .mysql)` — 实体绑定，单表 CRUD 自动生成
-//!
-//! 应用在 `application.zon` 配置数据源，DI 容器自动创建 `Db` Bean。
-//! `Mapper` 包装 `*Db`，给实体自动生成 findById / findAll / findPage /
-//! insert / updateById / deleteById，不用写 SQL。
-//! 需要自定义查询时直接用 `db.query(T, sql, params, arena)`。
+//! `DataSource` selects SQLite or MySQL at runtime. Fixed-backend consumers
+//! can use `Db` and `Mapper` directly. Raw SQL is not translated.
 
 const std = @import("std");
+
+pub const DataSource = @import("data_source.zig").DataSource;
+pub const PageQuery = @import("core").PageQuery;
+pub const PageResult = @import("core").PageResult;
+
+/// An explicit binary SQL value. Input borrows bytes through the call;
+/// a query returns bytes owned by the caller's arena. Null uses `?Blob`.
+pub const Blob = struct { bytes: []const u8 };
 
 pub const Backend = enum { mysql, sqlite, mssql };
 

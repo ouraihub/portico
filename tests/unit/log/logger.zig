@@ -30,9 +30,12 @@ test "trace and Safe values are written" {
     defer threaded.deinit();
     const trace = types.TraceId.random(threaded.io());
     var log = Logger.init(threaded.io(), .info).withSink(cap.sink()).withTrace(trace);
-    log.info("app.config.loaded", .{ .profile = types.Safe.init("dev") });
-    try testing.expect(std.mem.indexOf(u8, cap.text(), "\"trace\":") != null);
-    try testing.expect(std.mem.indexOf(u8, cap.text(), "\"profile\":\"dev\"") != null);
+    const text = "dev\"\\\n";
+    log.info("app.config.loaded", .{ .profile = types.Safe.init(text) });
+    const row = try std.json.parseFromSlice(std.json.Value, testing.allocator, cap.text(), .{});
+    defer row.deinit();
+    try testing.expectEqualStrings(text, row.value.object.get("profile").?.string);
+    try testing.expectEqualSlices(u8, &trace.bytes, &types.TraceId.parse(row.value.object.get("trace").?.string).?.bytes);
 }
 
 test "live level affects an existing trace-bound logger" {

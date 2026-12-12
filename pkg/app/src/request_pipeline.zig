@@ -4,6 +4,7 @@ const extract = @import("extract");
 const middleware_mod = @import("middleware");
 const response = @import("response");
 const core = @import("core");
+const log = @import("log");
 const Param = router.pattern.Param;
 const Entry = router.declaration.Entry;
 
@@ -54,9 +55,10 @@ pub const CallInfo = struct {
 const Problem = struct {
     entry: ?core.ErrorEntry = null,
     validation: core.ValidationErrors = .{},
+    status: std.http.Status = .ok,
 };
 
-pub fn Pipeline(comptime State: type, comptime middleware: []const type) type {
+pub fn Pipeline(comptime State: type, comptime middleware: []const type, comptime request_logging: bool) type {
     return struct {
         /// `Dispatch.invoke` 的实现：建立请求上下文并调用 handler。
         pub fn invokeEntry(
@@ -68,6 +70,10 @@ pub fn Pipeline(comptime State: type, comptime middleware: []const type) type {
             arena: std.mem.Allocator,
         ) void {
             const self: *State = @ptrCast(@alignCast(context));
+            const start = if (request_logging and self.logger.sink != null)
+                std.Io.Clock.Timestamp.now(self.io, .awake)
+            else
+                null;
 
             const original = req.head_buffer;
             // The HTTP reader reuses this buffer while reading the body.
@@ -128,15 +134,36 @@ pub fn Pipeline(comptime State: type, comptime middleware: []const type) type {
 
             const result = runChain(&leaf, &chain_ctx);
 
-            if (result) |_| {} else |err| {
-                // 中间件不写响应；错误在这里统一写出。业务条目优先，否则用内置表
+            const method = chain_ctx.method;
+            const trace_id = if (trace.set) trace.hex[0..32] else "";
+            if (result) |_| {
+                if (start) |t| logRequest(self, t, trace, method, template, problem.status, null);
+            } else |err| {
+                const entry_out = problem.entry orelse response.entryOf(err);
+                if (start) |t| logRequest(self, t, trace, method, template, entry_out.status, err);
+                // Keep the status and trace even if the detailed error does not fit.
                 const buf = arena.alloc(u8, response.max_error_body) catch {
                     var small: [256]u8 = undefined;
-                    return response.writeError(req, err, "", &small);
+                    return response.writeProblem(req, entry_out, trace_id, &.{}, &.{}, &small);
                 };
-                const trace_id = if (trace.set) trace.hex[0..32] else "";
-                const entry_out = problem.entry orelse response.entryOf(err);
                 response.writeProblem(req, entry_out, trace_id, problem.validation.slice(), &.{}, buf);
+            }
+        }
+
+        fn logRequest(self: *State, start: std.Io.Clock.Timestamp, trace: middleware_mod.TraceStorage, method: std.http.Method, template: []const u8, status: std.http.Status, err: ?response.Error) void {
+            const logger = if (trace.set) self.logger.withTrace(.{ .bytes = trace.bytes, .set = true }) else self.logger;
+            const fields = .{
+                .method = method,
+                .route = log.Safe{ .text = template },
+                .status = @backingInt(status),
+                .elapsed_ms = start.durationTo(std.Io.Clock.Timestamp.now(self.io, .awake)).raw.toMilliseconds(),
+                .error_name = if (err) |e| log.Safe{ .text = @errorName(e) } else null,
+            };
+            const event = "http.request.completed";
+            switch (status.class()) {
+                .server_error => logger.err(event, fields),
+                .client_error => logger.warn(event, fields),
+                else => if (method.safe()) logger.debug(event, fields) else logger.info(event, fields),
             }
         }
 
@@ -243,8 +270,9 @@ pub fn Pipeline(comptime State: type, comptime middleware: []const type) type {
                 n += 1;
             }
 
+            problem.status = writer.status orelse .ok;
             req.respond(writer.bytes(), .{
-                .status = writer.status orelse .ok,
+                .status = problem.status,
                 .keep_alive = req.head.keep_alive,
                 .extra_headers = headers[0..n],
             }) catch {};
