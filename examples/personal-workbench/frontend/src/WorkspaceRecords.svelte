@@ -76,7 +76,7 @@
 
 <section class={'workspace-records workspace-records-' + kind} aria-label={kind === 'files' ? $t('资料归档列表', 'Archived files') : kind === 'reviews' ? $t('复盘列表', 'Reviews') : $t('工作纪要列表', 'Work notes')}>
   <header class="records-toolbar">
-    <div class="records-tabs" role="group" aria-label={$t('筛选记录', 'Filter records')}>
+    <div class="ws-segmented" role="group" aria-label={$t('筛选记录', 'Filter records')}>
       {#each tabs as item (item)}<button type="button" aria-pressed={tab === item} onclick={() => setTab(item)}>{tabLabels[item]}</button>{/each}
     </div>
   </header>

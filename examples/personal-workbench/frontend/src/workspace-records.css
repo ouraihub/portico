@@ -1,9 +1,6 @@
 @layer components {
   .project-board, .workspace-records { display: grid; gap: var(--space-4); min-width: 0; }
   .project-toolbar, .records-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
-  .project-switcher, .records-tabs { display: flex; flex-wrap: wrap; gap: var(--space-1); padding: var(--space-1); border: 1px solid var(--tl-line); border-radius: var(--matrix-pill); background: var(--soft); }
-  .project-switcher button, .records-tabs button { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--form-control-height); padding: var(--space-1h) var(--space-3); border-radius: var(--matrix-pill); color: var(--subtle); font-size: var(--text-label); font-weight: 650; }
-  .project-switcher button[aria-pressed=true], .records-tabs button[aria-pressed=true] { background: var(--surface); color: var(--matrix-accent); box-shadow: 0 1px 3px color-mix(in srgb, var(--ink), transparent 88%); }
   .project-create { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--form-control-height); padding-inline: var(--space-4); border-radius: var(--matrix-pill); background: var(--matrix-accent); color: var(--matrix-on-accent); font-weight: 700; }
   .project-create:hover { background: color-mix(in srgb, var(--matrix-accent), var(--ink) 12%); }
   .project-columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); align-items: start; }

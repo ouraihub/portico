@@ -15,10 +15,11 @@
   import Plus from '@lucide/svelte/icons/plus';
   import RefreshCw from '@lucide/svelte/icons/refresh-cw';
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
-  import SortAsc from '@lucide/svelte/icons/arrow-up-down';
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import Users from '@lucide/svelte/icons/users';
   import Zap from '@lucide/svelte/icons/zap';
+  import { Button } from '$lib/components/ui/button/index.js';
+  import NativeSelect from '$lib/components/ui/NativeSelect.svelte';
   import TaskAvatar from './TaskAvatar.svelte';
   import QuadrantArt from './QuadrantArt.svelte';
   import { statuses, offsetDate, type Status, type Task, type Project } from './model.js';
@@ -26,22 +27,23 @@
 
   type TaskChange = Partial<Pick<Task, 'status' | 'priority' | 'urgent' | 'statusBeforeCompletion' | 'dueDate' | 'dueTime' | 'subtasks'>>;
   const views = $derived([
-    { id: 'status', label: $t('任务看板', 'Task board'), icon: ClipboardCheck },
     { id: 'matrix', label: $t('重要·紧急矩阵', 'Urgent/important matrix'), icon: LayoutGrid },
+    { id: 'status', label: $t('状态看板', 'Status board'), icon: ClipboardCheck },
   ] as const);
   const quadrants = $derived([
-    { id: 'plan', title: $t('② 计划做', '② Plan'), label: $t('重要 · 不紧急', 'Important · Not urgent'), detail: $t('提前规划，持续推进', 'Plan ahead and keep moving'), icon: CalendarDays, priority: '高', urgent: false },
     { id: 'first', title: $t('① 立即做', '① Do now'), label: $t('重要 · 紧急', 'Important · Urgent'), detail: $t('优先处理，尽快完成', 'Prioritize and finish quickly'), icon: Zap, priority: '高', urgent: true },
-    { id: 'later', title: $t('④ 减少做', '④ Do less'), label: $t('不重要 · 不紧急', 'Not important · Not urgent'), detail: $t('适当精简，减少投入', 'Simplify and reduce effort'), icon: Trash2, priority: '普通', urgent: false },
+    { id: 'plan', title: $t('② 计划做', '② Plan'), label: $t('重要 · 不紧急', 'Important · Not urgent'), detail: $t('提前规划，持续推进', 'Plan ahead and keep moving'), icon: CalendarDays, priority: '高', urgent: false },
     { id: 'urgent', title: $t('③ 授权做', '③ Delegate'), label: $t('不重要 · 紧急', 'Not important · Urgent'), detail: $t('考虑委派，减少亲自处理', 'Consider delegating'), icon: Users, priority: '普通', urgent: true },
+    { id: 'later', title: $t('④ 减少做', '④ Do less'), label: $t('不重要 · 不紧急', 'Not important · Not urgent'), detail: $t('适当精简，减少投入', 'Simplify and reduce effort'), icon: Trash2, priority: '普通', urgent: false },
   ] as const);
 
-  let { tasks, projects, today, update, createTask, toolbar, searchResults, initialView }: {
+  let { tasks, projects, today, update, createTask, toolbar, searchResults, initialView, heading = $bindable() }: {
     tasks: Task[]; projects: Project[]; today: string;
     initialView: 'status' | 'matrix';
     update: (id: string, change: TaskChange) => void;
     createTask: (defaults: Pick<Task, 'priority' | 'urgent'>, trigger: HTMLButtonElement, status?: '待办' | '进行中') => void;
-    toolbar?: Snippet<[boolean]>;
+    toolbar: Snippet;
+    heading?: HTMLHeadingElement;
     searchResults?: Snippet;
   } = $props();
 
@@ -175,35 +177,31 @@
 
 <p class="sr-only" role="status">{announcement?.($t) ?? ''}</p>
 
-  <div class="pw-board-panel">
+<section class="ws-panel" aria-labelledby="pw-task-board-title">
+  <header class="ws-heading">
+    <div>
+      <h1 id="pw-task-board-title" tabindex="-1" bind:this={heading}>{$t('任务看板', 'Task board')}</h1>
+      <p>{$t('安排任务优先级，跟踪工作进度', 'Prioritize tasks and track progress')}</p>
+    </div>
+    <div class="ws-heading-actions">{@render toolbar()}</div>
+  </header>
   <div class="pw-board-toolbar">
-  <div class="pw-board-tabs" role="tablist" aria-label={$t('任务看板视图', 'Task board views')}>
-    {#each views as tab (tab.id)}
-      <button type="button" role="tab" id={'pw-view-' + tab.id} aria-controls={'pw-panel-' + tab.id}
-        aria-selected={view === tab.id} tabindex={view === tab.id ? 0 : -1}
-        onclick={() => view = tab.id} onkeydown={switchView}><tab.icon size={19} aria-hidden="true" />{tab.label}</button>
-    {/each}
-  </div>
-    <a href="#tasks"><ClipboardCheck size={18} aria-hidden="true" />{$t('任务清单', 'Task list')}</a>
-    <a href="#calendar"><CalendarDays size={18} aria-hidden="true" />{$t('日历视图', 'Calendar')}</a>
-    <div class="pw-board-actions">{@render toolbar?.(view === 'matrix')}</div>
+    <div class="ws-segmented" role="tablist" aria-label={$t('任务看板视图', 'Task board views')}>
+      {#each views as tab (tab.id)}
+        <button type="button" role="tab" id={'pw-view-' + tab.id} aria-controls={'pw-panel-' + tab.id}
+          aria-selected={view === tab.id} tabindex={view === tab.id ? 0 : -1}
+          onclick={() => view = tab.id} onkeydown={switchView}><tab.icon size={17} aria-hidden="true" />{tab.label}</button>
+      {/each}
+    </div>
+    <div class="pw-board-links">
+      <a href="#tasks"><List size={17} aria-hidden="true" />{$t('任务清单', 'Task list')}</a>
+      <button type="button" class="ws-add" onclick={({ currentTarget }) => createTask({ priority: '普通', urgent: false }, currentTarget)}><Plus size={18} aria-hidden="true" />{$t('新建任务', 'New task')}</button>
+    </div>
   </div>
   {#if searchResults}{@render searchResults()}{/if}
   <div role="tabpanel" id="pw-panel-status" aria-labelledby="pw-view-status" hidden={view !== 'status' || !!searchResults}>
     {#if view === 'status' && !searchResults}
       <div class="kb-wrap">
-        <header class="kb-heading">
-          <div><h2>{$t('任务看板', 'Task board')}</h2><p>{$t('可视化管理任务，快速跟踪任务进度', 'Track task progress at a glance')}</p></div>
-          <div class="kb-heading-actions">
-            <div class="kb-view-toggle" role="group" aria-label={$t('视图切换', 'View options')}>
-              <button type="button" aria-pressed="true"><LayoutGrid size={16} aria-hidden="true" />{$t('看板视图', 'Board view')}</button>
-              <a href="#tasks"><List size={16} aria-hidden="true" />{$t('列表视图', 'List view')}</a>
-            </div>
-            <button type="button" class="kb-create" onclick={(e) => createTask({ priority: '普通', urgent: false }, e.currentTarget as HTMLButtonElement)}>
-              <Plus size={16} aria-hidden="true" />{$t('新建任务', 'New task')}
-            </button>
-          </div>
-        </header>
         <div class="kb-metrics" aria-label={$t('任务统计', 'Task statistics')}>
           {#each columnTasks as m (m.id)}
             <div class="kb-metric" style:--kb-tone={m.tone}>
@@ -218,13 +216,13 @@
         </div>
         <div class="kb-filters">
           <div class="kb-filter-group">
-            <label class="kb-select"><select aria-label={$t('任务状态', 'Task status')} bind:value={filterStatus}><option value="">{$t('全部状态', 'All statuses')}</option>{#each statuses as s (s)}<option value={s}>{statusLabel($t, s)}</option>{/each}</select></label>
-            <label class="kb-select"><select aria-label={$t('优先级', 'Priority')} bind:value={filterPriority}><option value="">{$t('全部优先级', 'All priorities')}</option><option value="高">{$t('高优先级', 'High priority')}</option><option value="普通">{$t('普通优先级', 'Normal priority')}</option></select></label>
+            <NativeSelect aria-label={$t('任务状态', 'Task status')} bind:value={filterStatus}><option value="">{$t('全部状态', 'All statuses')}</option>{#each statuses as s (s)}<option value={s}>{statusLabel($t, s)}</option>{/each}</NativeSelect>
+            <NativeSelect aria-label={$t('优先级', 'Priority')} bind:value={filterPriority}><option value="">{$t('全部优先级', 'All priorities')}</option><option value="高">{$t('高优先级', 'High priority')}</option><option value="普通">{$t('普通优先级', 'Normal priority')}</option></NativeSelect>
             <label class="kb-date-range"><CalendarDays size={15} aria-hidden="true" />{$t('截止日期：', 'Due date:')}<input type="date" bind:value={filterDueStart} aria-label={$t('起始日期', 'Start date')} /><span>—</span><input type="date" bind:value={filterDueEnd} aria-label={$t('结束日期', 'End date')} /></label>
           </div>
           <div class="kb-filter-actions">
-            <label class="kb-select kb-sort"><SortAsc size={15} aria-hidden="true" /><select aria-label={$t('排序', 'Sort')} bind:value={sortBy}><option value="due">{$t('按截止日期', 'By due date')}</option><option value="priority">{$t('按优先级', 'By priority')}</option><option value="created">{$t('按创建时间', 'By creation date')}</option></select></label>
-            <button type="button" class="kb-refresh" aria-label={$t('重置筛选', 'Reset filters')} onclick={() => { filterStatus = ''; filterPriority = ''; filterDueStart = ''; filterDueEnd = ''; sortBy = 'due'; }}><RefreshCw size={16} aria-hidden="true" /></button>
+            <NativeSelect aria-label={$t('排序', 'Sort')} bind:value={sortBy}><option value="due">{$t('按截止日期', 'By due date')}</option><option value="priority">{$t('按优先级', 'By priority')}</option><option value="created">{$t('按创建时间', 'By creation date')}</option></NativeSelect>
+            <Button variant="outline" size="icon" aria-label={$t('重置筛选', 'Reset filters')} onclick={() => { filterStatus = ''; filterPriority = ''; filterDueStart = ''; filterDueEnd = ''; sortBy = 'due'; }}><RefreshCw aria-hidden="true" /></Button>
           </div>
         </div>
         <div class="kb-columns">
@@ -232,7 +230,7 @@
             {@const limit = col.id === 'done' ? 3 : previewLimit}
             {@const preview = expandedColumns[col.id] ? col.filtered : col.filtered.slice(0, limit)}
             <section class="kb-column" style:--kb-tone={col.tone} aria-labelledby={'kb-title-' + col.id}>
-              <header class="kb-column-head"><span class="kb-column-icon"><col.icon size={20} aria-hidden="true" /></span><h3 id={'kb-title-' + col.id}>{col.label}</h3><span class="kb-column-count">{col.filtered.length}</span></header>
+              <header class="kb-column-head"><span class="kb-column-icon"><col.icon size={20} aria-hidden="true" /></span><h2 id={'kb-title-' + col.id}>{col.label}</h2><span class="kb-column-count">{col.filtered.length}</span></header>
               <ul class="kb-cards" id={'kb-cards-' + col.id}>
                 {#each preview as task (task.id)}
                   <li class="kb-card" id={'pw-item-' + task.id}>
@@ -263,12 +261,7 @@
   <div role="tabpanel" id="pw-panel-matrix" aria-labelledby="pw-view-matrix" hidden={view !== 'matrix' || !!searchResults} class:expanded={expandedFrom !== undefined}>
     {#if view === 'matrix' && !searchResults}
       <div class="pw-matrix">
-        <div class="pw-matrix-axis pw-matrix-x" aria-hidden="true">
-          <strong>{$t('紧急程度', 'Urgency')}</strong><span class="pw-axis-tag">{$t('不紧急', 'Not urgent')}</span><i></i><span class="pw-axis-tag pw-axis-urgent">{$t('紧急', 'Urgent')}</span>
-        </div>
-        <div class="pw-matrix-axis pw-matrix-y" aria-hidden="true">
-          <span class="pw-axis-tag">{$t('高', 'High')}</span><i></i><strong>{$t('重要程度', 'Importance')}</strong><i></i><span class="pw-axis-tag">{$t('低', 'Low')}</span>
-        </div>
+        <h2 class="pw-matrix-title">{$t('重要·紧急矩阵', 'Urgent/important matrix')}</h2>
         <div class="pw-matrix-grid">
           {#each quadrants as quadrant (quadrant.id)}
             {@const group = tasks.filter(task => inQuadrant(task, quadrant))}
@@ -276,7 +269,7 @@
               <header>
                 <div class="pw-quadrant-heading">
                   <quadrant.icon class="pw-quadrant-icon" aria-hidden="true" />
-                  <h2 id={'pw-quadrant-' + quadrant.id} tabindex="-1">{quadrant.title}</h2>
+                  <h3 id={'pw-quadrant-' + quadrant.id} tabindex="-1">{quadrant.title}</h3>
                   <p>{quadrant.label}</p>
                 </div>
                 <p class="pw-quadrant-detail">{quadrant.detail}</p>
@@ -387,4 +380,4 @@
       </dialog>
     {/if}
   </div>
-  </div>
+</section>
