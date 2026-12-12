@@ -1,0 +1,429 @@
+/* Edit theme values here; only the Zig executable needs rebuilding. */
+:root {
+  --space-1: .25rem;
+  --space-2: .5rem;
+  --space-3: .75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-05: .125rem;
+  --space-1h: .375rem;
+  --auth-card-width: 39rem;
+  --auth-card-radius: 1.125rem;
+  --auth-icon-size: 1rem;
+  --auth-text-compact: var(--text-small);
+  --auth-heading-size: 1.75rem;
+  --auth-paper: #fefeff;
+  --auth-canvas: #eeecfc;
+  --auth-brand-paper: #efedfc;
+  --auth-ink: #211c52;
+  --auth-muted: #666183;
+  --auth-line: #e1dff0;
+  --auth-action-start: #5643d9;
+  --auth-action-end: #7461e0;
+  --auth-logo-fill: #7865ec;
+  --auth-art-white: #fbfaff;
+  --auth-art-highlight: #d4cdfa;
+  --auth-art-shadow: #9f92db;
+  --auth-art-floor: #bfb4f3;
+  --auth-art-mid: #a091ee;
+  --auth-art-deep: #7160d7;
+  --auth-card-shadow: 0 .625rem 1.875rem color-mix(in srgb, var(--auth-art-deep), transparent 85%);
+  --panel-spacing: var(--space-4);
+  --panel-spacing-compact: var(--space-2);
+  --panel-radius: .875rem;
+  --ws-main-top: var(--space-3);
+  --ws-main-bottom: var(--space-3);
+  --ws-panel-padding: clamp(var(--space-3), 2vw, var(--space-8));
+  --ws-empty-height: 10rem;
+  --control-height-compact: 2.25rem;
+  --control-target-secondary: var(--space-8);
+  --rail-width: 12rem;
+  --drawer-width: 18rem;
+  --content-width: 90rem;
+  --dialog-width: 29rem;
+  --chart-height: 6.5rem;
+  --donut-size: 7rem;
+  --overlay: color-mix(in srgb, var(--sidebar) 60%, transparent);
+  --font-workbench: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+  --leading-body: 1.6;
+  --leading-control: 1.4;
+  --text-small: .8125rem;
+  --text-body: 1rem;
+  --text-label: .875rem;
+  --text-heading: clamp(1.625rem, 1.375rem + 1vw, 2.25rem);
+  --text-section: 1.25rem;
+  --text-stat: 1.625rem;
+  --progress-height: .5rem;
+  --swatch-size: 3rem;
+  --date-input-width: 8.5rem;
+  --setting-input-width: 20rem;
+  --context-menu-width: 9rem;
+  --cs-cell-height: 6.75rem;
+  --cs-cell-height-mobile: 4.8rem;
+  --cs-time-col: 5.5rem;
+  --project-count-min-width: 1.75rem;
+  --cs-day-indicator-size: 1.75rem;
+  --progress-track: var(--soft);
+  --progress-fill: var(--primary);
+  --quadrant-min-height: 9rem;
+  --quadrant-task-list-max-height: 18rem;
+  --quadrant-art-size: clamp(3.5rem, 7vw, 6.5rem);
+  --quadrant-tint: 13%;
+  --matrix-pill: 999px;
+  --matrix-accent: #533ae3;
+  --matrix-axis: #77788f;
+  --matrix-tabs: color-mix(in srgb, var(--surface), var(--matrix-accent) 6%);
+  --matrix-on-accent: #fff;
+  --matrix-line: color-mix(in srgb, var(--line), var(--matrix-accent) 15%);
+  --matrix-drawer-width: clamp(21rem, 27vw, 25.75rem);
+  --matrix-date-width: 6.5em;
+  --tl-rail-width: 11rem;
+  --tl-filter-width: clamp(11rem, 17vw, 16.5rem);
+  --tl-search-width: 16rem;
+  --tl-group-title-size: var(--text-section);
+  --tl-brand-size: 3.5rem;
+  --tl-brand-gap: 3rem;
+  --tl-row-height: 3.5rem;
+  --tl-group-header-height: 3.625rem;
+  --tl-task-title-size: var(--text-body);
+  --tl-filter-height: 2.5rem;
+  --tl-checkbox-size: 1.375rem;
+  --tl-check-radius: .45rem;
+  --tl-check-line: color-mix(in srgb, var(--surface), var(--subtle) 48%);
+  --tl-rank-width: 3.75rem;
+  --tl-date-width: 10rem;
+  --tl-tag-width: 10rem;
+  --tl-action-width: 6.875rem;
+  --tl-wash: color-mix(in srgb, var(--surface), var(--matrix-accent) 6%);
+  --tl-active: color-mix(in srgb, var(--surface), var(--matrix-accent) 13%);
+  --tl-line: color-mix(in srgb, var(--surface), var(--matrix-axis) 22%);
+  --tl-shadow: color-mix(in srgb, var(--matrix-accent) 12%, transparent);
+  --tl-on-danger: #fff;
+  --avatar-bg: #b9a9f5;
+  --avatar-body: #6553a5;
+  --avatar-face: #b8acd9;
+  --avatar-eye: #211735;
+  --avatar-beak: #e99d55;
+  --avatar-white: #fff;
+  --quadrant-empty-height: 8rem;
+  --matrix-toolbar-height: 4.75rem;
+  --quadrant-list-art-size: clamp(5rem, 9vw, 8rem);
+  --task-description-height: 7.5rem;
+  --quadrant-plan-art: #6496ee;
+  --quadrant-first-art: #f66587;
+  --quadrant-urgent-art: #eeab4e;
+  --quadrant-plan: #184e9e;
+  --quadrant-first: #a51e3a;
+  --quadrant-later: #50566f;
+  --quadrant-urgent: #884401;
+  --quadrant-muted: color-mix(in srgb, var(--subtle), var(--ink) 20%);
+  --nav-item-gap: var(--space-1h);
+  --nav-item-inset: var(--space-1);
+  --nav-active-indicator: .1875rem;
+  --nav-hover: color-mix(in srgb, var(--surface), var(--matrix-accent) 9%);
+  --dash-gap: clamp(var(--space-3), 1.3vw, var(--space-6));
+  --dash-card-padding: clamp(var(--space-3), 1.2vw, var(--space-6));
+  --dash-metric-height: 5.5rem;
+  --dash-metric-icon: 1.75rem;
+  --dash-icon-desktop: 2.375rem;
+  --dash-task-height: 2.9rem;
+  --dash-checkbox: 1.25rem;
+  --dash-deadline-width: 8.25rem;
+  --dash-project-icon: 4.125rem;
+  --dash-donut-size: clamp(7rem, 9.6vw, 9.25rem);
+  --dash-chart-height: 14.75rem;
+  --dash-trend-height: 8.9rem;
+  --dash-quick-height: 4.5rem;
+  --dash-paper: color-mix(in srgb, var(--surface), var(--matrix-accent) 4%);
+  --dash-track: color-mix(in srgb, var(--surface), var(--matrix-accent) 16%);
+  --dash-muted: var(--quadrant-muted);
+  --dash-blue: var(--quadrant-plan);
+  --dash-green: #217251;
+  --dash-blue-fill: #7096ee;
+  --dash-purple-fill: #8c76ed;
+  --dash-red-fill: var(--quadrant-first-art);
+  --dash-green-fill: #68b99e;
+  --dash-orange-fill: var(--quadrant-urgent-art);
+  --dash-chart-label: #58518e;
+  --dash-on-chart-label: #fff;
+}
+
+@media (any-pointer: coarse) {
+  :root {
+    --control-height-compact: var(--form-control-height);
+    --control-target-secondary: var(--form-control-height);
+  }
+}
+
+:is(:root, .palette-swatch) {
+  color-scheme: light;
+  --canvas: #eef6ef;
+  --surface: #fff;
+  --ink: #152e22;
+  --subtle: #52655a;
+  --line: #c7d6cc;
+  --soft: #e4f0e7;
+  --primary: #1d6442;
+  --on-primary: #fff;
+  --focus: #368058;
+  --danger: #a62638;
+  --control-radius: .5rem;
+  --form-control-height: 2.75rem;
+  --toggle-width: 2.75rem;
+  --toggle-height: 1.5rem;
+  --avatar-size: 2.5rem;
+  --kb-metric-icon-size: 3rem;
+  --kb-column-icon-size: 2rem;
+  --kb-card-avatar-size: 1.75rem;
+  --sidebar: var(--primary);
+  --on-sidebar: var(--on-primary);
+  --sidebar-hover: color-mix(in srgb, var(--on-sidebar) 18%, var(--sidebar));
+  --chart-1: var(--primary);
+  --chart-2: #3c935c;
+  --chart-3: #8bc69a;
+  --chart-4: #e29821;
+  --chart-5: #edc798;
+}
+
+:is(:root, .palette-swatch)[data-theme="dark"] { color-scheme: dark; }
+:root[data-theme="dark"] {
+  --quadrant-plan: #a7c6ff;
+  --quadrant-first: #ffabb9;
+  --quadrant-later: #c5c9df;
+  --quadrant-urgent: #ffc185;
+  --quadrant-tint: 12%;
+  --matrix-accent: #c6b7ff;
+  --matrix-axis: #aaaac8;
+  --matrix-on-accent: #21163f;
+  --dash-green: #9be0be;
+  --dash-chart-label: #d5c9ff;
+  --dash-on-chart-label: var(--matrix-on-accent);
+}
+
+:is(:root, .palette-swatch)[data-theme="dark"]:is(:not([data-palette]), [data-palette="forest"]) {
+  --canvas: #111b16;
+  --surface: #1c2a21;
+  --ink: #eef6ef;
+  --subtle: #b2c4b7;
+  --line: #53665a;
+  --soft: #283b2f;
+  --primary: #9cdfb2;
+  --on-primary: #122419;
+  --focus: var(--primary);
+  --danger: #ffb0bb;
+  --sidebar: #214733;
+  --on-sidebar: #eef6ef;
+  --chart-2: #53a975;
+  --chart-3: #649877;
+  --chart-4: #f2b856;
+  --chart-5: #cd9169;
+}
+
+/* Adapted from https://www.shadcn-svelte.com/docs/theming#base-colors */
+:is(:root, .palette-swatch):is([data-palette="neutral"], [data-palette="slate"], [data-palette="stone"]) {
+  --surface: oklch(1 0 0);
+  --canvas: var(--soft);
+  --on-sidebar: var(--ink);
+  --sidebar-hover: var(--soft);
+  --danger: oklch(0.577 0.245 27.325);
+  --chart-1: oklch(0.646 0.222 41.116);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+}
+
+:is(:root, .palette-swatch)[data-theme="dark"]:is([data-palette="neutral"], [data-palette="slate"], [data-palette="stone"]) {
+  --sidebar: var(--surface);
+  --on-primary: var(--surface);
+  --line: oklch(1 0 0 / 15%);
+  --danger: oklch(0.704 0.191 22.216);
+  --chart-1: oklch(0.488 0.243 264.376);
+  --chart-2: oklch(0.696 0.17 162.48);
+  --chart-3: oklch(0.769 0.188 70.08);
+  --chart-4: oklch(0.627 0.265 303.9);
+  --chart-5: oklch(0.645 0.246 16.439);
+}
+
+:is(:root, .palette-swatch)[data-palette="neutral"] {
+  --ink: oklch(0.145 0 0);
+  --subtle: oklch(0.53 0 0);
+  --line: oklch(0.922 0 0);
+  --soft: oklch(0.97 0 0);
+  --primary: oklch(0.205 0 0);
+  --sidebar: oklch(0.985 0 0);
+  --on-primary: var(--sidebar);
+  --focus: var(--subtle);
+}
+
+:is(:root, .palette-swatch)[data-palette="neutral"][data-theme="dark"] {
+  --canvas: oklch(0.145 0 0);
+  --surface: oklch(0.205 0 0);
+  --ink: oklch(0.985 0 0);
+  --subtle: oklch(0.708 0 0);
+  --soft: oklch(0.269 0 0);
+  --primary: oklch(0.922 0 0);
+  --focus: oklch(0.556 0 0);
+}
+
+/* Portico accents distinguish these neutral bases on buttons, navigation and charts. */
+:is(:root, .palette-swatch)[data-palette="slate"] {
+  --canvas: #eef4fc;
+  --surface: #f9fbff;
+  --ink: oklch(0.129 0.042 264.695);
+  --subtle: oklch(0.53 0.046 257.417);
+  --line: oklch(0.929 0.013 255.508);
+  --soft: #e5edfa;
+  --primary: #1d4ed8;
+  --on-primary: #fff;
+  --sidebar: #1e3a65;
+  --on-sidebar: #f5f9ff;
+  --sidebar-hover: color-mix(in srgb, var(--sidebar) 78%, var(--on-sidebar));
+  --focus: var(--primary);
+  --chart-1: var(--primary);
+}
+
+:is(:root, .palette-swatch)[data-palette="slate"][data-theme="dark"] {
+  --canvas: oklch(0.129 0.042 264.695);
+  --surface: oklch(0.208 0.042 265.755);
+  --ink: oklch(0.984 0.003 247.858);
+  --subtle: oklch(0.704 0.04 256.788);
+  --soft: oklch(0.279 0.041 260.031);
+  --primary: #93c5fd;
+  --sidebar: #14274a;
+  --focus: var(--primary);
+  --chart-1: var(--primary);
+}
+
+:is(:root, .palette-swatch)[data-palette="stone"] {
+  --canvas: #fbf2e7;
+  --surface: #fffaf2;
+  --ink: oklch(0.147 0.004 49.25);
+  --subtle: oklch(0.53 0.013 58.071);
+  --line: oklch(0.923 0.003 48.717);
+  --soft: #f8ead6;
+  --primary: #92400e;
+  --on-primary: #fff;
+  --sidebar: #59351f;
+  --on-sidebar: #fff8ed;
+  --sidebar-hover: color-mix(in srgb, var(--sidebar) 78%, var(--on-sidebar));
+  --focus: var(--primary);
+  --chart-1: var(--primary);
+}
+
+:is(:root, .palette-swatch)[data-palette="stone"][data-theme="dark"] {
+  --canvas: #211712;
+  --surface: #30231a;
+  --ink: oklch(0.985 0.001 106.423);
+  --subtle: oklch(0.709 0.01 56.259);
+  --soft: #422f22;
+  --primary: #fdba74;
+  --sidebar: #39261e;
+  --focus: var(--primary);
+  --chart-1: var(--primary);
+  --chart-3: oklch(0.696 0.17 162.48);
+  --chart-2: oklch(0.488 0.243 264.376);
+}
+
+:is(:root, .palette-swatch)[data-palette="wisteria"] {
+  --canvas: #f0eafb;
+  --surface: #fcf8ff;
+  --ink: #29183d;
+  --subtle: #625171;
+  --line: #d6c6e9;
+  --soft: #e9ddf9;
+  --primary: #6034a6;
+  --sidebar: #352155;
+  --focus: var(--primary);
+  --chart-2: #556abb;
+  --chart-3: #a33075;
+  --chart-4: #008270;
+  --chart-5: #aa591f;
+}
+
+:is(:root, .palette-swatch)[data-palette="wisteria"][data-theme="dark"] {
+  --canvas: #1c142b;
+  --surface: #281d3b;
+  --ink: #f7efff;
+  --subtle: #cab9dd;
+  --line: #59466e;
+  --soft: #3c2b56;
+  --primary: #d4b4ff;
+  --on-primary: #251634;
+  --danger: #ff9ab4;
+  --sidebar: #311e4d;
+  --on-sidebar: var(--ink);
+  --chart-2: #8f9ce8;
+  --chart-3: #ed8eac;
+  --chart-4: #70c4ad;
+  --chart-5: #e6a15d;
+}
+
+:is(:root, .palette-swatch)[data-palette="rose"] {
+  --canvas: #fbedee;
+  --surface: #fff9f8;
+  --ink: #401e2b;
+  --subtle: #764c59;
+  --line: #e6c2cb;
+  --soft: #fae0e7;
+  --primary: #9f3159;
+  --sidebar: #59283d;
+  --focus: var(--primary);
+  --chart-2: #a0532f;
+  --chart-3: #7043a3;
+  --chart-4: #397e76;
+  --chart-5: #9c6b16;
+}
+
+:is(:root, .palette-swatch)[data-palette="rose"][data-theme="dark"] {
+  --canvas: #28161e;
+  --surface: #37212a;
+  --ink: #fff0f1;
+  --subtle: #ddb8c0;
+  --line: #68414e;
+  --soft: #502e3c;
+  --primary: #ffa6c1;
+  --on-primary: #3e1327;
+  --danger: #ff9d91;
+  --sidebar: #452335;
+  --on-sidebar: var(--ink);
+  --chart-2: #eca47b;
+  --chart-3: #c3a0f8;
+  --chart-4: #7ac4b4;
+  --chart-5: #d6bb66;
+}
+
+:is(:root, .palette-swatch)[data-palette="lagoon"] {
+  --canvas: #e5f4f4;
+  --surface: #f6fcfd;
+  --ink: #10363e;
+  --subtle: #44616a;
+  --line: #b7d8dc;
+  --soft: #d5eef0;
+  --primary: #006779;
+  --sidebar: #103f50;
+  --focus: var(--primary);
+  --chart-2: #3163a9;
+  --chart-3: #b15327;
+  --chart-4: #298366;
+  --chart-5: #8062a9;
+}
+
+:is(:root, .palette-swatch)[data-palette="lagoon"][data-theme="dark"] {
+  --canvas: #0d2027;
+  --surface: #142f38;
+  --ink: #e5faff;
+  --subtle: #a7cbd1;
+  --line: #355c66;
+  --soft: #1d414c;
+  --primary: #6ee2eb;
+  --on-primary: #0a333b;
+  --danger: #ffa69e;
+  --sidebar: #123848;
+  --on-sidebar: var(--ink);
+  --chart-2: #89aff6;
+  --chart-3: #f4a67d;
+  --chart-4: #71c59b;
+  --chart-5: #c2a1ec;
+}

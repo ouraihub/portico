@@ -1,0 +1,10 @@
+.zig-cache/
+zig-out/
+zig-pkg/
+node_modules/
+/data/
+/dist/
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
