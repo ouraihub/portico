@@ -15,6 +15,8 @@
   import ChevronDown from '@lucide/svelte/icons/chevron-down';
   import ChevronLeft from '@lucide/svelte/icons/chevron-left';
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
+  import { Button } from '$lib/components/ui/button/index.js';
+  import NativeSelect from '$lib/components/ui/NativeSelect.svelte';
   import TaskToolbar from './TaskToolbar.svelte';
   import TaskAvatar from './TaskAvatar.svelte';
   import { statuses, type Project, type Status, type Task } from './model.js';
@@ -64,6 +66,7 @@
   let due = $state<DueFilter>('');
   let tag = $state('');
   let sort = $state('default');
+  let bulkAction = $state('');
   let groupBy = $state('priority');
   let layout = $state<'rows' | 'cards'>('rows');
   let pageSize = $state(20);
@@ -150,8 +153,8 @@
     }
   }
 
-  async function bulkStatus(event: Event & { currentTarget: HTMLSelectElement }) {
-    const status = statuses.find(item => item === event.currentTarget.value);
+  async function bulkStatus({ currentTarget }: Event & { currentTarget: HTMLSelectElement }) {
+    const status = statuses.find(item => item === currentTarget.value);
     if (!status) return;
     const ids = [...checked];
     checked.clear();
@@ -159,7 +162,7 @@
       if (batchStatus) await batchStatus(ids, status); else for (const id of ids) setStatus(id, status);
       notice = choose => choose(`已将 ${ids.length} 项任务设为${status}`, `Set ${ids.length} ${ids.length === 1 ? 'task' : 'tasks'} to ${statusLabel(choose, status)}`);
     } catch { notice = choose => choose('批量更新失败，任务保持不变。', 'Batch update failed. Tasks were not changed.'); }
-    event.currentTarget.value = '';
+    bulkAction = '';
     document.getElementById('pw-task-select-page')?.focus();
   }
 
@@ -214,11 +217,15 @@
   </li>
 {/snippet}
 
-<section class="tl-panel" aria-labelledby="tl-heading">
-  <TaskToolbar {reminderBell} bind:query searchChanged={filtersChanged} />
-
-  <div class="tl-heading">
+<section class="ws-panel tl-panel" aria-labelledby="tl-heading">
+  <header class="ws-heading">
     <div><h1 id="tl-heading" bind:this={heading} tabindex="-1">{$t('任务清单', 'Task list')}</h1><p>{$t('管理所有任务，按优先级高效处理', 'Manage and prioritize all your tasks')}</p></div>
+    <div class="ws-heading-actions">
+      <TaskToolbar {reminderBell} bind:query searchChanged={filtersChanged} />
+    </div>
+  </header>
+
+  <div class="tl-page-actions">
     <div class="tl-add-actions">
       <button type="button" class="tl-add" onclick={({ currentTarget }) => createTask(currentTarget)}><Plus size={20} aria-hidden="true" />{$t('添加任务', 'Add task')}</button>
       <button type="button" class="tl-add-more" bind:this={addTrigger} aria-label={$t('按优先级添加任务', 'Add task by priority')} popovertarget="tl-add-menu"><ChevronDown size={18} aria-hidden="true" /></button>
@@ -259,9 +266,9 @@
           {/each}
         </fieldset>
         <details class="tl-more"><summary>{$t('更多筛选', 'More filters')} <ChevronDown size={15} aria-hidden="true" /></summary>
-          <label>{$t('任务状态', 'Task status')}<select bind:value={filter} onchange={filtersChanged}><option value="">{$t('全部状态', 'All statuses')}</option><option value="pending">{$t('待处理', 'Pending')}</option>{#each statuses as item (item)}<option value={item}>{statusLabel($t, item)}</option>{/each}</select></label>
-          <label>{$t('关联项目', 'Project')}<select bind:value={project} onchange={filtersChanged}><option value="">{$t('全部项目', 'All projects')}</option>{#each projects as item (item.id)}<option value={item.id}>{item.name}</option>{/each}</select></label>
-          <label>{$t('标签', 'Tag')}<select bind:value={tag} onchange={filtersChanged}><option value="">{$t('全部标签', 'All tags')}</option>{#each tags as item (item)}<option value={item}>{tagLabel($t, item)}</option>{/each}</select></label>
+          <label>{$t('任务状态', 'Task status')}<NativeSelect bind:value={filter} onchange={filtersChanged}><option value="">{$t('全部状态', 'All statuses')}</option><option value="pending">{$t('待处理', 'Pending')}</option>{#each statuses as item (item)}<option value={item}>{statusLabel($t, item)}</option>{/each}</NativeSelect></label>
+          <label>{$t('关联项目', 'Project')}<NativeSelect bind:value={project} onchange={filtersChanged}><option value="">{$t('全部项目', 'All projects')}</option>{#each projects as item (item.id)}<option value={item.id}>{item.name}</option>{/each}</NativeSelect></label>
+          <label>{$t('标签', 'Tag')}<NativeSelect bind:value={tag} onchange={filtersChanged}><option value="">{$t('全部标签', 'All tags')}</option>{#each tags as item (item)}<option value={item}>{tagLabel($t, item)}</option>{/each}</NativeSelect></label>
           <button type="button" onclick={resetFilters}>{$t('清除筛选', 'Clear filters')}</button>
         </details>
       </div>
@@ -274,10 +281,10 @@
         {/if}
         {#if project}<button class="tl-scope" type="button" onclick={() => { project = ''; filtersChanged(); }} aria-label={$t('清除项目筛选', 'Clear project filter')}>{names[project] ?? $t('未知项目', 'Unknown project')} ×</button>{/if}
         <label><input id="pw-task-select-page" type="checkbox" checked={pageTasks.length > 0 && pageChecked === pageTasks.length} indeterminate={pageChecked > 0 && pageChecked < pageTasks.length} disabled={!pageTasks.length} onchange={({ currentTarget }) => selectPage(currentTarget.checked)} />{$t('全选', 'Select all')}</label>
-        <select aria-label={$t('批量操作', 'Bulk actions')} disabled={!checked.size} onchange={bulkStatus}><option value="">{$t('批量操作', 'Bulk actions')}</option>{#each statuses as item (item)}<option value={item}>{$t(`设为${item}`, `Set to ${statusLabel($t, item)}`)}</option>{/each}</select>
-        <select aria-label={$t('排序', 'Sort')} bind:value={sort} onchange={() => page = 1}><option value="default">{$t('排序', 'Sort')}</option><option value="deadline">{$t('截止时间', 'Deadline')}</option><option value="name">{$t('任务名称', 'Task name')}</option><option value="newest">{$t('最近添加', 'Newest first')}</option></select>
-        <select aria-label={$t('分组', 'Group')} bind:value={groupBy} onchange={() => page = 1}><option value="priority">{$t('按优先级', 'By priority')}</option><option value="status">{$t('按状态', 'By status')}</option><option value="none">{$t('不分组', 'No grouping')}</option></select>
-        <div class="tl-layout" role="group" aria-label={$t('显示方式', 'Display layout')}>
+        <NativeSelect aria-label={$t('批量操作', 'Bulk actions')} bind:value={bulkAction} disabled={!checked.size} onchange={bulkStatus}><option value="">{$t('批量操作', 'Bulk actions')}</option>{#each statuses as item (item)}<option value={item}>{$t(`设为${item}`, `Set to ${statusLabel($t, item)}`)}</option>{/each}</NativeSelect>
+        <NativeSelect aria-label={$t('排序', 'Sort')} bind:value={sort} onchange={() => page = 1}><option value="default">{$t('排序', 'Sort')}</option><option value="deadline">{$t('截止时间', 'Deadline')}</option><option value="name">{$t('任务名称', 'Task name')}</option><option value="newest">{$t('最近添加', 'Newest first')}</option></NativeSelect>
+        <NativeSelect aria-label={$t('分组', 'Group')} bind:value={groupBy} onchange={() => page = 1}><option value="priority">{$t('按优先级', 'By priority')}</option><option value="status">{$t('按状态', 'By status')}</option><option value="none">{$t('不分组', 'No grouping')}</option></NativeSelect>
+        <div class="tl-layout ws-segmented" role="group" aria-label={$t('显示方式', 'Display layout')}>
           <button type="button" aria-pressed={layout === 'rows'} onclick={() => layout = 'rows'}><List size={19} aria-hidden="true" />{$t('列表', 'List')}</button>
           <button type="button" aria-pressed={layout === 'cards'} onclick={() => layout = 'cards'}><LayoutGrid size={17} aria-hidden="true" />{$t('卡片', 'Cards')}</button>
         </div>
@@ -289,7 +296,7 @@
             <ul>{#each group.tasks as task (task.id)}{@render row(task)}{/each}</ul>
           </section>
         {:else}
-          <div class="tl-empty"><List size={28} aria-hidden="true" /><p>{$t('没有符合条件的任务', 'No matching tasks')}</p><button type="button" onclick={resetFilters}>{$t('清除筛选', 'Clear filters')}</button></div>
+          <div class="ws-empty"><List aria-hidden="true" /><p>{$t('没有符合条件的任务', 'No matching tasks')}</p><Button variant="link" onclick={resetFilters}>{$t('清除筛选', 'Clear filters')}</Button></div>
         {/each}
       </div>
       <footer class="tl-pagination">
@@ -298,7 +305,7 @@
           <button type="button" aria-label={$t('上一页', 'Previous page')} disabled={currentPage <= 1} onclick={() => goToPage(currentPage - 1)}><ChevronLeft size={17} aria-hidden="true" /></button>
           <span class="tl-page" aria-current="page">{currentPage}</span>
           <button type="button" aria-label={$t('下一页', 'Next page')} disabled={currentPage >= lastPage} onclick={() => goToPage(currentPage + 1)}><ChevronRight size={17} aria-hidden="true" /></button>
-          <select aria-label={$t('每页任务数', 'Tasks per page')} bind:value={pageSize} onchange={() => goToPage(1)}>{#each [20, 50, 100] as size (size)}<option value={size}>{size} / {$t('页', 'page')}</option>{/each}</select>
+          <NativeSelect aria-label={$t('每页任务数', 'Tasks per page')} bind:value={pageSize} onchange={() => goToPage(1)}>{#each [20, 50, 100] as size (size)}<option value={size}>{size} / {$t('页', 'page')}</option>{/each}</NativeSelect>
         </div>
       </footer>
     </section>

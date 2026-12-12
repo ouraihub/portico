@@ -3,14 +3,12 @@
   import ArrowRight from '@lucide/svelte/icons/arrow-right';
   import BarChart3 from '@lucide/svelte/icons/chart-no-axes-column-increasing';
   import Box from '@lucide/svelte/icons/box';
-  import CalendarClock from '@lucide/svelte/icons/calendar-clock';
   import CalendarDays from '@lucide/svelte/icons/calendar-days';
   import Check from '@lucide/svelte/icons/check';
   import ChevronDown from '@lucide/svelte/icons/chevron-down';
   import ClipboardList from '@lucide/svelte/icons/clipboard-list';
   import Clock from '@lucide/svelte/icons/clock';
   import Ellipsis from '@lucide/svelte/icons/ellipsis';
-  import Flag from '@lucide/svelte/icons/flag';
   import Folder from '@lucide/svelte/icons/folder';
   import LayoutGrid from '@lucide/svelte/icons/layout-grid';
   import Lightbulb from '@lucide/svelte/icons/lightbulb';
@@ -47,10 +45,10 @@
   const dueToday = $derived(data.tasks.filter(task => matchesTaskScope(task, 'due', today)));
   const doneToday = $derived(data.tasks.filter(task => matchesTaskScope(task, 'done', today)));
   const metrics = $derived([
-    { tone: 'blue', label: $t('待处理任务', 'Pending tasks'), count: pending.length, icon: Check, art: ClipboardList, target: { pending: true } },
-    { tone: 'purple', label: $t('今日到期', 'Due today'), count: dueToday.length, icon: Clock, art: CalendarClock, target: { scope: 'due' } },
-    { tone: 'red', label: $t('紧急任务', 'Urgent tasks'), count: urgent.length, icon: Zap, art: Zap, target: { scope: 'urgent' } },
-    { tone: 'green', label: $t('今日完成', 'Completed today'), count: doneToday.length, icon: Check, art: Flag, target: { scope: 'done' } },
+    { tone: 'blue', label: $t('待处理任务', 'Pending tasks'), count: pending.length, icon: Check, target: { pending: true } },
+    { tone: 'purple', label: $t('今日到期', 'Due today'), count: dueToday.length, icon: Clock, target: { scope: 'due' } },
+    { tone: 'red', label: $t('紧急任务', 'Urgent tasks'), count: urgent.length, icon: Zap, target: { scope: 'urgent' } },
+    { tone: 'green', label: $t('今日完成', 'Completed today'), count: doneToday.length, icon: Check, target: { scope: 'done' } },
   ] as const);
   const search = $derived(query.trim().toLowerCase());
   const matches = $derived(search ? data.tasks.filter(task => [task.title, task.description, ...(task.tags ?? []).flatMap(tag => [tag, tagLabel($t, tag)])].some(value => value?.toLowerCase().includes(search))) : []);
@@ -63,25 +61,27 @@
   }
 </script>
 
-<section class="dash-panel" aria-labelledby="dash-heading">
-  <TaskToolbar dashboard bind:query {reminderBell} />
+<section class="ws-panel dash-panel" aria-labelledby="dash-heading">
+  <header class="ws-heading">
+    <div><h1 id="dash-heading" tabindex="-1" bind:this={heading}>{$t('今日工作台', "Today's workspace")}</h1><p>{$t('高效管理任务，聚焦关键工作', 'Manage tasks efficiently and focus on what matters')}</p></div>
+    <div class="ws-heading-actions">
+      <TaskToolbar bind:query {reminderBell} />
+    </div>
+  </header>
   <div class="dash-content">
-    <header class="dash-heading">
-      <div><h1 id="dash-heading" tabindex="-1" bind:this={heading}>{$t('今日工作台', "Today's workspace")}</h1><p>{$t('高效管理任务，聚焦关键工作', 'Manage tasks efficiently and focus on what matters')}</p></div>
-      <div class="dash-heading-actions">
-        <time datetime={today}><CalendarDays size={18} aria-hidden="true" />{formatDate.format(new Date(today + 'T12:00'))}</time>
-        <div class="tl-add-actions">
-          <button type="button" class="tl-add" onclick={({ currentTarget }) => createTask(currentTarget)}><Plus size={18} aria-hidden="true" />{$t('新建任务', 'New task')}</button>
-          <button type="button" class="tl-add-more" bind:this={addTrigger} aria-label={$t('按优先级新建任务', 'New task by priority')} popovertarget="tl-add-menu"><ChevronDown size={16} aria-hidden="true" /></button>
-          <div id="tl-add-menu" class="tl-popover" popover bind:this={addMenu}>
-            <button type="button" onclick={() => { addMenu.hidePopover(); createTask(addTrigger, { priority: '高', urgent: true }); }}>{$t('重要 · 紧急', 'Important · Urgent')}</button>
-            <button type="button" onclick={() => { addMenu.hidePopover(); createTask(addTrigger, { priority: '高', urgent: false }); }}>{$t('重要 · 不紧急', 'Important · Not urgent')}</button>
-            <button type="button" onclick={() => { addMenu.hidePopover(); createTask(addTrigger, { priority: '普通', urgent: true }); }}>{$t('不重要 · 紧急', 'Not important · Urgent')}</button>
-            <button type="button" onclick={() => { addMenu.hidePopover(); createTask(addTrigger, { priority: '普通', urgent: false }); }}>{$t('不重要 · 不紧急', 'Not important · Not urgent')}</button>
-          </div>
+    <div class="dash-header-tools">
+      <time datetime={today}><CalendarDays size={18} aria-hidden="true" />{formatDate.format(new Date(today + 'T12:00'))}</time>
+      <div class="tl-add-actions">
+        <button type="button" class="tl-add" onclick={({ currentTarget }) => createTask(currentTarget)}><Plus size={18} aria-hidden="true" />{$t('新建任务', 'New task')}</button>
+        <button type="button" class="tl-add-more" bind:this={addTrigger} aria-label={$t('按优先级新建任务', 'New task by priority')} popovertarget="tl-add-menu"><ChevronDown size={16} aria-hidden="true" /></button>
+        <div id="tl-add-menu" class="tl-popover" popover bind:this={addMenu}>
+          <button type="button" onclick={() => { addMenu.hidePopover(); createTask(addTrigger, { priority: '高', urgent: true }); }}>{$t('重要 · 紧急', 'Important · Urgent')}</button>
+          <button type="button" onclick={() => { addMenu.hidePopover(); createTask(addTrigger, { priority: '高', urgent: false }); }}>{$t('重要 · 不紧急', 'Important · Not urgent')}</button>
+          <button type="button" onclick={() => { addMenu.hidePopover(); createTask(addTrigger, { priority: '普通', urgent: true }); }}>{$t('不重要 · 紧急', 'Not important · Urgent')}</button>
+          <button type="button" onclick={() => { addMenu.hidePopover(); createTask(addTrigger, { priority: '普通', urgent: false }); }}>{$t('不重要 · 不紧急', 'Not important · Not urgent')}</button>
         </div>
       </div>
-    </header>
+    </div>
     {#if query.trim()}
       <section class="dash-card dash-search-results" aria-labelledby="dash-results"><header><h2 id="dash-results">{$t('任务搜索', 'Task search')}</h2></header><ul class="pw-records">
         {#each matches as task (task.id)}<li><button type="button" onclick={() => open('tasks', { itemId: task.id })}><strong>{task.title}</strong><small>{statusLabel($t, task.status)}</small></button></li>
@@ -89,12 +89,12 @@
       </ul></section>
     {:else}
       <div class="dash-metrics" aria-label={$t('今日任务摘要', "Today's task summary")}>
-        {#each metrics as metric (metric.tone)}<button type="button" data-dash-tone={metric.tone} onclick={() => open('tasks', metric.target)}><span class="dash-metric-icon"><metric.icon size={22} aria-hidden="true" /></span><span class="dash-metric-copy"><strong>{metric.count}</strong><span>{metric.label}</span></span><span class="dash-metric-art"><metric.art size={68} strokeWidth={1.5} aria-hidden="true" /></span></button>{/each}
+        {#each metrics as metric (metric.tone)}<button type="button" data-dash-tone={metric.tone} onclick={() => open('tasks', metric.target)}><span class="dash-metric-icon"><metric.icon size={22} aria-hidden="true" /></span><span class="dash-metric-copy"><strong>{metric.count}</strong><span>{metric.label}</span></span></button>{/each}
       </div>
       <div class="dash-main-grid">
         <section class="dash-card dash-tasks" aria-labelledby="dash-tasks-title">
           <header><h2 id="dash-tasks-title"><List size={25} aria-hidden="true" />{$t('优先待办', 'Priority tasks')}</h2><button type="button" onclick={() => open('tasks', { pending: true })}>{$t('查看全部', 'View all')} <ArrowRight size={15} aria-hidden="true" /></button></header>
-          <div class="dash-filters" role="group" aria-label={$t('优先待办筛选', 'Priority task filters')}>
+          <div class="dash-filters ws-segmented" role="group" aria-label={$t('优先待办筛选', 'Priority task filters')}>
             {#each filters as item (item.id)}<button id={'dash-filter-' + item.id} type="button" aria-pressed={filter === item.id} onclick={() => filter = item.id}>{item.label} ({item.id === 'all' ? pending.length : item.id === 'urgent' ? urgent.length : pending.length - urgent.length})</button>{/each}
           </div>
           <ul class="dash-rows">
@@ -108,7 +108,7 @@
                 <span class="dash-task-status" class:in-progress={task.status === '进行中'}>{statusLabel($t, task.status)}</span>
                 <button class="dash-task-more" type="button" aria-label={$t('编辑 ', 'Edit ') + task.title} onclick={({ currentTarget }) => editTask(task, currentTarget)}><Ellipsis size={19} aria-hidden="true" /></button>
               </li>
-            {:else}<li class="dash-empty">{$t('暂无符合条件的待办', 'No matching pending tasks')}</li>{/each}
+            {:else}<li class="ws-empty"><ClipboardList aria-hidden="true" />{$t('暂无符合条件的待办', 'No matching pending tasks')}</li>{/each}
           </ul>
         </section>
         <section class="dash-card dash-projects" aria-labelledby="dash-projects-title">

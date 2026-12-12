@@ -47,7 +47,7 @@
 
 <section class="project-board" aria-label={$t('项目看板', 'Project board')}>
   <div class="project-toolbar">
-    <div class="project-switcher" role="group" aria-label={$t('项目视图', 'Project view')}>
+    <div class="ws-segmented" role="group" aria-label={$t('项目视图', 'Project view')}>
       <button type="button" aria-pressed={view === 'board'} onclick={() => view = 'board'}><LayoutGrid size={17} aria-hidden="true" />{$t('看板', 'Board')}</button>
       <button type="button" aria-pressed={view === 'list'} onclick={() => view = 'list'}><List size={17} aria-hidden="true" />{$t('列表', 'List')}</button>
     </div>

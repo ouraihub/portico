@@ -19,6 +19,7 @@
   import Overview from './Overview.svelte';
   import Tasks from './Tasks.svelte';
   import TaskList from './TaskList.svelte';
+  import TaskToolbar from './TaskToolbar.svelte';
   import TaskAvatar from './TaskAvatar.svelte';
   import TaskCreateForm from './TaskCreateForm.svelte';
   import DueReminderDialog from './DueReminderDialog.svelte';
@@ -31,7 +32,6 @@
   import { api, errorMessage, type Settings as WorkspacePreferences, type WorkspaceResponse } from './api.js';
   import type { TaskScope } from './task-list.js';
   import { isDue, pendingReminders, reminderKey, reminderText, showDesktopNotification } from './task-reminders.js';
-  import LanguageSwitch from './LanguageSwitch.svelte';
   import LogOut from '@lucide/svelte/icons/log-out';
   import { t, statusLabel, type LocalizedMessage } from './locale.js';
 
@@ -432,11 +432,8 @@
   </div>
 {/snippet}
 
-{#snippet boardTools(showCreate: boolean)}
-  <div class="pw-search"><Search size={17} aria-hidden="true" /><input type="search" aria-label={$t('搜索工作台', 'Search workbench')} placeholder={$t('搜索工作台…', 'Search workbench…')} bind:value={query} />{#if query}<button type="button" class="pw-search-clear" onclick={() => { query = ''; document.querySelector<HTMLInputElement>('.pw-board-actions input')?.focus(); }}>{$t('清除', 'Clear')}</button>{/if}</div>
-  {@render reminderBell()}
-  <AppearanceControls />
-  {#if showCreate}<Button onclick={() => startCreate('tasks')}><Plus size={16} aria-hidden="true" />{labels.tasks}</Button>{/if}
+{#snippet boardTools()}
+  <TaskToolbar workspace bind:query {reminderBell} />
 {/snippet}
 
 {#snippet searchMatches()}
@@ -448,7 +445,7 @@
 {/snippet}
 
 {#if loading}<p class="pw-muted" role="status">{$t('工作台加载中…', 'Loading workbench…')}</p>{/if}
-<div class="pw-shell list-shell" class:compact={data.compact} class:board-shell={selected === 'board'} class:today-shell={selected === 'today'} class:workspace-shell={supportPage !== null}>
+<div class="pw-shell list-shell" class:compact={data.compact} class:board-shell={selected === 'board'}>
   <aside class="pw-sidebar">
     <a class="pw-brand" href="#today" onclick={(event) => follow(event, 'today')}>
       <TaskAvatar />{$t('个人工作台', 'Workbench')}
@@ -461,7 +458,6 @@
       {@render panelLinks()}
     </nav>
     <div class="pw-account-actions">
-      <LanguageSwitch />
       <button class="pw-signout" type="button" disabled={signingOut} onclick={signOut}><LogOut size={18} aria-hidden="true" />{$t('退出登录', 'Sign out')}</button>
     </div>
     <svg class="tl-rail-art" viewBox="0 0 176 265" aria-hidden="true" focusable="false">
@@ -476,9 +472,6 @@
     </svg>
   </aside>
   <main class="pw-main">
-    {#if selected === 'board'}
-      <h1 class="sr-only" tabindex="-1" bind:this={heading}>{$t('任务看板', 'Task board')}</h1>
-    {/if}
     {#if signOutError}<p class="ws-form-error" role="alert">{errorMessage(signOutError, $t)}</p>{/if}
     {#if feedback}<p class="pw-muted" role="status">{feedback($t)}</p>{/if}
     <p class="sr-only" role="status">{featuredReminder ? $t(`${reminders.length} 项待确认提醒：${featuredReminder.title}`, `${reminders.length} pending ${reminders.length === 1 ? 'reminder' : 'reminders'}: ${featuredReminder.title}`) : ''}</p>
@@ -509,7 +502,7 @@
         editTask={(task, trigger) => { trigger.focus({ preventScroll: true }); void startCreate('tasks', undefined, task); }} />
     {:else if selected === 'board'}
       <Tasks tasks={data.tasks} projects={data.projects} {today} initialView={initialBoardView} {update}
-        toolbar={boardTools} searchResults={search ? searchMatches : undefined}
+        toolbar={boardTools} bind:heading searchResults={search ? searchMatches : undefined}
         createTask={(defaults, trigger, status) => { trigger.focus({ preventScroll: true }); void startCreate('tasks', { ...defaults, status }); }} />
     {:else if selected === 'today'}
       <Overview {data} {today} {now} {reminderBell} {open} bind:heading refresh={refreshOverview}
