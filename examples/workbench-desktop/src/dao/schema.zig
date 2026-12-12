@@ -7,6 +7,10 @@ const version_text = std.fmt.comptimePrint("{d}", .{version});
 const sqlite_ddl = @embedFile("accounts.sql") ++ @embedFile("tasks.sql") ++ @embedFile("records.sql");
 const mysql_ddl = @embedFile("mysql.sql") ++ "\nINSERT INTO workbench_schema (id, version) VALUES (1, " ++ version_text ++ ");";
 const Count = struct { n: i64 };
+const sqlite_admins = "CREATE TABLE administrator_users (user_id TEXT PRIMARY KEY NOT NULL REFERENCES users(id) ON DELETE CASCADE) STRICT";
+const mysql_admins = "CREATE TABLE administrator_users (user_id VARBINARY(128) PRIMARY KEY NOT NULL, FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin";
+const sqlite_participants = "CREATE TABLE appointment_participants (appointment_id TEXT PRIMARY KEY NOT NULL REFERENCES appointments(id) ON DELETE CASCADE, names TEXT NOT NULL) STRICT";
+const mysql_participants = "CREATE TABLE appointment_participants (appointment_id VARBINARY(128) PRIMARY KEY NOT NULL, names TEXT NOT NULL, FOREIGN KEY (appointment_id) REFERENCES appointments(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin";
 
 pub fn ensure(source: *sql.DataSource, allocator: std.mem.Allocator) !void {
     var arena = std.heap.ArenaAllocator.init(allocator);
@@ -39,7 +43,11 @@ fn ensureSqlite(tx: *sql.DataSource.Tx, arena: std.mem.Allocator) !void {
             expected += 1;
         }
     }
-    if (current.n != 0 and objects != expected) return error.UnsupportedSchema;
+    const admins = (try tx.queryOne(Count, "SELECT COUNT(*) FROM sqlite_schema WHERE name='administrator_users' AND sql=?", .{sqlite_admins}, arena)).?.n;
+    const participants = (try tx.queryOne(Count, "SELECT COUNT(*) FROM sqlite_schema WHERE name='appointment_participants' AND sql=?", .{sqlite_participants}, arena)).?.n;
+    if (current.n != 0 and objects != expected + admins + participants) return error.UnsupportedSchema;
+    if (admins == 0) _ = try tx.exec(sqlite_admins, .{});
+    if (participants == 0) _ = try tx.exec(sqlite_participants, .{});
     if (current.n == 0) _ = try tx.exec("PRAGMA user_version=" ++ version_text, .{});
 }
 
@@ -58,8 +66,17 @@ fn ensureMysql(source: *sql.DataSource, arena: std.mem.Allocator) !void {
             const statement = std.mem.trim(u8, raw, " \t\r\n");
             if (statement.len != 0) _ = try source.exec(statement, .{});
         }
-    } else if (tables != mysql_tables.len) return error.UnsupportedSchema;
-    try validateMysql(source, arena);
+    }
+    // Validate the existing schema before adding missing extension tables.
+    const admins = try hasMysqlTable(source, arena, "administrator_users");
+    const participants = try hasMysqlTable(source, arena, "appointment_participants");
+    try validateMysql(source, arena, admins, participants);
+    if (!admins) _ = try source.exec(mysql_admins, .{});
+    if (!participants) _ = try source.exec(mysql_participants, .{});
+}
+
+fn hasMysqlTable(source: *sql.DataSource, arena: std.mem.Allocator, name: []const u8) !bool {
+    return (try source.queryOne(Count, "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name=?", .{name}, arena)).?.n == 1;
 }
 
 // Check shape and ownership before using an existing database.
@@ -76,9 +93,10 @@ const mysql_tables = .{
     .{ "disabled_users", "user_id", 2 },
 };
 
-fn validateMysql(tx: *sql.DataSource, arena: std.mem.Allocator) !void {
+fn validateMysql(tx: *sql.DataSource, arena: std.mem.Allocator, admins: bool, participants: bool) !void {
     const table_count = (try tx.queryOne(Count, "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()", .{}, arena)).?.n;
-    if (table_count != mysql_tables.len) return error.UnsupportedSchema;
+    const expected_count: usize = mysql_tables.len + @as(usize, @intFromBool(admins)) + @as(usize, @intFromBool(participants));
+    if (table_count != expected_count) return error.UnsupportedSchema;
     const shape = try tx.query(struct { name: []const u8, column_list: []const u8, constraint_count: i64 },
         \\SELECT t.table_name AS name,
         \\  (SELECT GROUP_CONCAT(c.column_name ORDER BY c.ordinal_position SEPARATOR ',')
@@ -88,7 +106,28 @@ fn validateMysql(tx: *sql.DataSource, arena: std.mem.Allocator) !void {
         \\FROM information_schema.tables t WHERE t.table_schema=DATABASE()
         \\  AND t.engine='InnoDB' AND t.table_collation='utf8mb4_bin'
     , .{}, arena);
-    if (shape.len != mysql_tables.len) return error.UnsupportedSchema;
+    if (shape.len != expected_count) return error.UnsupportedSchema;
+    if (admins) {
+        for (shape) |row| {
+            if (std.mem.eql(u8, row.name, "administrator_users") and std.mem.eql(u8, row.column_list, "user_id") and row.constraint_count == 2) break;
+        } else return error.UnsupportedSchema;
+    }
+    if (participants) {
+        for (shape) |row| {
+            if (std.mem.eql(u8, row.name, "appointment_participants") and std.mem.eql(u8, row.column_list, "appointment_id,names") and row.constraint_count == 2) break;
+        } else return error.UnsupportedSchema;
+        const participant_fk = (try tx.queryOne(Count,
+            \\SELECT COUNT(*) FROM information_schema.key_column_usage k
+            \\JOIN information_schema.referential_constraints r USING (constraint_schema, constraint_name, table_name)
+            \\JOIN information_schema.columns c USING (table_schema, table_name, column_name)
+            \\WHERE k.table_schema=DATABASE() AND k.table_name='appointment_participants' AND k.column_name='appointment_id'
+            \\  AND k.referenced_table_schema=DATABASE() AND k.referenced_table_name='appointments' AND k.referenced_column_name='id'
+            \\  AND r.delete_rule='CASCADE' AND c.column_type='varbinary(128)' AND c.column_key='PRI'
+            \\  AND EXISTS (SELECT 1 FROM information_schema.columns n WHERE n.table_schema=k.table_schema
+            \\    AND n.table_name=k.table_name AND n.column_name='names' AND n.data_type='text' AND n.is_nullable='NO')
+        , .{}, arena)).?.n;
+        if (participant_fk != 1) return error.UnsupportedSchema;
+    }
     inline for (mysql_tables) |table| {
         for (shape) |row| {
             if (std.mem.eql(u8, row.name, table[0]) and std.mem.eql(u8, row.column_list, table[1]) and row.constraint_count == table[2]) break;
@@ -114,6 +153,17 @@ fn validateMysql(tx: *sql.DataSource, arena: std.mem.Allocator) !void {
         \\  AND k.referenced_column_name='id' AND r.delete_rule='CASCADE' AND r.update_rule IN ('NO ACTION','RESTRICT')
     , .{}, arena)).?.n;
     if (disabled_fk != 1) return error.UnsupportedSchema;
+    if (admins) {
+        const admin_fk = (try tx.queryOne(Count,
+            \\SELECT COUNT(*) FROM information_schema.key_column_usage k
+            \\JOIN information_schema.referential_constraints r USING (constraint_schema, constraint_name, table_name)
+            \\JOIN information_schema.columns c USING (table_schema, table_name, column_name)
+            \\WHERE k.table_schema=DATABASE() AND k.table_name='administrator_users' AND k.column_name='user_id'
+            \\  AND k.referenced_table_schema=DATABASE() AND k.referenced_table_name='users' AND r.delete_rule='CASCADE'
+            \\  AND c.column_type='varbinary(128)' AND c.is_nullable='NO' AND c.column_key='PRI'
+        , .{}, arena)).?.n;
+        if (admin_fk != 1) return error.UnsupportedSchema;
+    }
     const unique_name = (try tx.queryOne(Count,
         \\SELECT COUNT(*) FROM (
         \\  SELECT index_name FROM information_schema.statistics

@@ -20,20 +20,30 @@ pub fn validKind(kind: []const u8) bool {
     return false;
 }
 
-fn applyAppointment(value: *Appointment, fields: Object) !void {
+fn applyAppointment(value: *Appointment, arena: Arena, fields: Object) !void {
     if (fields.get("title")) |v| value.title = try input.text(v, 200, true);
     if (fields.get("date")) |v| value.date = (try input.nullableDate(v)) orelse return error.BadRequest;
     if (fields.get("time")) |v| value.time = (try input.nullableTime(v)) orelse return error.BadRequest;
     if (fields.get("endTime")) |v| value.endTime = try input.nullableTime(v);
     if (fields.get("location")) |v| value.location = try optionalText(v, 200);
     if (fields.get("scope")) |v| value.scope = try input.choice(v, &.{ "mine", "team", "shared" });
+    if (fields.get("participants")) |v| {
+        const items = try input.array(v);
+        if (items.len > 20) return error.BadRequest;
+        const names = try arena.alloc([]const u8, items.len);
+        for (items, 0..) |item, i| {
+            names[i] = std.mem.trim(u8, try input.text(item, 200, true), " \t\r\n");
+            for (names[0..i]) |prior| if (std.mem.eql(u8, names[i], prior)) return error.BadRequest;
+        }
+        value.participants = names;
+    }
     if (value.title.len == 0 or value.date.len == 0 or value.time.len == 0) return error.BadRequest;
     if (value.endTime) |end| if (std.mem.order(u8, end, value.time) != .gt) return error.BadRequest;
 }
 
 fn newAppointment(s: *Session, arena: Arena, fields: Object) !Appointment {
     var value: Appointment = .{ .id = try s.id(arena), .date = "", .time = "", .title = "" };
-    try applyAppointment(&value, fields);
+    try applyAppointment(&value, arena, fields);
     return value;
 }
 
@@ -43,6 +53,7 @@ pub fn addAppointment(s: *Session, arena: Arena, user: []const u8, body: std.jso
     defer tx.deinit();
     const conn = &tx;
     try dao.createAppointment(conn, user, value);
+    if (value.participants.len != 0) try dao.saveParticipants(conn, arena, value);
     try tx.commit();
     return value;
 }
@@ -53,8 +64,9 @@ pub fn patchAppointment(s: *Session, arena: Arena, user: []const u8, id: []const
     defer tx.deinit();
     const conn = &tx;
     var value = (try dao.getAppointment(conn, arena, user, id)) orelse return error.NotFound;
-    try applyAppointment(&value, fields);
+    try applyAppointment(&value, arena, fields);
     _ = try dao.updateAppointment(conn, user, id, value);
+    if (fields.contains("participants")) try dao.saveParticipants(conn, arena, value);
     try tx.commit();
     return value;
 }

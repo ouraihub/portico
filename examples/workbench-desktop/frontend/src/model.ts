@@ -23,7 +23,7 @@ export type Task = {
   statusBeforeCompletion?: Exclude<Status, 'completed'>;
 };
 export type Project = { id: string; name: string; detail: string; dueDate?: string };
-export type Appointment = { id: string; date: string; time: string; title: string; endTime?: string; location?: string; scope?: 'mine' | 'team' | 'shared' };
+export type Appointment = { id: string; date: string; time: string; title: string; endTime?: string; location?: string; scope?: 'mine' | 'team' | 'shared'; participants?: string[] };
 export type Entry = { id: string; title: string; detail: string; date?: string; category?: string; completed?: boolean; shared?: boolean; fileName?: string; fileData?: string; hasAttachment?: boolean };
 export type TeamMessage = { id: string; author: string; text: string; at: string; liked?: boolean };
 export type WorkspaceNotifications = { tasks: boolean; messages: boolean; email: boolean };

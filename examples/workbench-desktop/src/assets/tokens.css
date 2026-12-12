@@ -42,6 +42,10 @@
   --drawer-width: 18rem;
   --content-width: 90rem;
   --dialog-width: 29rem;
+  --account-dialog-width: 38.5rem;
+  --schedule-dialog-width: 37rem;
+  --admin-rail-width: 13.5rem;
+  --log-search-width: 19.25rem;
   --chart-height: 6.5rem;
   --donut-size: 7rem;
   --overlay: color-mix(in srgb, var(--sidebar) 60%, transparent);

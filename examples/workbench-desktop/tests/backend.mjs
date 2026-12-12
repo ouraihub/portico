@@ -28,7 +28,9 @@ async function account(name) {
   return [header.split(';')[0], email, username];
 }
 
-await request('/personal-workbench');
+assert.match((await request('/personal-workbench')).headers.get('cache-control'), /no-store/);
+await request('/login');
+await request('/api/auth/me', { status: 401 });
 await request('/api/workspace', { status: 401 });
 const a = await account('alice');
 alice = a[0];
@@ -158,7 +160,15 @@ await request(attachmentPath, { cookie: alice, status: 404 });
 assert.ok(!(await data('/api/workspace', { cookie: alice })).workspace.files.some(item => item.id === entry.id));
 
 await request('/api/appointments', { cookie: alice, method: 'POST', status: 400, body: { title: '无效时间', date: '2031-05-14', time: '11:00', endTime: '10:00' } });
-await post('/api/appointments', { title: '日程', date: '2031-05-14', time: '10:00', endTime: '11:00', scope: 'team' });
+const participants = ['参会人 张三', 'Alex'];
+const appointment = await post('/api/appointments', { title: '日程', date: '2031-05-14', time: '10:00', endTime: '11:00', scope: 'team', participants });
+assert.deepEqual((await data('/api/appointments', { cookie: alice })).find(row => row.id === appointment.id)?.participants, participants);
+assert.ok(!(await data('/api/appointments', { cookie: bob })).some(row => row.id === appointment.id));
+await request(`/api/appointments/${appointment.id}`, { method: 'PATCH', cookie: bob, status: 404, body: { participants: [] } });
+await request(`/api/appointments/${appointment.id}`, { method: 'PATCH', cookie: alice, status: 400, body: { participants: ['Alex', ' Alex '] } });
+await request(`/api/appointments/${appointment.id}`, { method: 'PATCH', cookie: alice, status: 400, body: { participants: Array.from({ length: 21 }, (_, i) => `Person ${i}`) } });
+assert.deepEqual((await patch(`/api/appointments/${appointment.id}`, { participants: [] })).participants, []);
+assert.deepEqual((await data('/api/appointments', { cookie: alice })).find(row => row.id === appointment.id)?.participants, []);
 const message = await post('/api/messages', { text: '讨论' });
 await request(`/api/messages/${message.id}/like`, { cookie: bob, method: 'PUT', body: { liked: true }, status: 404 });
 for (let i = 0; i < 2; i++) assert.equal((await data(`/api/messages/${message.id}/like`, { cookie: alice, method: 'PUT', body: { liked: true } })).liked, true);

@@ -4,7 +4,7 @@ import Login from './auth/Login.svelte';
 import Register from './auth/Register.svelte';
 import PersonalWorkbench from './workbench/PersonalWorkbench.svelte';
 import { language, t, type Translator } from './locale.js';
-import { api } from './api.js';
+import { api, errorMessage, HttpError } from './api.js';
 import { desktop } from './desktop.js';
 
 type Page = 'login' | 'register' | 'workbench';
@@ -44,7 +44,7 @@ function render(page: Page) {
   const switchTo = (next: Page) => {
     if (next === 'workbench') { location.assign('/personal-workbench'); return; }
     history.pushState(null, '', next === 'login' ? '/login' : '/register');
-    render(next);
+    void navigate();
   };
   if (page === 'login') current = mount(Login, { target, props: { switchTo, canRegister } });
   else if (page === 'register') current = mount(Register, { target, props: { switchTo } });
@@ -52,8 +52,8 @@ function render(page: Page) {
 }
 
 function pageFromLocation(): Page {
-  if (location.pathname === '/register' || location.hash === '#register') return 'register';
-  if (location.pathname === '/personal-workbench' || location.hash === '#today' || location.hash.startsWith('#tasks')) return 'workbench';
+  if (location.pathname === '/register') return 'register';
+  if (location.pathname === '/personal-workbench') return 'workbench';
   return 'login';
 }
 
@@ -68,6 +68,31 @@ void api.access().then(access => {
   updateAccess();
 }, () => { /* Registration stays disabled without explicit permission. */ });
 
-window.addEventListener('popstate', () => render(pageFromLocation()));
-window.addEventListener('hashchange', () => { if (activePage !== 'workbench') render(pageFromLocation()); });
-render(pageFromLocation());
+let navigation = 0;
+async function navigate() {
+  const generation = ++navigation;
+  const page = pageFromLocation();
+  if (page !== 'workbench') { render(page); return; }
+  if (activePage === 'workbench') return;
+  try {
+    await api.me();
+  } catch (cause) {
+    if (generation !== navigation) return;
+    if (cause instanceof HttpError && cause.status === 401) {
+      history.replaceState(null, '', '/login');
+      render('login');
+      return;
+    }
+    const message = document.createElement('p');
+    message.className = 'pw-fallback';
+    message.setAttribute('role', 'alert');
+    message.textContent = errorMessage(cause, choose);
+    if (current) { unmount(current); current = undefined; }
+    activePage = undefined;
+    target.replaceChildren(message);
+    return;
+  }
+  if (generation === navigation) render('workbench');
+}
+window.addEventListener('popstate', () => void navigate());
+void navigate();

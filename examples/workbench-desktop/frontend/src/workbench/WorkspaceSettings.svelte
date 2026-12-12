@@ -5,14 +5,17 @@
   import AppearanceControls from '../lib/components/AppearanceControls.svelte';
   import LanguageSwitch from '../lib/components/LanguageSwitch.svelte';
   import type { WorkspaceData, WorkspaceNotifications } from '../model.js';
-  import { api, errorMessage, type Settings } from '../api.js';
+  import { errorMessage, type Settings } from '../api.js';
   import { t, type LocalizedMessage } from '../locale.js';
   import { showDesktopNotification } from '../tasks/task-reminders.js';
-  import { desktop } from '../desktop.js';
-  import UserManagement from './UserManagement.svelte';
+  import { desktop, type AdminActions } from '../desktop.js';
+  import PublicTunnel from './PublicTunnel.svelte';
 
-  let { data, save, desktopNotificationPermission, desktopNotifications, enableDesktopNotifications, setDesktopNotifications }: {
+  let { data, save, admin, lanUrl, openLogs, desktopNotificationPermission, desktopNotifications, enableDesktopNotifications, setDesktopNotifications }: {
     data: WorkspaceData;
+    admin: AdminActions | null;
+    lanUrl?: string;
+    openLogs: () => void;
     save: (values: Settings) => Promise<void>;
     desktopNotificationPermission: NotificationPermission | 'unsupported';
     desktopNotifications: boolean;
@@ -30,23 +33,8 @@
   let error = $state<LocalizedMessage>();
   let openingPanel = $state(false);
   let panelError = $state(false);
-  let lanUrl = $state<string>();
-  let userManagement = $state(false);
   let copyFeedback = $state<LocalizedMessage>();
   const localPanelUrl = `${location.origin}/personal-workbench`;
-
-  $effect(() => {
-    lanUrl = undefined;
-    userManagement = false;
-    if (!$desktop) return;
-    let active = true;
-    void api.access().then(access => {
-      if (!active) return;
-      if (typeof access?.lanUrl === 'string' && access.lanUrl) lanUrl = access.lanUrl;
-      userManagement = access?.userManagement === true;
-    }, () => { /* Leave desktop access controls hidden if access settings are unavailable. */ });
-    return () => { active = false; };
-  });
 
   async function openOnlinePanel() {
     if (!$desktop || openingPanel) return;
@@ -161,7 +149,15 @@
     <label class="wp-setting-row"><span><strong>{$t('团队消息', 'Team messages')}</strong><small>{$t('在团队协同的通知页显示讨论动态', 'Show discussions in Team activity')}</small></span><Switch bind:checked={notifications.messages} /></label>
     <label class="wp-setting-row"><span><strong>{$t('邮件通知', 'Email notifications')}</strong><small>{$t('当前版本只保存偏好，不发送邮件', 'Preference only; email delivery is not available')}</small></span><Switch bind:checked={notifications.email} /></label>
   </section>
-  {#if $desktop && userManagement}<UserManagement bridge={$desktop} disabled={busy} />{/if}
+  {#if admin}
+    <PublicTunnel {admin} copyAddress={copyPanelAddress} />
+    <section class="wp-settings-group" aria-label={$t('诊断', 'Diagnostics')}>
+      <button type="button" class="wp-setting-row wp-setting-action" disabled={settingsState === 'dirty' || busy} onclick={openLogs}>
+        <span><strong>{$t('打开日志', 'Open logs')}</strong><small>{settingsState === 'dirty' ? $t('请先保存设置', 'Save settings first') : $t('查看后台日志与调用链', 'View background logs and request traces')}</small></span>
+        <span aria-hidden="true">›</span>
+      </button>
+    </section>
+  {/if}
   <section class="wp-settings-group" aria-labelledby="wp-advanced-title">
     <header><h2 id="wp-advanced-title">{$t('高级设置', 'Advanced')}</h2><p>{$t('管理此浏览器保存的外观偏好', 'Manage appearance preferences saved in this browser')}</p></header>
     <div class="wp-setting-row"><span><strong>{$t('外观缓存', 'Appearance cache')}</strong><small>{$t('重置配色和深色模式；不会删除工作记录', 'Reset theme and dark mode; work records are kept')}</small></span><Button variant="outline" onclick={clearPreferences}>{$t('重置外观', 'Reset appearance')}</Button></div>

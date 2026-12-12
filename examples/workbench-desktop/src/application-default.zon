@@ -1,0 +1,14 @@
+.{
+    // 操作说明见同目录的 README-setup.txt。修改配置后重启程序。
+    .database = .{ .backend = .sqlite },
+
+    // 先在桌面端注册，再用带英文双引号的注册邮箱替换 null。
+    .admin_email = null,
+
+    // 留空仅限本机使用。配置好 HTTPS 反向代理后再填写。
+    .lan_origin = "",
+
+    .browser_registration = false,
+    .utc_offset_minutes = 480,
+    .log_level = .info,
+}

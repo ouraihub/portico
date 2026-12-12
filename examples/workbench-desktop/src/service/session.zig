@@ -15,7 +15,8 @@ pub const Config = struct {
 };
 pub const User = struct { id: []const u8, email: []const u8, name: []const u8 };
 pub const Login = struct { user: User, cookie: []const u8 };
-pub const ManagedUser = struct { id: []const u8, email: []const u8, name: []const u8, disabled: bool, administrator: bool };
+pub const ManagedUser = struct { id: []const u8, email: []const u8, name: []const u8, disabled: bool, administrator: bool, protected: bool };
+pub const Role = enum { member, administrator };
 const AccountState = struct { email: []const u8, password_hash: []const u8, disabled: i64 };
 const state_sql = "SELECT users.email,users.password_hash,CASE WHEN disabled_users.user_id IS NULL THEN 0 ELSE 1 END AS disabled FROM users LEFT JOIN disabled_users ON disabled_users.user_id=users.id WHERE users.id=?";
 const account_cookie = "workbench_session";
@@ -24,6 +25,9 @@ const day_seconds = 86400;
 pub const Session = struct {
     db: *db_mod.Db,
     config: Config,
+    tunnel: ?*@import("../tunnel.zig").Tunnel = null,
+    logs: ?*@import("../log_panel.zig").Viewer = null,
+    desktop_proof: [32]u8 = @splat(0),
     password_gate: std.Io.Mutex = .init,
     window: i64 = 0,
     attempts: usize = 0,
@@ -69,13 +73,19 @@ pub const Session = struct {
     }
 
     pub fn isLan(self: *const Session, host: ?[]const u8) bool {
-        return self.config.lan_origin.len > "https://".len and
-            eq(u8, host orelse return false, self.config.lan_origin["https://".len..]);
+        // The request guard already validated the Host against the active entrances.
+        // Keep treating admitted external requests as HTTPS even if publication stops mid-request.
+        const actual = host orelse return false;
+        const local_host = std.mem.cutPrefix(u8, self.config.local_origin, "http://") orelse return false;
+        return !eq(u8, actual, local_host);
     }
 
     pub fn checkOrigin(self: *const Session, origin: ?[]const u8, host: ?[]const u8) portico.Error!void {
-        const expected = if (self.isLan(host)) self.config.lan_origin else self.config.local_origin;
-        if (!eq(u8, origin orelse return error.Forbidden, expected)) return error.Forbidden;
+        const value = origin orelse return error.Forbidden;
+        if (self.isLan(host)) {
+            const prefix = "https://";
+            if (!std.mem.startsWith(u8, value, prefix) or !eq(u8, host.?, value[prefix.len..])) return error.Forbidden;
+        } else if (!eq(u8, value, self.config.local_origin)) return error.Forbidden;
     }
 
     pub fn require(self: *Session, cookie: ?[]const u8, arena: Allocator) portico.Error![]const u8 {
@@ -110,35 +120,44 @@ pub const Session = struct {
     }
 
     pub fn canManage(self: *Session, arena: Allocator, cookie: ?[]const u8) portico.Error!bool {
-        const email = self.config.admin_email orelse return false;
         const user_id = self.require(cookie, arena) catch |err| switch (err) {
             error.Unauthorized => return false,
             else => return err,
         };
         const account = self.user(arena, user_id) catch |err| return dbError(err);
-        return eq(u8, account.email, email);
+        if (eq(u8, account.email, self.config.admin_email orelse "")) return true;
+        return (self.db.source.queryOne(struct { user_id: []const u8 }, "SELECT user_id FROM administrator_users WHERE user_id=?", .{user_id}, arena) catch |err| return dbError(err)) != null;
     }
 
-    pub fn verifyAdmin(self: *Session, arena: Allocator, password: []const u8) !void {
-        const email = self.config.admin_email orelse return error.Forbidden;
-        const row = try self.db.source.queryOne(struct { password_hash: []const u8 }, "SELECT users.password_hash FROM users LEFT JOIN disabled_users ON disabled_users.user_id=users.id WHERE users.email=? AND disabled_users.user_id IS NULL", .{email}, arena);
-        try self.verifyPassword(if (row) |record| record.password_hash else self.dummy_hash[0..self.dummy_len], password);
-        if (row == null) return error.Forbidden;
+    pub const DesktopProof = portico.Header("x-workbench-desktop-proof");
+    pub const Cookie = portico.Header("cookie");
+
+    pub fn requireDesktopAdmin(self: *Session, arena: Allocator, proof: DesktopProof, cookie: Cookie) portico.Error!void {
+        const encoded = proof.value orelse return error.Forbidden;
+        var token: [32]u8 = undefined;
+        if (encoded.len != token.len * 2) return error.Forbidden;
+        _ = std.fmt.hexToBytes(&token, encoded) catch return error.Forbidden;
+        if (!std.crypto.timing_safe.eql([32]u8, self.desktop_proof, token) or !try self.canManage(arena, cookie.value)) return error.Forbidden;
     }
 
-    pub fn listManagedUsers(self: *Session, arena: Allocator, offset: i64) !struct { accounts: []ManagedUser, hasMore: bool } {
+    pub fn listManagedUsers(self: *Session, arena: Allocator, offset: i64) !struct { accounts: []ManagedUser, hasMore: bool, total: i64 } {
         if (offset < 0) return error.BadRequest;
-        const Row = struct { id: []const u8, email: []const u8, name: []const u8, disabled: i64 };
-        const rows = try self.db.source.query(Row, "SELECT users.id,users.email,users.name,CASE WHEN disabled_users.user_id IS NULL THEN 0 ELSE 1 END AS disabled FROM users LEFT JOIN disabled_users ON disabled_users.user_id=users.id ORDER BY users.email LIMIT 11 OFFSET ?", .{offset}, arena);
+        const Row = struct { id: []const u8, email: []const u8, name: []const u8, disabled: i64, administrator: i64, total: i64 };
+        const rows = try self.db.source.query(Row, "SELECT users.id,users.email,users.name,CASE WHEN disabled_users.user_id IS NULL THEN 0 ELSE 1 END AS disabled," ++
+            "CASE WHEN administrator_users.user_id IS NULL THEN 0 ELSE 1 END AS administrator,COUNT(*) OVER () AS total " ++
+            "FROM users LEFT JOIN disabled_users ON disabled_users.user_id=users.id " ++
+            "LEFT JOIN administrator_users ON administrator_users.user_id=users.id ORDER BY users.email LIMIT 11 OFFSET ?", .{offset}, arena);
+        const total = if (rows.len != 0) rows[0].total else (try self.db.source.queryOne(struct { n: i64 }, "SELECT COUNT(*) AS n FROM users", .{}, arena)).?.n;
         const accounts = try arena.alloc(ManagedUser, @min(rows.len, 10));
         for (accounts, rows[0..accounts.len]) |*account, row| account.* = .{
             .id = row.id,
             .email = row.email,
             .name = row.name,
             .disabled = row.disabled != 0,
-            .administrator = eq(u8, row.email, self.config.admin_email orelse ""),
+            .administrator = row.administrator != 0 or eq(u8, row.email, self.config.admin_email orelse ""),
+            .protected = eq(u8, row.email, self.config.admin_email orelse ""),
         };
-        return .{ .accounts = accounts, .hasMore = rows.len > accounts.len };
+        return .{ .accounts = accounts, .hasMore = rows.len > accounts.len, .total = total };
     }
 
     pub fn changeManagedUser(self: *Session, arena: Allocator, user_id: []const u8, change: union(enum) { disable, enable, reset: []const u8 }) !void {
@@ -187,6 +206,10 @@ pub const Session = struct {
     }
 
     pub fn register(self: *Session, arena: Allocator, email: []const u8, display_name: []const u8, password: []const u8) !User {
+        return self.createAccount(arena, email, display_name, password, .member, true);
+    }
+
+    pub fn createAccount(self: *Session, arena: Allocator, email: []const u8, display_name: []const u8, password: []const u8, role: Role, enabled: bool) !User {
         const address = try normalizeEmail(arena, email);
         const name = std.mem.trim(u8, display_name, " \t\r\n");
         if (!validUsername(name)) return error.BadRequest;
@@ -197,6 +220,8 @@ pub const Session = struct {
         defer tx.deinit();
         _ = try tx.exec("INSERT INTO users(id,email,name,password_hash) VALUES(?,?,?,?)", .{ account.id, account.email, account.name, hash });
         _ = try tx.exec("INSERT INTO settings(user_id) VALUES(?)", .{account.id});
+        if (role == .administrator) _ = try tx.exec("INSERT INTO administrator_users(user_id) VALUES(?)", .{account.id});
+        if (!enabled) _ = try tx.exec("INSERT INTO disabled_users(user_id) VALUES(?)", .{account.id});
         try tx.commit();
         return account;
     }

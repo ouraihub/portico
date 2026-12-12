@@ -81,7 +81,7 @@ pub fn App(
                 self.dispatch_obj = .{
                     .table = &self.table,
                     .context = self,
-                    .invoke = request_pipeline.Pipeline(State, spec.middleware, spec.request_logging).invokeEntry,
+                    .invoke = request_pipeline.Pipeline(State, spec.middleware, spec.request_logging, spec.quiet_request_routes).invokeEntry,
                 };
 
                 self.server = try Server.init(

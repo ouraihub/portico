@@ -4,16 +4,17 @@ pub const Conn = *sql.DataSource.Tx;
 pub const Blob = sql.Blob;
 const A = std.mem.Allocator;
 
-pub const Appointment = struct { id: []const u8, date: []const u8, time: []const u8, title: []const u8, endTime: ?[]const u8 = null, location: ?[]const u8 = null, scope: []const u8 = "mine" };
+pub const Appointment = struct { id: []const u8, date: []const u8, time: []const u8, title: []const u8, endTime: ?[]const u8 = null, location: ?[]const u8 = null, scope: []const u8 = "mine", participants: []const []const u8 = &.{} };
 pub const Entry = struct { id: []const u8, kind: []const u8, title: []const u8, detail: []const u8, date: ?[]const u8, category: ?[]const u8, completed: bool, shared: bool, fileName: ?[]const u8, hasAttachment: bool };
 pub const Message = struct { id: []const u8, author: []const u8, text: []const u8, at: []const u8, liked: bool };
 pub const Notifications = struct { tasks: bool, messages: bool, email: bool };
 pub const Settings = struct { name: []const u8, compact: bool, notifications: Notifications, startInCalendar: bool };
-const ApptRow = struct { id: []const u8, date: []const u8, time: []const u8, title: []const u8, end_time: ?[]const u8, location: ?[]const u8, scope: []const u8 };
+const ApptRow = struct { id: []const u8, date: []const u8, time: []const u8, title: []const u8, end_time: ?[]const u8, location: ?[]const u8, scope: []const u8, names: ?[]const u8 };
 const EntryRow = struct { id: []const u8, kind: []const u8, title: []const u8, detail: []const u8, date: ?[]const u8, category: ?[]const u8, completed: i64, shared: i64, file_name: ?[]const u8, has_attachment: i64 };
 const MsgRow = struct { id: []const u8, author: []const u8, text: []const u8, at: []const u8, liked: i64 };
-fn ap(r: ApptRow) Appointment {
-    return .{ .id = r.id, .date = r.date, .time = r.time, .title = r.title, .endTime = r.end_time, .location = r.location, .scope = r.scope };
+fn ap(r: ApptRow, a: A) !Appointment {
+    const names = if (r.names) |json| try std.json.parseFromSliceLeaky([]const []const u8, a, json, .{}) else &.{};
+    return .{ .id = r.id, .date = r.date, .time = r.time, .title = r.title, .endTime = r.end_time, .location = r.location, .scope = r.scope, .participants = names };
 }
 fn en(r: EntryRow) Entry {
     return .{ .id = r.id, .kind = r.kind, .title = r.title, .detail = r.detail, .date = r.date, .category = r.category, .completed = r.completed != 0, .shared = r.shared != 0, .fileName = r.file_name, .hasAttachment = r.has_attachment != 0 };
@@ -21,22 +22,29 @@ fn en(r: EntryRow) Entry {
 fn msg(r: MsgRow) Message {
     return .{ .id = r.id, .author = r.author, .text = r.text, .at = r.at, .liked = r.liked != 0 };
 }
-const aq = "SELECT id,date,time,title,end_time,location,scope FROM appointments WHERE user_id=?";
+const aq = "SELECT appointments.id,date,time,title,end_time,location,scope,names FROM appointments LEFT JOIN appointment_participants ON appointment_participants.appointment_id=appointments.id WHERE user_id=?";
 pub fn listAppointments(c: Conn, a: A, u: []const u8) ![]Appointment {
     const r = try c.query(ApptRow, aq ++ " ORDER BY date,time,id", .{u}, a);
     var o = try a.alloc(Appointment, r.len);
-    for (r, 0..) |x, i| o[i] = ap(x);
+    for (r, 0..) |x, i| o[i] = try ap(x, a);
     return o;
 }
 pub fn getAppointment(c: Conn, a: A, u: []const u8, id: []const u8) !?Appointment {
     const r = try c.queryOne(ApptRow, aq ++ " AND id=?", .{ u, id }, a);
-    return if (r) |x| ap(x) else null;
+    return if (r) |x| try ap(x, a) else null;
 }
 pub fn createAppointment(c: Conn, u: []const u8, v: Appointment) !void {
     _ = try c.exec("INSERT INTO appointments(user_id,id,date,time,end_time,title,location,scope) VALUES(?,?,?,?,?,?,?,?)", .{ u, v.id, v.date, v.time, v.endTime, v.title, v.location, v.scope });
 }
 pub fn updateAppointment(c: Conn, u: []const u8, id: []const u8, v: Appointment) !bool {
     return (try c.exec("UPDATE appointments SET date=?,time=?,end_time=?,title=?,location=?,scope=? WHERE user_id=? AND id=?", .{ v.date, v.time, v.endTime, v.title, v.location, v.scope, u, id })).affected_rows > 0;
+}
+pub fn saveParticipants(c: Conn, a: A, value: Appointment) !void {
+    _ = try c.exec("DELETE FROM appointment_participants WHERE appointment_id=?", .{value.id});
+    if (value.participants.len != 0) {
+        const names = try std.json.Stringify.valueAlloc(a, value.participants, .{});
+        _ = try c.exec("INSERT INTO appointment_participants(appointment_id,names) VALUES(?,?)", .{ value.id, names });
+    }
 }
 pub fn deleteAppointment(c: Conn, u: []const u8, id: []const u8) !bool {
     return (try c.exec("DELETE FROM appointments WHERE user_id=? AND id=?", .{ u, id })).affected_rows > 0;

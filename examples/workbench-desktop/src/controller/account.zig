@@ -9,23 +9,29 @@ const Host = portico.Header("host");
 const Arena = portico.RequestArena;
 const Register = struct { email: []const u8, name: []const u8, password: []const u8 };
 const Login = struct { identifier: ?[]const u8 = null, email: ?[]const u8 = null, password: []const u8, remember: bool = false };
-pub const manage_operation = "manage_users";
+pub const manage_route = "/api/desktop/manage_users";
+pub const proof_operation = "desktop_admin_context";
 const Manage = struct {
     action: enum { list, create, disable, enable, reset },
-    admin_password: []const u8,
     offset: i64 = 0,
     id: ?[]const u8 = null,
     email: ?[]const u8 = null,
     name: ?[]const u8 = null,
     password: ?[]const u8 = null,
+    role: session.Role = .member,
+    enabled: bool = true,
 };
 
 pub const Account = struct {
     pub const routes = .{
-        portico.post("/api/auth/register", register),          portico.post("/api/auth/login", login),
-        portico.get("/api/auth/me", me),                       portico.post("/api/auth/logout", logout),
-        portico.get("/api/access", access),                    portico.post("/api/ipc/register_account", registerDesktop),
-        portico.post("/api/ipc/" ++ manage_operation, manage),
+        portico.post("/api/auth/register", register),
+        portico.post("/api/auth/login", login),
+        portico.get("/api/auth/me", me),
+        portico.post("/api/auth/logout", logout),
+        portico.get("/api/access", access),
+        portico.post("/api/ipc/register_account", registerDesktop),
+        portico.post(manage_route, manage),
+        portico.post("/api/ipc/" ++ proof_operation, desktopContext),
     };
 
     fn access(s: *session.Session, a: Arena, host: Host, cookie: Cookie) portico.Error!Reply {
@@ -41,14 +47,16 @@ pub const Account = struct {
         });
     }
 
-    fn manage(s: *session.Session, a: Arena, body: portico.Json(Manage)) portico.Error!Reply {
+    fn desktopContext(s: *session.Session, a: Arena, _: portico.Json(struct {})) portico.Error!Reply {
+        return response.json(a.allocator, .{ .proof = std.fmt.bytesToHex(s.desktop_proof, .lower) });
+    }
+
+    fn manage(s: *session.Session, a: Arena, proof: session.Session.DesktopProof, cookie: Cookie, body: portico.Json(Manage)) portico.Error!Reply {
+        try s.requireDesktopAdmin(a.allocator, proof, cookie);
         const value = body.value;
-        // The native transport has no browser Cookie. Require native provenance
-        // at the request guard, and explicit administrator credentials here.
-        s.verifyAdmin(a.allocator, value.admin_password) catch |err| return response.map(err);
         switch (value.action) {
             .list => return response.json(a.allocator, s.listManagedUsers(a.allocator, value.offset) catch |err| return response.map(err)),
-            .create => _ = s.register(a.allocator, value.email orelse return error.BadRequest, value.name orelse return error.BadRequest, value.password orelse return error.BadRequest) catch |err| return response.map(err),
+            .create => _ = s.createAccount(a.allocator, value.email orelse return error.BadRequest, value.name orelse return error.BadRequest, value.password orelse return error.BadRequest, value.role, value.enabled) catch |err| return response.map(err),
             .disable, .enable, .reset => s.changeManagedUser(a.allocator, value.id orelse return error.BadRequest, switch (value.action) {
                 .disable => .disable,
                 .enable => .enable,

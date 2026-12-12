@@ -58,7 +58,7 @@ const Problem = struct {
     status: std.http.Status = .ok,
 };
 
-pub fn Pipeline(comptime State: type, comptime middleware: []const type, comptime request_logging: bool) type {
+pub fn Pipeline(comptime State: type, comptime middleware: []const type, comptime request_logging: bool, comptime quiet_routes: []const []const u8) type {
     return struct {
         /// `Dispatch.invoke` 的实现：建立请求上下文并调用 handler。
         pub fn invokeEntry(
@@ -151,6 +151,9 @@ pub fn Pipeline(comptime State: type, comptime middleware: []const type, comptim
         }
 
         fn logRequest(self: *State, start: std.Io.Clock.Timestamp, trace: middleware_mod.TraceStorage, method: std.http.Method, template: []const u8, status: std.http.Status, err: ?response.Error) void {
+            if (@backingInt(status) < 400) {
+                inline for (quiet_routes) |route| if (std.mem.eql(u8, route, template)) return;
+            }
             const logger = if (trace.set) self.logger.withTrace(.{ .bytes = trace.bytes, .set = true }) else self.logger;
             const fields = .{
                 .method = method,

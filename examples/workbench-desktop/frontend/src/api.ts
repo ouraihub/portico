@@ -6,7 +6,7 @@ export type Account = { id: string; email: string; name: string };
 export type WorkspaceResponse = { today: string; utcOffsetMinutes: number; serverTime: number; workspace: WorkspaceData };
 export type Settings = { name: string; compact: boolean; notifications: WorkspaceNotifications; startInCalendar: boolean };
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(path, {
     credentials: 'same-origin',
     ...init,
@@ -53,7 +53,7 @@ export const api = {
   like: (id: string, liked: boolean) => request<TeamMessage>(`/api/messages/${encodeURIComponent(id)}/like`, { method: 'PUT', body: JSON.stringify({ liked }) }),
 };
 
-class HttpError extends Error {
+export class HttpError extends Error {
   readonly status: number;
   readonly trace: string | null;
   constructor(response: Response, readonly path: string) {

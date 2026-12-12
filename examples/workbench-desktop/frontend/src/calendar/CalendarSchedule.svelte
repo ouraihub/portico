@@ -97,7 +97,7 @@
     .filter(item => scope === 'all' || tone(item) === scope)
     .filter(item => {
       const needle = query.trim().toLowerCase();
-      return !needle || [item.title, item.location, item.date, item.time].some(value => value?.toLowerCase().includes(needle));
+      return !needle || [item.title, item.location, item.date, item.time].some(value => value?.toLowerCase().includes(needle)) || item.participants?.some(name => name.toLowerCase().includes(needle));
     }));
   const monthDays = $derived.by(() => {
     const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1, 12);
@@ -182,7 +182,7 @@
       <div class="cs-section-head"><h2 id="cs-selected-title">{selectedDate === today ? $t('今日日程', "Today's schedule") : $t('当天日程', 'Daily schedule')} · {dayLabel.format(dateFor(selectedDate))}</h2><a href="#schedule">{$t('全部', 'All events')} <ArrowRight size={14} aria-hidden="true" /></a></div>
       <ul class="cs-day-list">
         {#each selectedAppointments as item (item.id)}
-          <li data-tone={tone(item)}><time datetime={`${item.date}T${item.time}`}>{timeLabel(item.time)}{#if item.endTime}–{timeLabel(item.endTime)}{/if}</time><div><strong>{item.title}</strong><span>{#if item.location}<MapPin size={14} aria-hidden="true" />{item.location}{/if}<em>{statusLabel(item)}</em></span></div></li>
+          <li data-tone={tone(item)}><time datetime={`${item.date}T${item.time}`}>{timeLabel(item.time)}{#if item.endTime}–{timeLabel(item.endTime)}{/if}</time><div><strong>{item.title}</strong><span>{#if item.location}<MapPin size={14} aria-hidden="true" />{item.location}{/if}<em>{statusLabel(item)}</em></span>{#if item.participants?.length}<small class="cs-participants">{$t('参与人：', 'Participants: ')}{item.participants.join('、')}</small>{/if}</div></li>
         {:else}<li class="cs-empty">{$t('这一天暂无日程', 'No events on this day')}</li>{/each}
       </ul>
     </section>
@@ -198,7 +198,7 @@
               <h3 id={'cs-group-' + groupIndex}>{groupLabels[group.id]}</h3>
               <ul class="cs-timeline">
                 {#each group.items as item (item.id)}
-                  <li id={'pw-item-' + item.id} tabindex="-1" data-tone={tone(item)}><time datetime={`${item.date}T${item.time}`}>{dateLabel(item.date)}<br /><strong>{timeLabel(item.time)}</strong>{#if item.endTime}<small>–{timeLabel(item.endTime)}</small>{/if}</time><i aria-hidden="true"></i><div><strong>{item.title}</strong><span>{scopeLabels[tone(item)] ?? scopeLabels.mine}{#if item.location} · {item.location}{/if}</span></div><em>{statusLabel(item)}</em></li>
+                  <li id={'pw-item-' + item.id} tabindex="-1" data-tone={tone(item)}><time datetime={`${item.date}T${item.time}`}>{dateLabel(item.date)}<br /><strong>{timeLabel(item.time)}</strong>{#if item.endTime}<small>–{timeLabel(item.endTime)}</small>{/if}</time><i aria-hidden="true"></i><div><strong>{item.title}</strong><span>{scopeLabels[tone(item)] ?? scopeLabels.mine}{#if item.location} · {item.location}{/if}</span>{#if item.participants?.length}<small class="cs-participants">{$t('参与人：', 'Participants: ')}{item.participants.join('、')}</small>{/if}</div><em>{statusLabel(item)}</em></li>
                 {/each}
               </ul>
             </section>

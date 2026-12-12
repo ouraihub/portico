@@ -1,6 +1,8 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import Bell from '@lucide/svelte/icons/bell';
+  import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+  import SquareTerminal from '@lucide/svelte/icons/square-terminal';
   import House from '@lucide/svelte/icons/house';
   import ListChecks from '@lucide/svelte/icons/list-checks';
   import Columns3 from '@lucide/svelte/icons/columns-3';
@@ -29,6 +31,9 @@
   import WorkspaceRecords from '../records/WorkspaceRecords.svelte';
   import WorkspacePeople from '../records/WorkspacePeople.svelte';
   import WorkspaceSettings from './WorkspaceSettings.svelte';
+  import LogSettings from './LogSettings.svelte';
+  import UserManagement from './UserManagement.svelte';
+  import { adminActions, desktop } from '../desktop.js';
   import { localDate, type Entry, type Status, type Task, type WorkspaceData } from '../model.js';
   import { api, errorMessage, type Settings as WorkspacePreferences, type WorkspaceResponse } from '../api.js';
   import type { TaskScope } from '../tasks/task-list.js';
@@ -47,7 +52,9 @@
     { id: 'reviews', name: $t('复盘中心', 'Reviews'), icon: RotateCcw },
     { id: 'notes', name: $t('工作纪要', 'Notes'), icon: NotebookPen },
     { id: 'people', name: $t('团队协同', 'Team'), icon: Users },
+    { id: 'users', name: $t('用户管理', 'User management'), icon: Users },
     { id: 'settings', name: $t('系统设置', 'Settings'), icon: Settings },
+    { id: 'logs', name: $t('诊断日志', 'Diagnostic logs'), icon: SquareTerminal },
   ] as const);
   type Panel = typeof panels[number]['id'];
   const labels = $derived({
@@ -59,6 +66,8 @@
     calendar: $t('查看日程安排，规划工作时间', 'See upcoming events and plan your time'), projects: $t('可视化管理项目进度', 'Track project progress'), files: $t('统一管理项目资料与文档', 'Organize project files and documents'),
     schedule: $t('管理工作日程，合理安排时间', 'Manage your work schedule'), reviews: $t('总结经验，持续改进', 'Capture lessons and next steps'), notes: $t('记录会议要点，沉淀知识', 'Keep meeting notes and decisions'),
     people: $t('高效协作，共同前进', 'Organize team records and discussions'), settings: $t('个性化配置，提升效率', 'Set up your workbench'),
+    logs: $t('查看请求、桌面运行和外网发布记录', 'Inspect requests, desktop activity, and publication events'),
+    users: $t('管理可以登录工作台的账号', 'Manage who can sign in to the workbench'),
   } satisfies Partial<Record<Panel, string>>);
   type TaskDefaults = Pick<Task, 'priority' | 'urgent'> & { status?: 'todo' | 'in_progress' };
 
@@ -91,6 +100,22 @@
   let taskScope = $state<TaskScope>(scopeFromHash());
   let data = $state<WorkspaceData>({ tasks: [], projects: [], schedule: [], files: [], reviews: [], notes: [], people: [], name: '', compact: false, messages: [], notifications: { tasks: true, messages: true, email: false }, startInCalendar: false });
   let selected = $state<Panel>(fromHash());
+  let access = $state<{ userManagement: boolean; lanUrl: string | null }>();
+  let checkingAccess = $state(false);
+  const admin = $derived($desktop && access?.userManagement === true ? adminActions($desktop) : null);
+  $effect(() => {
+    access = undefined;
+    checkingAccess = false;
+    if (!$desktop) return;
+    let active = true;
+    checkingAccess = true;
+    void api.access().then(result => {
+      if (active) access = result;
+    }, () => { /* Keep administrator controls unavailable. */ }).finally(() => {
+      if (active) checkingAccess = false;
+    });
+    return () => { active = false; };
+  });
   let taskProject = $state(new URLSearchParams(location.hash.split('?')[1]).get('project') ?? '');
   let taskList = $state<ReturnType<typeof TaskList>>();
   let taskFilter = $state<Status | 'pending' | ''>(location.hash === pendingTasksHash ? 'pending' : '');
@@ -374,9 +399,11 @@
 
 {#snippet panelLinks()}
   {#each panels as panel (panel.id)}
-    <a href={'#' + panel.id} aria-current={selected === panel.id ? 'location' : undefined} onclick={(event) => follow(event, panel.id)}>
-      <panel.icon size={18} aria-hidden="true" /><span>{panel.name}</span>
-    </a>
+    {#if (panel.id !== 'logs' && panel.id !== 'users') || admin}
+      <a href={'#' + panel.id} aria-current={selected === panel.id ? 'location' : undefined} onclick={(event) => follow(event, panel.id)}>
+        <panel.icon size={18} aria-hidden="true" /><span>{panel.name}</span>
+      </a>
+    {/if}
   {/each}
 {/snippet}
 
@@ -413,7 +440,7 @@
 {/snippet}
 
 {#if loading}<p class="pw-muted" role="status">{$t('工作台加载中…', 'Loading workbench…')}</p>{/if}
-<div class="pw-shell list-shell" class:compact={data.compact} class:board-shell={selected === 'board'}>
+<div class="pw-shell list-shell" class:ws-admin-shell={selected === 'logs' || selected === 'users'} class:compact={data.compact} class:board-shell={selected === 'board'}>
   <aside class="pw-sidebar">
     <a class="pw-brand" href="#today" onclick={(event) => follow(event, 'today')}>
       <TaskAvatar />{$t('个人工作台', 'Workbench')}
@@ -478,12 +505,15 @@
         editTask={(task, trigger) => { trigger.focus({ preventScroll: true }); void startCreate('tasks', undefined, task); }}
         setStatus={setTaskStatus} />
     {:else if supportPage}
-      <section class="ws-panel" aria-labelledby="pw-workspace-title">
+      <section class="ws-panel" class:ws-account-page={selected === 'users'} class:ws-log-page={selected === 'logs'} aria-labelledby="pw-workspace-title">
+        {#if selected === 'logs'}
+          <Button class="wp-log-back" variant="ghost" onclick={() => open('settings')}><ArrowLeft aria-hidden="true" />{$t('返回系统设置', 'Back to settings')}</Button>
+        {/if}
         <header class="ws-heading">
           <div><h1 id="pw-workspace-title" tabindex="-1" bind:this={heading}>{current.name}</h1><p>{subheadings[supportPage]}</p></div>
           <div class="ws-heading-actions">
             {@render reminderBell()}
-            {#if supportPage !== 'settings'}
+            {#if supportPage !== 'settings' && supportPage !== 'logs' && supportPage !== 'users'}
               <label class="tl-search"><Search size={20} aria-hidden="true" /><input type="search" aria-label={$t(`搜索${current.name}`, `Search ${current.name.toLowerCase()}`)} placeholder={$t(`搜索${current.name}…`, `Search ${current.name.toLowerCase()}…`)} bind:value={query} /></label>
               <button type="button" class="tl-profile" aria-label={$t('外观设置', 'Appearance')} popovertarget="ws-appearance"><TaskAvatar /></button>
               <div id="ws-appearance" popover class="tl-popover"><AppearanceControls /></div>
@@ -506,7 +536,23 @@
           <WorkspacePeople people={data.people} files={data.files} messages={data.messages ?? []} {query}
             send={sendMessage} {toggleLike} messagesEnabled={data.notifications?.messages} />
         {:else if selected === 'settings'}
-          {#if !loading}{#key settingsVersion}<WorkspaceSettings bind:this={settingsPanel} {data} save={saveSettings} {desktopNotificationPermission} {desktopNotifications} {enableDesktopNotifications} {setDesktopNotifications} />{/key}{/if}
+          {#if !loading}{#key settingsVersion}<WorkspaceSettings bind:this={settingsPanel} {data} {admin} lanUrl={access?.lanUrl ?? undefined} openLogs={() => void open('logs')} save={saveSettings} {desktopNotificationPermission} {desktopNotifications} {enableDesktopNotifications} {setDesktopNotifications} />{/key}{/if}
+        {:else if selected === 'users'}
+          <div class="wp-settings">
+            {#if admin}
+              <UserManagement {admin} />
+            {:else}
+              <p class="pw-muted" role="status">{checkingAccess ? $t('正在检查权限…', 'Checking access…') : $t('用户管理仅在桌面管理员登录后可用。', 'User management requires a signed-in desktop administrator.')}</p>
+            {/if}
+          </div>
+        {:else if selected === 'logs'}
+          <div class="wp-settings">
+            {#if admin}
+              <LogSettings {admin} />
+            {:else}
+              <p class="pw-muted" role="status">{checkingAccess ? $t('正在检查权限…', 'Checking access…') : $t('诊断日志仅在桌面管理员登录后可用。', 'Diagnostic logs require a signed-in desktop administrator.')}</p>
+            {/if}
+          </div>
         {/if}
       </section>
     {/if}

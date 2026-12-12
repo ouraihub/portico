@@ -47,8 +47,90 @@
   .wp-about > p { padding: var(--space-4); color: var(--subtle); }
   .user-list { list-style: none; padding: 0; margin: 0; }
   .wp-setting-row.user-row, .user-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  .wp-log-toggle { display: inline-flex; align-items: center; gap: var(--space-2); }
+  .ws-panel.ws-log-page { border-color: transparent; background: transparent; }
+  .wp-log-back { margin-block-end: var(--space-4); color: var(--matrix-accent); background: var(--matrix-tabs); }
+  .ws-log-page .ws-heading h1 { font-size: var(--text-section); }
+  .wp-log-console { --log-inset: clamp(var(--space-3), 2vw, var(--space-8)); }
+  .wp-log-console > header { background: var(--surface); padding: var(--space-4) var(--log-inset); }
+  .wp-log-console > .wp-setting-row { padding: var(--space-3) var(--log-inset); }
+  .wp-log-toolbar, .wp-log-controls { flex-wrap: wrap; }
+  .wp-log-toolbar > .user-actions, .wp-log-pager { align-items: center; }
+  .wp-log-filters { flex: 1 1 31rem; min-inline-size: 0; }
+  .wp-log-filters .pw-select { max-inline-size: min(100%, 13rem); }
+  .wp-log-console :is(select, [data-slot="button"], .wp-log-search) { min-block-size: var(--control-height-compact); }
+  .wp-log-search { display: flex; align-items: center; flex: 1 1 var(--log-search-width); max-inline-size: var(--log-search-width); min-inline-size: 0; border: 1px solid var(--line); border-radius: var(--control-radius); padding-inline: var(--space-2); gap: var(--space-2); color: var(--subtle); }
+  .wp-log-search:focus-within { outline: 1px solid var(--focus); outline-offset: 1px; }
+  .wp-log-search svg { flex: none; }
+  .wp-log-console .wp-log-search input { min-width: 0; width: 100%; padding: var(--space-1) 0; border: 0; outline: none; background: transparent; }
+  .wp-log-pager { margin-inline-start: auto; }
+  .wp-log-records { margin: 0 var(--log-inset) var(--space-4); padding: var(--space-2) var(--space-3); list-style: none; border: 1px solid var(--tl-line); border-radius: var(--control-radius); background: var(--dash-paper); font: var(--text-small) / 1.65 monospace; overflow-wrap: anywhere; }
+  .wp-log-records li { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: var(--space-2); }
+  .wp-log-records time { color: var(--subtle); }
+  .wp-log-records button { color: var(--matrix-accent); text-decoration: underline; }
+  .wp-log-level, .wp-log-http { --log-color: var(--subtle); padding-inline: var(--space-1); border-radius: var(--space-1); color: var(--log-color); background: color-mix(in srgb, var(--log-color) 9%, var(--surface)); }
+  .wp-log-level[data-level="info"] { --log-color: var(--dash-blue); }
+  .wp-log-level[data-level="warn"] { --log-color: var(--quadrant-urgent); }
+  .wp-log-level[data-level="err"], .wp-log-http.wp-log-http-error { --log-color: var(--danger); }
+  .wp-log-http { --log-color: var(--dash-green); }
   .account-details { min-width: 0; overflow-wrap: anywhere; }
-  .user-row .account-details { flex: 1 1 min(100%, 14rem); }
+  .ws-panel.ws-account-page { border-color: transparent; background: transparent; }
+  @media (min-width: 52rem) {
+    .pw-shell.list-shell.ws-admin-shell { grid-template-columns: var(--admin-rail-width) minmax(0, 1fr); }
+    .list-shell.ws-admin-shell .pw-sidebar { border-inline-end: 1px solid var(--tl-line); }
+    .list-shell.ws-admin-shell .pw-brand { flex-direction: row; align-self: stretch; margin: 0 0 var(--space-4); padding-inline: var(--space-3); }
+    .list-shell.ws-admin-shell .pw-brand > svg { inline-size: var(--avatar-size); block-size: var(--avatar-size); }
+    .ws-admin-shell .tl-rail-art { display: none; }
+  }
+  .wp-accounts { --account-inset: clamp(var(--space-4), 2.1vw, var(--space-8)); box-shadow: 0 1px 3px var(--tl-shadow); }
+  .wp-accounts > .wp-accounts-head, .wp-accounts-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-6) var(--account-inset); }
+  .wp-accounts > .wp-accounts-head { background: none; border-block-end: 1px solid var(--tl-line); }
+  .wp-accounts-head h2, .wp-account-dialog-head h2 { font-size: var(--text-section); font-weight: 750; }
+  .wp-accounts-footer { border-block-start: 1px solid var(--tl-line); padding-block: var(--space-4); }
+  .wp-accounts-footer > div:first-child { display: grid; gap: var(--space-05); }
+  .wp-accounts-footer small, .wp-account-identity > span, .wp-account-dialog p, .wp-account-dialog small, .wp-account-notice { color: var(--subtle); }
+  .wp-account-notice { padding: var(--space-2) var(--account-inset); font-size: var(--text-label); }
+  .wp-account-notice.ws-form-error, .wp-required { color: var(--danger); }
+  .wp-accounts .user-list { padding-inline: var(--account-inset); }
+  .wp-account-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-4); padding-block: var(--space-4); }
+  .wp-account-row + .wp-account-row { border-block-start: 1px solid var(--tl-line); }
+  .wp-account-avatar { display: grid; place-items: center; inline-size: var(--avatar-size); block-size: var(--avatar-size); border-radius: 50%; color: var(--subtle); background: var(--tl-wash); }
+  .wp-account-identity { display: grid; gap: var(--space-05); overflow-wrap: anywhere; }
+  .wp-account-identity > strong { font-size: var(--text-body); }
+  .wp-account-badges { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block-start: var(--space-1); }
+  .wp-account-badges > span { padding: 0 var(--space-2); border-radius: var(--matrix-pill); font-size: var(--text-small); }
+  .wp-account-status { --badge-ink: var(--dash-green); }
+  .wp-account-status.wp-account-disabled { --badge-ink: var(--danger); }
+  .wp-account-role { --badge-ink: var(--matrix-accent); }
+  .wp-account-badges > span { color: var(--badge-ink); background: color-mix(in srgb, var(--surface), var(--badge-ink) 12%); }
+  .wp-account-dialog { padding: 0; }
+  .wp-account-dialog.wp-account-create { width: min(100% - var(--space-4), var(--account-dialog-width)); }
+  .wp-account-dialog-head, .wp-account-form-fields, .wp-account-dialog-footer { padding: var(--space-4) clamp(var(--space-4), 3vw, var(--space-6)); }
+  .wp-account-dialog-head { display: flex; align-items: start; justify-content: space-between; gap: var(--space-3); border-block-end: 1px solid var(--tl-line); }
+  .wp-account-dialog .wp-account-close { border-radius: 50%; }
+  .wp-account-dialog-head p { margin-block-start: var(--space-1); }
+  .wp-account-form-fields { display: grid; gap: var(--space-1); }
+  .wp-account-form-fields > label:not(:first-child), .wp-account-form-fields > fieldset { margin-block-start: var(--space-2); }
+  .wp-account-form-fields > label, .wp-account-form-fields legend { font-weight: 650; font-size: var(--text-label); }
+  .wp-account-field { display: flex; align-items: center; gap: var(--space-2); padding-inline: var(--space-3) var(--space-1); border: 1px solid var(--line); border-radius: var(--control-radius); color: var(--subtle); }
+  .wp-account-field:focus-within { border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus); }
+  .wp-account-field > svg { flex: none; }
+  .wp-account-field input { flex: 1; min-width: 0; min-height: var(--form-control-height); background: transparent; color: var(--ink); outline: none; }
+  .wp-account-form-fields small { display: block; font-size: var(--text-small); }
+  .wp-role-group, .wp-account-enable { min-inline-size: 0; }
+  .wp-role-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin-block-start: var(--space-1); }
+  .wp-role-option { display: flex; align-items: start; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--control-radius); cursor: pointer; }
+  .wp-role-option input { flex: none; margin-block-start: var(--space-1); accent-color: var(--matrix-accent); }
+  .wp-role-option:has(input:checked) { background: var(--matrix-tabs); border-color: var(--matrix-accent); }
+  .wp-role-option:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 1px; }
+  .wp-account-enable { display: grid; grid-template-columns: auto 1fr; align-items: start; gap: var(--space-3); }
+  .wp-account-enable > div { align-self: center; }
+  .wp-account-dialog-footer { justify-content: flex-end; border-block-start: 1px solid var(--tl-line); }
+  @media (max-width: 36rem) {
+    .wp-role-options { grid-template-columns: 1fr; }
+    .wp-account-row { grid-template-columns: auto minmax(0, 1fr); }
+    .wp-account-actions { grid-column: 2; }
+  }
   .wp-settings-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
   .wp-settings-footer > span { color: var(--subtle); font-size: var(--text-label); }
   @media (max-width: 40rem) {

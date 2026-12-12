@@ -50,21 +50,28 @@ pub fn fullyQualified(path: []const u8) bool {
 
 pub fn load(init: std.process.Init, data: std.Io.Dir, data_path: []const u8) !Config {
     const arena = init.arena.allocator();
-    const text = data.readFileAllocOptions(init.io, "application.zon", init.gpa, .limited(64 * 1024), .of(u8), 0) catch |err| switch (err) {
-        error.FileNotFound => null,
-        else => return err,
+    const config_name = "application.zon";
+    const limit: std.Io.Limit = .limited(64 * 1024);
+    const text = data.readFileAllocOptions(init.io, config_name, init.gpa, limit, .of(u8), 0) catch |err| blk: {
+        if (err != error.FileNotFound) return err;
+        var pending = try data.createFileAtomic(init.io, config_name, .{});
+        defer pending.deinit(init.io);
+        try pending.file.writeStreamingAll(init.io, @embedFile("application-default.zon"));
+        pending.link(init.io) catch |link_err| switch (link_err) {
+            error.PathAlreadyExists => {}, // Read the configuration created by someone else.
+            else => return link_err,
+        };
+        break :blk try data.readFileAllocOptions(init.io, config_name, init.gpa, limit, .of(u8), 0);
     };
-    defer if (text) |source| init.gpa.free(source);
-    const file: File = if (text) |source| blk: {
-        if (std.mem.indexOfScalar(u8, source, 0) != null) return error.InvalidConfiguration;
-        var diagnostics: std.zon.parse.Diagnostics = undefined;
-        break :blk try std.zon.parse.fromSlice(File, .{
-            .gpa = init.gpa,
-            .arena = arena,
-            .source = source,
-            .diagnostics = &diagnostics,
-        });
-    } else .{};
+    defer init.gpa.free(text);
+    if (std.mem.indexOfScalar(u8, text, 0) != null) return error.InvalidConfiguration;
+    var diagnostics: std.zon.parse.Diagnostics = undefined;
+    const file = try std.zon.parse.fromSlice(File, .{
+        .gpa = init.gpa,
+        .arena = arena,
+        .source = text,
+        .diagnostics = &diagnostics,
+    });
 
     if (file.utc_offset_minutes < -720 or file.utc_offset_minutes > 840) return error.InvalidConfiguration;
     if (file.lan_origin.len != 0) try validateLanOrigin(file.lan_origin);

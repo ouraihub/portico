@@ -6,6 +6,8 @@ const db = @import("dao/db.zig");
 const session = @import("service/session.zig");
 const config = @import("config.zig");
 const panel = @import("online_panel.zig");
+const tunnel_mod = @import("tunnel.zig");
+const log_panel = @import("log_panel.zig");
 const Guard = @import("host_guard.zig").Guard;
 
 const Spec = portico.Spec{
@@ -13,6 +15,7 @@ const Spec = portico.Spec{
     .beans = &.{ db.Db, session.Session, panel.Panel },
     .middleware = &.{portico.mw.TraceId},
     .request_logging = true,
+    .quiet_request_routes = &.{ tunnel_mod.route, log_panel.route },
 };
 const App = blk: {
     @setEvalBranchQuota(100_000);
@@ -27,6 +30,8 @@ const App = blk: {
         @import("controller/records.zig").Messages,
         @import("controller/records.zig").Settings,
         panel.Panel,
+        tunnel_mod.Controller,
+        log_panel.Controller,
     }));
 };
 
@@ -92,7 +97,7 @@ fn run(init: std.process.Init) !void {
     const logger = portico.log.Logger.init(init.io, .info).withSink(sink.sink())
         .withTrace(portico.log.TraceId.random(init.io));
     var stage: StartupStage = .config;
-    runConfigured(init, data, data_path, port, app_id, &instance, logger, serve_only, &stage) catch |err| {
+    runConfigured(init, data, data_path, port, app_id, &instance, logger, &sink, serve_only, &stage) catch |err| {
         logger.err("workbench.startup.failed", .{ .stage = stage, .reason = portico.log.Safe{ .text = @errorName(err) } });
         return err;
     };
@@ -100,7 +105,7 @@ fn run(init: std.process.Init) !void {
 
 const StartupStage = enum { config, application, listener, webview_setup, webview_run };
 
-fn runConfigured(init: std.process.Init, data: std.Io.Dir, data_path: []const u8, port: u16, app_id: []const u8, instance: *desktop.SingleInstance, logger: portico.log.Logger, serve_only: bool, stage: *StartupStage) !void {
+fn runConfigured(init: std.process.Init, data: std.Io.Dir, data_path: []const u8, port: u16, app_id: []const u8, instance: *desktop.SingleInstance, logger: portico.log.Logger, sink: *portico.log.RotatingFileSink, serve_only: bool, stage: *StartupStage) !void {
     logger.info("workbench.startup.begin", .{ .port = port, .serve_only = serve_only });
     const settings = try config.load(init, data, data_path);
     logger.info("workbench.database.selected", .{ .backend = std.meta.activeTag(settings.database.source) });
@@ -109,14 +114,40 @@ fn runConfigured(init: std.process.Init, data: std.Io.Dir, data_path: []const u8
     var app = try App.initWith(init, .{ .host = "127.0.0.1", .port = port, .body_limit = 8 * 1024 * 1024 }, settings);
     defer app.deinit();
     app.withLogSink(logger.sink.?);
-    app.withLogLevel(settings.log_level);
+    const level = log_panel.Viewer.savedLevel(init.io, sink.dir, settings.log_level) catch |err| blk: {
+        logger.warn("workbench.logs.preference_unavailable", .{ .reason = portico.log.Safe{ .text = @errorName(err) } });
+        break :blk settings.log_level;
+    };
+    var level_control = portico.log.LevelControl.init(level);
+    app.withLogLevelControl(&level_control);
+    var viewer: log_panel.Viewer = .{
+        .sink = sink,
+        .control = &level_control,
+        .directory = try std.fs.path.join(init.arena.allocator(), &.{ data_path, "logs" }),
+    };
     const bound = app.port();
     var origin_buffer: ["http://127.0.0.1:65535".len]u8 = undefined;
     const active_origin = try std.fmt.bufPrint(&origin_buffer, "http://127.0.0.1:{d}", .{bound});
-    app.container().get(session.Session).config.local_origin = active_origin;
+    var tunnel: tunnel_mod.Tunnel = .{
+        .io = init.io,
+        .port = bound,
+        .plugin = try std.fs.path.join(init.arena.allocator(), &.{ data_path, "plugins", "cloudflared.exe" }),
+        .system_root = init.environ_map.get("SystemRoot"),
+        .logger = logger,
+    };
+    defer tunnel.stop();
+    const sessions = app.container().get(session.Session);
+    sessions.config.local_origin = active_origin;
+    sessions.tunnel = &tunnel;
+    sessions.logs = &viewer;
+    try init.io.randomSecure(&sessions.desktop_proof);
+    defer std.crypto.secureZero(u8, &sessions.desktop_proof);
     app.container().get(panel.Panel).port = bound;
-    var guard: Guard = .{ .native = try desktop.security.Guard.init(init.io, bound), .local_origin = active_origin, .lan_origin = settings.session.lan_origin };
-    defer std.crypto.secureZero(u8, &guard.native.token);
+    var guard: Guard = .{ .native = try desktop.security.Guard.init(init.io, bound), .local_origin = active_origin, .lan_origin = settings.session.lan_origin, .tunnel = &tunnel };
+    defer {
+        app.stop();
+        std.crypto.secureZero(u8, &guard.native.token);
+    }
     try app.setRequestGuard(.{ .context = &guard, .check = Guard.check });
     stage.* = .listener;
     if (serve_only) {
@@ -125,7 +156,6 @@ fn runConfigured(init: std.process.Init, data: std.Io.Dir, data_path: []const u8
     }
 
     try app.start();
-    defer app.stop();
     stage.* = .webview_setup;
     var runtime: desktop.Runtime = undefined;
     try runtime.init(init, .{
@@ -136,7 +166,7 @@ fn runConfigured(init: std.process.Init, data: std.Io.Dir, data_path: []const u8
             std.unicode.utf8ToUtf16LeStringLiteral("/register"),
             std.unicode.utf8ToUtf16LeStringLiteral(panel.entry),
         } },
-        .http_operations = desktop.httpOperations(&.{ panel.operation, "register_account", @import("controller/account.zig").manage_operation }),
+        .http_operations = desktop.httpOperations(&.{ panel.operation, "register_account", @import("controller/account.zig").proof_operation }),
     });
     defer runtime.deinit();
     try runtime.acceptInstanceRequests(instance, instanceRequest);

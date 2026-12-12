@@ -6,6 +6,7 @@ pub const Guard = struct {
     native: security.Guard,
     local_origin: []const u8,
     lan_origin: []const u8,
+    tunnel: *@import("tunnel.zig").Tunnel,
 
     pub fn check(context: *const anyopaque, req: *const std.http.Server.Request) ?std.http.Status {
         const self: *const Guard = @ptrCast(@alignCast(context));
@@ -39,17 +40,17 @@ pub const Guard = struct {
         }
         if (token != null) return .forbidden;
         const actual = host orelse return .bad_request;
-        const expected = if (eql(u8, actual, self.local_origin["http://".len..]))
-            self.local_origin
-        else if (self.lan_origin.len != 0 and eql(u8, actual, self.lan_origin["https://".len..])) lan: {
-            // Only the same-machine proxy can forward here; deployment must
-            // preserve the public Host and Origin. Forwarded headers grant nothing.
+        const local = eql(u8, actual, self.local_origin["http://".len..]);
+        if (!local) {
+            if (eql(u8, first, "api") and eql(u8, second, "desktop")) return .forbidden;
+            const lan = self.lan_origin.len != 0 and eql(u8, actual, self.lan_origin["https://".len..]);
+            if (!lan and !self.tunnel.matches(actual)) return .forbidden;
             if (eql(u8, first, "api") and eql(u8, second, "auth") and
                 eql(u8, parts.next() orelse "", "register") and parts.next() == null) return .forbidden;
-            break :lan self.lan_origin;
-        } else return .forbidden;
+        }
         if (origin) |value| {
-            if (!eql(u8, value, expected)) return .forbidden;
+            const scheme = if (local) "http://" else "https://";
+            if (!std.mem.startsWith(u8, value, scheme) or !eql(u8, value[scheme.len..], actual)) return .forbidden;
         } else switch (req.head.method) {
             .GET, .HEAD, .OPTIONS => {},
             else => return .forbidden,

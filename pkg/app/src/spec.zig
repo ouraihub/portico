@@ -16,6 +16,8 @@ pub const Spec = struct {
     log_level: log_mod.Level = .info,
     /// Record matched HTTP routes through the application log sink.
     request_logging: bool = false,
+    /// Polling routes may omit successful completions; failures are still logged.
+    quiet_request_routes: []const []const u8 = &.{},
     /// 业务错误码表（`core.ErrorCatalog(...)`），对应全局异常处理。
     /// handler 直接返回表内错误，框架写出 `{"code","message","trace_id"}`。
     errors: []const type = &.{},

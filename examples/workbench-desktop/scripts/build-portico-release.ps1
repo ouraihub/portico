@@ -59,7 +59,12 @@ try {
     $obsolete = @('personal-workbench.exe', 'personal-workbench-windows-x64.zip')
     $bin = Join-Path $install 'bin'
     $inputs = @($files | ForEach-Object { Join-Path $bin $_ })
-    Compress-Archive -LiteralPath $inputs -DestinationPath (Join-Path $stage $zip)
+    $guide = 'README-setup.txt'
+    $guideSource = Join-Path $project 'docs\README-setup.md'
+    $packageData = Join-Path $stage 'data'
+    New-Item -ItemType Directory -Path $packageData | Out-Null
+    Copy-Item -LiteralPath $guideSource -Destination (Join-Path $packageData $guide)
+    Compress-Archive -LiteralPath ($inputs + $packageData) -DestinationPath (Join-Path $stage $zip)
     $locks = @()
     try {
         foreach ($name in ($files + $zip + $obsolete)) {
@@ -77,6 +82,9 @@ try {
         foreach ($name in $files) {
             Copy-Item -LiteralPath (Join-Path $bin $name) -Destination (Join-Path $dist $name) -Force
         }
+        $distData = Join-Path $dist 'data'
+        New-Item -ItemType Directory -Force -Path $distData | Out-Null
+        Copy-Item -LiteralPath $guideSource -Destination (Join-Path $distData $guide) -Force
         Copy-Item -LiteralPath (Join-Path $stage $zip) -Destination (Join-Path $dist $zip) -Force
         foreach ($name in $obsolete) {
             $dest = Join-Path $dist $name
