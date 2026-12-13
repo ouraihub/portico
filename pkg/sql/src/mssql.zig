@@ -121,7 +121,8 @@ pub const MsSqlDb = struct {
         const conn_str = if (cfg.connection_string.len > 0)
             cfg.connection_string
         else blk: {
-            const s = std.fmt.allocPrint(allocator,
+            const s = std.fmt.allocPrint(
+                allocator,
                 "Driver={{{s}}};Server={s},{d};Database={s};Uid={s};Pwd={s};",
                 .{ cfg.driver, cfg.host, cfg.port, cfg.database, cfg.username, cfg.password },
             ) catch return error.OutOfMemory;
@@ -130,9 +131,13 @@ pub const MsSqlDb = struct {
         defer if (cfg.connection_string.len == 0) allocator.free(conn_str);
 
         const rc = odbc.SQLDriverConnect(
-            dbc, null,
-            conn_str.ptr, @intCast(conn_str.len),
-            null, 0, null,
+            dbc,
+            null,
+            conn_str.ptr,
+            @intCast(conn_str.len),
+            null,
+            0,
+            null,
             SQL_DRIVER_NOPROMPT,
         );
         if (!sqlOk(rc)) return error.ConnectionError;
@@ -357,10 +362,15 @@ pub const MsSqlDb = struct {
         if (T == []const u8) {
             storage.str_lens[slot] = @intCast(value.len);
             const rc = odbc.SQLBindParameter(
-                stmt, idx, SQL_PARAM_INPUT,
-                SQL_C_CHAR, SQL_VARCHAR,
-                @intCast(value.len), 0,
-                @constCast(@ptrCast(value.ptr)), @intCast(value.len),
+                stmt,
+                idx,
+                SQL_PARAM_INPUT,
+                SQL_C_CHAR,
+                SQL_VARCHAR,
+                @intCast(value.len),
+                0,
+                @ptrCast(@constCast(value.ptr)),
+                @intCast(value.len),
                 &storage.str_lens[slot],
             );
             if (!sqlOk(rc)) return error.ServerError;
@@ -368,10 +378,15 @@ pub const MsSqlDb = struct {
             storage.int_bufs[slot] = @intCast(value);
             storage.int_lens[slot] = @sizeOf(i64);
             const rc = odbc.SQLBindParameter(
-                stmt, idx, SQL_PARAM_INPUT,
-                SQL_C_SBIGINT, SQL_BIGINT,
-                0, 0,
-                @ptrCast(&storage.int_bufs[slot]), 0,
+                stmt,
+                idx,
+                SQL_PARAM_INPUT,
+                SQL_C_SBIGINT,
+                SQL_BIGINT,
+                0,
+                0,
+                @ptrCast(&storage.int_bufs[slot]),
+                0,
                 &storage.int_lens[slot],
             );
             if (!sqlOk(rc)) return error.ServerError;
@@ -379,10 +394,15 @@ pub const MsSqlDb = struct {
             storage.float_bufs[slot] = @floatCast(value);
             storage.float_lens[slot] = @sizeOf(f64);
             const rc = odbc.SQLBindParameter(
-                stmt, idx, SQL_PARAM_INPUT,
-                SQL_C_DOUBLE, SQL_FLOAT,
-                0, 0,
-                @ptrCast(&storage.float_bufs[slot]), 0,
+                stmt,
+                idx,
+                SQL_PARAM_INPUT,
+                SQL_C_DOUBLE,
+                SQL_FLOAT,
+                0,
+                0,
+                @ptrCast(&storage.float_bufs[slot]),
+                0,
                 &storage.float_lens[slot],
             );
             if (!sqlOk(rc)) return error.ServerError;
@@ -390,10 +410,15 @@ pub const MsSqlDb = struct {
             storage.int_bufs[slot] = if (value) 1 else 0;
             storage.int_lens[slot] = @sizeOf(i32);
             const rc = odbc.SQLBindParameter(
-                stmt, idx, SQL_PARAM_INPUT,
-                SQL_C_SLONG, SQL_INTEGER,
-                0, 0,
-                @ptrCast(&storage.int_bufs[slot]), 0,
+                stmt,
+                idx,
+                SQL_PARAM_INPUT,
+                SQL_C_SLONG,
+                SQL_INTEGER,
+                0,
+                0,
+                @ptrCast(&storage.int_bufs[slot]),
+                0,
                 &storage.int_lens[slot],
             );
             if (!sqlOk(rc)) return error.ServerError;

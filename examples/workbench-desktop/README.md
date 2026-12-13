@@ -44,7 +44,9 @@
 
 便携包的 `data/README-setup.txt` 提供[初次使用、管理员和内网访问步骤](docs/README-setup.md)；MySQL 凭据和内网 HTTPS 部署要求见[详细设计](docs/02-详细设计.md)。
 
-**自行打包（Windows）**：先退出工作台，再双击 [`scripts/build-portico-release.bat`](scripts/build-portico-release.bat)。需要 Zig 0.17.1、Git、Node.js、pnpm 和 WebView2 SDK 1.0.4370.26。SDK 不在默认位置时，可在命令行执行 `scripts\build-portico-release.bat -WebView2Sdk "D:\SDK\WebView2"`。成功后运行 `dist/workbench-desktop.exe`，不要从旧解压目录启动。`dist/` 同时生成 Windows x64 ZIP；打包不会覆盖数据库、配置或插件。
+**自行打包（Windows）**：先退出工作台，再双击 [`scripts/build-app.bat`](scripts/build-app.bat)。需要 Zig 0.17.1、Git、Node.js 24、pnpm 12.29.0 和 WebView2 SDK 1.0.4370.26。可用 `WEBVIEW2_SDK` 指定 SDK 目录，或执行 `scripts\build-app.bat -WebView2Sdk "D:\SDK\WebView2"`。成功后运行 `dist/workbench-desktop.exe`；`dist/` 同时生成 Windows x64 ZIP。打包不覆盖数据库、配置或插件。
+
+打包成功后默认清理本地缓存。传 `none` 保留缓存，传 `full` 额外清理中间程序。单独清理运行 `scripts\clean.bat`，默认 `full`。
 
 开发时可运行 `zig build run -Dwebview2-sdk=<SDK绝对路径>`。HTTP 回归 `node tests/backend.mjs <测试地址>` 需要显式打开浏览器注册的独立测试库，不要对正式库运行。
 

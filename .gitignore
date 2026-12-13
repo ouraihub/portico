@@ -1,6 +1,9 @@
 # Zig 构建产物
 zig-out/
 .zig-cache/
+zig-pkg/
+/dist/
+/examples/*/dist/
 # 临时探测
 .tmp/
 *.pdb

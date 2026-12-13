@@ -8,14 +8,17 @@ if [[ $(zig version) != 0.17.1 ]]; then
     exit 1
 fi
 
-zig fmt --check build.zig build.zig.zon pkg src examples tests bench
-
-shopt -s globstar nullglob
-files=(build.zig README.md)
-for file in build.zig.zon {pkg,src,examples,tests,bench,scripts}/**/*.{zig,zon,md,sh}; do
-    [[ "$file" != */node_modules/* ]] || continue
-    [[ ! -f "$file" ]] || files+=("$file")
-done
+# Inspect project sources only, including untracked ones. A staged toolchain or a
+# downloaded dependency must not become a Portico test or formatting target.
+zig_files=(build.zig build_examples.zig build.zig.zon)
+files=("${zig_files[@]}" README.md)
+while IFS= read -r -d '' file; do
+    files+=("$file")
+    case "$file" in *.zig|*.zon) zig_files+=("$file") ;; esac
+done < <(find pkg src examples tests bench scripts \
+    -type d \( -name node_modules -o -name zig-pkg -o -name zig-out -o -name .zig-cache -o -name dist \) -prune -o \
+    -type f \( -name '*.zig' -o -name '*.zon' -o -name '*.md' -o -name '*.sh' -o -name '*.bat' -o -name '*.mjs' \) -print0)
+zig fmt --check "${zig_files[@]}"
 
 awk '
     FNR == 501 {

@@ -2,7 +2,7 @@
   "name": "portico-desktop-frontend",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@12.17.0",
+  "packageManager": "pnpm@12.29.0",
   "scripts": { "build": "vite build && node embed-assets.js" },
   "devDependencies": {
     "@sveltejs/adapter-static": "3.0.11",

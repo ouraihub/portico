@@ -4,6 +4,9 @@ This example demonstrates a server-rendered density preview, a daily dashboard a
 
 ## Run (Zig only)
 
+For Windows x64 run `scripts\build-app.bat` from this example to install `dist\ssr-svelte.exe`.
+Use `scripts\clean.bat` for [standalone cleanup](../../README.md#windows-packaging).
+
 Use Zig 0.17.1. From the Portico repository root:
 
 ```sh
@@ -31,7 +34,7 @@ The [gallery cases](frontend/src/gallery/cases) are separate from the generated 
 
 ## Optional frontend rebuild
 
-Use Node.js 24 and pnpm 12.17.0 (pinned in `frontend/package.json`). From the example directory:
+Use Node.js 24 and pnpm 12.29.0 (pinned in `frontend/package.json`). From the example directory:
 
 ```sh
 cd frontend

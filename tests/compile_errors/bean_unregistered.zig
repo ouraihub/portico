@@ -11,9 +11,9 @@ const Service = struct {
     }
 };
 
-pub fn main() void {
+pub fn main(init: std.process.Init) void {
     // Repo 未注册
     const C = di.Container(&.{Service}, Config);
     var c: C = undefined;
-    c.init(std.heap.page_allocator, &Config{}) catch {};
+    c.init(init.gpa, init.io, di.Logger.init(init.io, .debug), &Config{}) catch {};
 }

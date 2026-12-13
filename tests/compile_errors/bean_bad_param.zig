@@ -10,8 +10,8 @@ const Bad = struct {
     }
 };
 
-pub fn main() void {
+pub fn main(init: std.process.Init) void {
     const C = di.Container(&.{Bad}, Config);
     var c: C = undefined;
-    c.init(std.heap.page_allocator, &Config{}) catch {};
+    c.init(init.gpa, init.io, di.Logger.init(init.io, .debug), &Config{}) catch {};
 }

@@ -20,6 +20,8 @@
 
 ## 运行
 
+Windows x64 可运行 `scripts\build-app.bat`，以临时数据库验证后发布 `dist\personal-workbench.exe`。使用 Zig 0.17.1 和 Node.js 24。打包使用已提交的前端资源。`scripts\clean.bat` 仅清理本示例的构建产物，模式见[仓库打包说明](../../README.md#windows-packaging)。
+
 ```sh
 zig build run
 ```

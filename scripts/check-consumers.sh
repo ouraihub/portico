@@ -6,7 +6,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 
 mkdir "$tmp/portico"
-cp build.zig build.zig.zon "$tmp/portico/"
+cp build.zig build_examples.zig build.zig.zon "$tmp/portico/"
 cp -R src pkg "$tmp/portico/"
 mkdir "$tmp/api-only"
 cp tests/consumer/api-only/{build.zig,build.zig.zon,api_test.zig,desktop_test.zig} "$tmp/api-only/"

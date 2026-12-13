@@ -41,6 +41,26 @@ pub fn build(b: *std.Build) void {
     sql.addImport("sqlite3", sqlite3);
     sql.addCSourceFile(.{ .file = b.path("vendor/sqlite/sqlite3.c"), .flags = &.{ "-DSQLITE_OMIT_LOAD_EXTENSION", "-DSQLITE_DQS=0" } });
 
+    const tests = b.step("test", "Run isolated schema and tunnel startup tests");
+    inline for (.{ .{ "schema", "src/dao/schema.zig" }, .{ "tunnel", "src/tunnel.zig" } }) |suite| {
+        const subject = b.createModule(.{
+            .root_source_file = b.path(suite[1]),
+            .target = target,
+            .optimize = optimize,
+        });
+        subject.addImport("portico", dep.module("portico"));
+        subject.addImport("sql", sql);
+        const checks = b.createModule(.{
+            .root_source_file = b.path("tests/" ++ suite[0] ++ "_test.zig"),
+            .target = target,
+            .optimize = optimize,
+        });
+        checks.addImport(suite[0], subject);
+        checks.addImport("sql", sql);
+        checks.addImport("portico", dep.module("portico"));
+        tests.dependOn(&b.addRunArtifact(b.addTest(.{ .root_module = checks })).step);
+    }
+
     const exe = b.addExecutable(.{ .name = "workbench-desktop", .root_module = root });
     exe.subsystem = if (acceptance) .console else .windows;
     b.installArtifact(exe);
