@@ -48,6 +48,8 @@ pub fn addUsersExample(
     optimize: std.builtin.OptimizeMode,
     portico: *std.Build.Module,
     core: *std.Build.Module,
+    log_mod: *std.Build.Module,
+    sql_mod: ?*std.Build.Module,
     test_step: *std.Build.Step,
     comptime addTestRun: anytype,
 ) void {
@@ -84,6 +86,21 @@ pub fn addUsersExample(
     dao_impl.addImport("user_dao", dao_api);
     dao_impl.addImport("core", core);
 
+    // MySQL DAO — 仅在 -Dsql=true 时可用
+    const dao_mysql = if (sql_mod) |sm| blk: {
+        const m = b.createModule(.{
+            .root_source_file = b.path(root ++ "src/dao/mysql/mysql_user_dao.zig"),
+            .target = target,
+            .optimize = optimize,
+        });
+        m.addImport("domain", domain);
+        m.addImport("user_dao", dao_api);
+        m.addImport("core", core);
+        m.addImport("portico_sql", sm);
+        m.addImport("log", log_mod);
+        break :blk m;
+    } else null;
+
     const service = b.createModule(.{
         .root_source_file = b.path(root ++ "src/service/user_service.zig"),
         .target = target,
@@ -105,6 +122,7 @@ pub fn addUsersExample(
         .optimize = optimize,
     });
     app_config.addImport("portico", portico);
+    if (dao_mysql) |m| m.addImport("app_config", app_config);
 
     const controller = b.createModule(.{
         .root_source_file = b.path(root ++ "src/controller/controller.zig"),
@@ -133,6 +151,8 @@ pub fn addUsersExample(
     application.addImport("user_service", service);
     application.addImport("controller", controller);
     application.addImport("memory_user_dao", dao_impl);
+    if (dao_mysql) |m| application.addImport("mysql_user_dao", m);
+    if (sql_mod) |sm| application.addImport("portico_sql", sm);
 
     const exe = b.addExecutable(.{
         .name = "users",

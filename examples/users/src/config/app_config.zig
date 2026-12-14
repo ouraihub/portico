@@ -3,6 +3,15 @@
 //! 与命令行 `--<section>.<field>=` 可覆盖任一字段。
 const portico = @import("portico");
 
+pub const DatabaseConfig = struct {
+    host: []const u8 = "127.0.0.1",
+    port: u16 = 3306,
+    database: []const u8 = "portico",
+    username: []const u8 = "root",
+    password: []const u8 = "",
+    pool_size: u16 = 5,
+};
+
 pub const AppConfig = struct {
     server: struct {
         host: []const u8 = "127.0.0.1",
@@ -11,6 +20,7 @@ pub const AppConfig = struct {
     limits: struct {
         body_bytes: usize = 64 * 1024,
     } = .{},
+    database: DatabaseConfig = .{},
 };
 
 /// 服务器选项由配置派生：端口与请求体上限都是外部化配置。

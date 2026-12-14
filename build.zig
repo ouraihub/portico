@@ -394,7 +394,7 @@ pub fn build(b: *std.Build) void {
     // --- 示例 ---------------------------------------------------------------
     const examples = @import("build_examples.zig");
     examples.addHelloExample(b, target, optimize, portico, test_step, addTestRun);
-    examples.addUsersExample(b, target, optimize, portico, core, test_step, addTestRun);
+    examples.addUsersExample(b, target, optimize, portico, core, log, sql_mod, test_step, addTestRun);
 
     const release_config = b.addInstallFile(
         b.path("examples/users/resources/application.zon"),
