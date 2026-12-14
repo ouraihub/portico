@@ -297,6 +297,7 @@ pub fn build(b: *std.Build) void {
         const sqlite_step = b.step("test-sql-sqlite", "Run SQLite integration tests");
         _ = addTestRun(b, sqlite_step, "test-sql-sqlite-run", sqlite_test);
         sql_test_step.dependOn(sqlite_step);
+
         const contract = b.createModule(.{
             .root_source_file = b.path("tests/integration/sql/data_source_test.zig"),
             .target = target,
@@ -312,6 +313,33 @@ pub fn build(b: *std.Build) void {
         const contract_step = b.step("test-sql-contract", "Run the runtime data source contract on SQLite and an optional MySQL fixture");
         _ = addTestRun(b, contract_step, "test-sql-contract-run", contract);
         sql_test_step.dependOn(contract_step);
+
+        // SQL Server 编译检查
+        const mssql_check = b.createModule(.{
+            .root_source_file = b.path("tests/integration/sql/mssql_compile_check.zig"),
+            .target = target,
+            .optimize = optimize,
+        });
+        mssql_check.addImport("portico_sql", mod);
+        mssql_check.addImport("core", core);
+        mssql_check.addImport("log", log);
+        _ = addTestRun(b, sql_test_step, "test-sql-mssql-check", mssql_check);
+
+        // SQL Server 集成测试（需要 -Dsql-test-mssql=true 且有可用的 SQL Server）
+        if (b.option(bool, "sql-test-mssql", "Enable SQL Server integration tests") orelse false) {
+            const mssql_test = b.createModule(.{
+                .root_source_file = b.path("tests/integration/sql/mssql_test.zig"),
+                .target = target,
+                .optimize = optimize,
+            });
+            mssql_test.addImport("portico_sql", mod);
+            mssql_test.addImport("core", core);
+            mssql_test.addImport("log", log);
+            mssql_test.linkSystemLibrary("odbc32", .{});
+            const mssql_step = b.step("test-sql-mssql", "Run SQL Server integration tests");
+            _ = addTestRun(b, mssql_step, "test-sql-mssql-run", mssql_test);
+            sql_test_step.dependOn(mssql_step);
+        }
     }
 
     // --- 编译失败用例 --------------------------------------------------------

@@ -48,7 +48,7 @@ pub fn Mapper(comptime Entity: type, comptime backend: Backend) type {
     if (!@hasDecl(Entity, "table"))
         @compileError(@typeName(Entity) ++ " 缺少 pub const table");
 
-    const em = entityMeta(Entity);
+    const em = entityMeta(Entity, backend);
 
     return struct {
         db: *DbType,
@@ -180,7 +180,7 @@ pub fn Mapper(comptime Entity: type, comptime backend: Backend) type {
 
 // ── 编译期实体元数据 ────────────────────────────────────────────────
 
-fn entityMeta(comptime Entity: type) type {
+fn entityMeta(comptime Entity: type, comptime backend: Backend) type {
     const info = @typeInfo(Entity).@"struct";
     const all_names = info.field_names;
     const all_types = info.field_types;
@@ -234,7 +234,9 @@ fn entityMeta(comptime Entity: type) type {
             "DELETE FROM " ++ tbl ++ " WHERE " ++ pk ++ " = ?";
         pub const count_all: []const u8 =
             "SELECT COUNT(*) AS cnt FROM " ++ tbl;
-        pub const exists_by_id: []const u8 =
+        pub const exists_by_id: []const u8 = if (backend == .mssql)
+            "SELECT TOP 1 1 FROM " ++ tbl ++ " WHERE " ++ pk ++ " = ?"
+        else
             "SELECT 1 FROM " ++ tbl ++ " WHERE " ++ pk ++ " = ? LIMIT 1";
 
         /// 在 InsertTuple 末尾追加主键值，构成 UpdateTuple。
