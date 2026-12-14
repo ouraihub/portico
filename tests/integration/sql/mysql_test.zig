@@ -22,7 +22,7 @@ fn fixture() !Db {
     const port = options.mysql_port orelse return error.SkipZigTest;
     var db = try Db.init(testing.allocator, testing.io, log.Logger.init(testing.io, .err), .{
         .port = port,
-        .host = "localhost",
+        .host = "127.0.0.1",
         .username = "portico_test",
         .password = "portico-disposable-contract-test",
         .database = "portico_contract",

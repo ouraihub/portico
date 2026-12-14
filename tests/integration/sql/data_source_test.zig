@@ -57,7 +57,7 @@ test "runtime source: real MySQL contract" {
     const ca = options.mysql_ca;
     const logger = Logger.init(testing.io, .err);
     var config: sql.DataSource.Config = .{ .mysql = .{
-        .host = "localhost",
+        .host = "127.0.0.1",
         .port = port,
         .username = "portico_test",
         .password = "portico-disposable-contract-test",
@@ -72,7 +72,7 @@ test "runtime source: real MySQL contract" {
     if (ca != null) {
         config.mysql.host = "127.0.0.1";
         try testing.expectError(error.ConnectionError, sql.DataSource.init(testing.allocator, testing.io, logger, config));
-        config.mysql.host = "localhost";
+        config.mysql.host = "127.0.0.1";
         config.mysql.tls_ca = null;
         try testing.expectError(error.ConnectionError, sql.DataSource.init(testing.allocator, testing.io, logger, config));
         config.mysql.tls_ca = ca;
