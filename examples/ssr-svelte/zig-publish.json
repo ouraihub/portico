@@ -1,0 +1,17 @@
+{
+  "toolchain": { "zig": "0.17.1" },
+  "target": "x86_64-windows-gnu",
+  "optimize": "ReleaseSafe",
+  "build": [
+    { "program": "zig", "args": ["build", "{target}", "{optimize}", "--prefix", "zig-out/portico-release", "test", "install", "--summary", "all"] }
+  ],
+  "artifacts": [
+    { "source": "zig-out/portico-release/bin/ssr-svelte.exe", "destination": "ssr-svelte.exe", "kind": "pe-x64", "subsystem": 3 }
+  ],
+  "preserve": ["dist/data", "dist/logs"],
+  "clean": {
+    "light": [".zig-cache"],
+    "full": [".zig-cache", "zig-out/bin/ssr-svelte.exe", "zig-out/bin/ssr-svelte.pdb",
+      "zig-out/portico-release/bin/ssr-svelte.exe", "zig-out/portico-release/bin/ssr-svelte.pdb"]
+  }
+}

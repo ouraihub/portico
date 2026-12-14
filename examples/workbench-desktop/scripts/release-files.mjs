@@ -2,12 +2,12 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
-  closeSync, copyFileSync, cpSync, lstatSync, mkdirSync, openSync,
+  closeSync, copyFileSync, cpSync, lstatSync, mkdirSync, mkdtempSync, openSync,
   readFileSync, unlinkSync, writeFileSync,
 } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
-const { RELEASE_TEMP: temp, WEBVIEW2_SDK: sdk, ZIG_EXE: zig } = process.env;
+let { RELEASE_TEMP: temp, WEBVIEW2_SDK: sdk, ZIG_EXE: zig = 'zig.exe' } = process.env;
 const release = 'zig-out/portico-release/bin';
 const acceptance = 'zig-out/portico-acceptance/bin';
 const exe = 'workbench-desktop.exe';
@@ -15,6 +15,7 @@ const loader = 'WebView2Loader.dll';
 const license = 'WebView2-LICENSE.txt';
 const guide = 'data/README-setup.txt';
 const zip = 'workbench-desktop-windows-x64.zip';
+const tar = join(process.env.SystemRoot, 'System32/tar.exe');
 const binaries = [exe, loader, license];
 const entries = [...binaries, guide];
 const obsolete = ['personal-workbench.exe', 'personal-workbench-windows-x64.zip'];
@@ -51,6 +52,13 @@ function digest(path) {
 }
 
 function prepare() {
+  checkTools();
+  directory('.zig-cache');
+  directory('zig-pkg');
+  mkdirSync(temp);
+}
+
+function checkTools() {
   if (Number(process.versions.node.split('.')[0]) < 24) throw new Error('Use Node.js 24 or newer.');
   const version = execFileSync(zig, ['version'], { encoding: 'utf8' }).trim();
   if (version !== '0.17.1') throw new Error(`Use Zig 0.17.1, got ${version} from ${zig}`);
@@ -60,9 +68,6 @@ function prepare() {
   }
   verify(join(sdk, 'runtimes/win-x64/native', loader), loaderHash);
   console.log(`Zig ${version}; Node ${process.version}; WebView2 SDK: ${sdk}`);
-  directory('.zig-cache');
-  directory('zig-pkg');
-  mkdirSync(temp);
 }
 
 function toolchain() {
@@ -122,10 +127,57 @@ function stage() {
   copyFileSync('docs/README-setup.md', join(pkg, guide));
 }
 
-function install() {
-  const archive = join(temp, zip);
-  const tar = join(process.env.SystemRoot, 'System32/tar.exe');
-  const names = execFileSync(tar, ['-tf', archive], { encoding: 'utf8' }).trimEnd().split(/\r?\n/);
+// The pilot stages the same files as BAT. zig-publish owns deployment and cleanup.
+function buildStage(sdkArg, target, optimize) {
+  const sdkPrefix = '-Dwebview2-sdk=';
+  if (!sdkArg?.startsWith(sdkPrefix)) throw new Error('Set WEBVIEW2_SDK to the extracted SDK directory.');
+  sdk = sdkArg.slice(sdkPrefix.length);
+  const env = { ...process.env };
+  delete env.ZIG_LIB_DIR;
+  env.ZIG_LOCAL_CACHE_DIR = resolve('.zig-cache');
+  env.ZIG_LOCAL_PKG_DIR = resolve('zig-pkg');
+  const run = (program, args) => execFileSync(program, args, { env, stdio: 'inherit' });
+  const pnpm = env.PNPM_EXE;
+  // Corepack's JS entry point avoids launching a .cmd through a shell on Windows.
+  const pnpmProgram = pnpm ?? process.execPath;
+  const pnpmArgs = pnpm ? [] : [join(dirname(process.execPath), 'node_modules/corepack/dist/pnpm.js')];
+  checkTools();
+  directory('.zig-cache');
+  directory('zig-pkg');
+  temp = mkdtempSync(join(env.ZIG_LOCAL_CACHE_DIR, 'portico-'));
+  const version = execFileSync(pnpmProgram, [...pnpmArgs, '--dir', 'frontend', '--version'], {
+    env, encoding: 'utf8',
+  }).trim();
+  writeFileSync(join(temp, 'pnpm-version.txt'), version);
+  run(zig, ['fmt', '--check', 'build.zig', 'src']);
+  toolchain();
+  run(zig, ['build', '--fetch=all', sdkArg]);
+  env.GIT_CEILING_DIRECTORIES = env.ZIG_LOCAL_CACHE_DIR;
+  const myzql = 'myzql-0.0.0-XU5aADXNBQC6nnZbXda4_p9Li19m_MENYfDw7j1iChXy';
+  const tlsPatch = join(env.ZIG_LOCAL_PKG_DIR, myzql, 'contrib/zig-std-tls-client-certificate-request.patch');
+  run('git', ['-C', temp, 'apply', '--ignore-space-change', tlsPatch]);
+  env.ZIG_LIB_DIR = join(temp, 'lib');
+  patch();
+  for (const args of [['install', '--frozen-lockfile'], ['run', 'check'], ['run', 'build']]) {
+    run(pnpmProgram, [...pnpmArgs, '--dir', 'frontend', ...args]);
+  }
+  resetStages();
+  const build = ['build', target, optimize, sdkArg];
+  run(zig, [...build, '-Dacceptance=false', '--prefix', dirname(release), 'test', 'install', '--summary', 'all']);
+  run(zig, [...build, '-Dacceptance=true', '--prefix', dirname(acceptance), 'install', '--summary', 'all']);
+  stage();
+  directory(join(release, 'data'));
+  for (const path of [join(release, guide), join(release, zip)]) {
+    if (outputExists(path)) unlinkSync(path);
+  }
+  copyFileSync(join(temp, 'package', guide), join(release, guide));
+  const archive = join(release, zip);
+  run(tar, ['-acf', archive, '-C', release, ...entries]);
+  verifyArchive(archive, join(release, guide));
+}
+
+function verifyArchive(archive, guideSource) {
+  const names = execFileSync(tar, ['-tf', archive], { encoding: 'utf8' }).replace(/\r?\n$/, '').split(/\r?\n/);
   if (names.length !== entries.length || !entries.every(name => names.includes(name))) {
     throw new Error(`Unexpected ZIP contents: ${names.join(', ')}`);
   }
@@ -133,13 +185,20 @@ function install() {
   mkdirSync(extracted);
   execFileSync(tar, ['-xf', archive, '-C', extracted]);
   const sources = new Map(binaries.map(name => [name, join(release, name)]));
-  sources.set(guide, 'docs/README-setup.md');
-  sources.set(zip, archive);
+  sources.set(guide, guideSource);
   const hashes = new Map();
   for (const [name, source] of sources) {
     hashes.set(name, digest(source));
-    if (name !== zip) verify(join(extracted, name), hashes.get(name));
+    verify(join(extracted, name), hashes.get(name));
   }
+  return { sources, hashes };
+}
+
+function install() {
+  const archive = join(temp, zip);
+  const { sources, hashes } = verifyArchive(archive, 'docs/README-setup.md');
+  sources.set(zip, archive);
+  hashes.set(zip, digest(archive));
 
   // Preflight every replacement (including the guide) before changing any file.
   directory('dist');
@@ -160,15 +219,19 @@ function install() {
 }
 
 try {
-  if (dirname(resolve(temp)) !== resolve('.zig-cache')) throw new Error('Invalid private cache path.');
-  switch (process.argv[2]) {
+  const [command, ...args] = process.argv.slice(2);
+  if (command !== 'build-stage' && dirname(resolve(temp)) !== resolve('.zig-cache')) {
+    throw new Error('Invalid private cache path.');
+  }
+  switch (command) {
+    case 'build-stage': buildStage(...args); break;
     case 'prepare': prepare(); break;
     case 'toolchain': toolchain(); break;
     case 'patch': patch(); break;
     case 'reset-stages': resetStages(); break;
     case 'stage': stage(); break;
     case 'install': install(); break;
-    default: throw new Error('Use scripts\\build-app.bat.');
+    default: throw new Error('Use scripts\\build-app.bat or zig-publish build.');
   }
 } catch (error) {
   console.error(`ERROR: ${error.message}`);

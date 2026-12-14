@@ -73,6 +73,11 @@ pub fn build(b: *std.Build) void {
     }
     const loader = dep.namedLazyPath("webview2-loader");
     b.getInstallStep().dependOn(&b.addInstallBinFile(loader, "WebView2Loader.dll").step);
+    const sdk_root: std.Build.LazyPath = .{ .cwd_relative = sdk.? };
+    b.getInstallStep().dependOn(&b.addInstallBinFile(
+        sdk_root.path(b, "LICENSE.txt"),
+        "WebView2-LICENSE.txt",
+    ).step);
     if (builtin.os.tag != .windows) {
         run_step.dependOn(&b.addFail("Run this example on Windows x64").step);
         return;

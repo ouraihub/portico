@@ -1,0 +1,20 @@
+{
+  "toolchain": { "zig": "0.17.1", "node": "24" },
+  "target": "x86_64-windows-gnu",
+  "optimize": "ReleaseSafe",
+  "build": [
+    { "program": "zig", "args": ["build", "{target}", "{optimize}", "--prefix", "zig-out/portico-release", "install", "--summary", "all"] }
+  ],
+  "smoke": [
+    { "program": "node", "args": ["../../scripts/workbench-smoke.mjs", "zig-out/portico-release/bin/personal-workbench.exe"] }
+  ],
+  "artifacts": [
+    { "source": "zig-out/portico-release/bin/personal-workbench.exe", "destination": "personal-workbench.exe", "kind": "pe-x64", "subsystem": 3 }
+  ],
+  "preserve": ["dist/workbench.db", "dist/workbench.db-wal", "dist/workbench.db-shm", "dist/data", "dist/logs"],
+  "clean": {
+    "light": [".zig-cache"],
+    "full": [".zig-cache", "zig-out/bin/personal-workbench.exe", "zig-out/bin/personal-workbench.pdb",
+      "zig-out/portico-release/bin/personal-workbench.exe", "zig-out/portico-release/bin/personal-workbench.pdb"]
+  }
+}

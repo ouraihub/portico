@@ -1,0 +1,26 @@
+{
+  "toolchain": { "zig": "0.17.1", "node": "24" },
+  "target": "x86_64-windows-gnu",
+  "optimize": "ReleaseSafe",
+  "build": [
+    { "program": "node", "args": ["scripts/release-files.mjs", "build-stage", "{webview2-sdk}", "{target}", "{optimize}"] }
+  ],
+  "smoke": [
+    { "program": "node", "args": ["../../scripts/workbench-smoke.mjs", "zig-out/portico-acceptance/bin/workbench-desktop.exe", "desktop"] }
+  ],
+  "artifacts": [
+    { "source": "zig-out/portico-release/bin/workbench-desktop.exe", "destination": "workbench-desktop.exe", "kind": "pe-x64", "subsystem": 2 },
+    { "source": "zig-out/portico-release/bin/WebView2Loader.dll", "destination": "WebView2Loader.dll", "kind": "pe-x64", "sha256": "37996d81f0f3a13e93549f74f722fce25d70b00e93e4a470c34b75d7231bfd1d" },
+    { "source": "zig-out/portico-release/bin/WebView2-LICENSE.txt", "destination": "WebView2-LICENSE.txt", "kind": "license" },
+    { "source": "zig-out/portico-release/bin/data/README-setup.txt", "destination": "data/README-setup.txt" },
+    { "source": "zig-out/portico-release/bin/workbench-desktop-windows-x64.zip", "destination": "workbench-desktop-windows-x64.zip", "kind": "zip",
+      "entries": ["workbench-desktop.exe", "WebView2Loader.dll", "WebView2-LICENSE.txt", "data/README-setup.txt"] }
+  ],
+  "preserve": ["dist/logs", "dist/data/workbench.db", "dist/data/workbench.db-wal", "dist/data/workbench.db-shm", "dist/data/application.zon", "dist/data/plugins", "dist/data/logs"],
+  "clean": {
+    "light": [".zig-cache"],
+    "full": [".zig-cache", "zig-out/bin/workbench-desktop.exe", "zig-out/bin/workbench-desktop.pdb", "zig-out/bin/WebView2Loader.dll", "zig-out/bin/WebView2-LICENSE.txt",
+      "zig-out/portico-release/bin/workbench-desktop.exe", "zig-out/portico-release/bin/workbench-desktop.pdb", "zig-out/portico-release/bin/WebView2Loader.dll", "zig-out/portico-release/bin/WebView2-LICENSE.txt",
+      "zig-out/portico-acceptance/bin/workbench-desktop.exe", "zig-out/portico-acceptance/bin/workbench-desktop.pdb", "zig-out/portico-acceptance/bin/WebView2Loader.dll", "zig-out/portico-acceptance/bin/WebView2-LICENSE.txt"]
+  }
+}

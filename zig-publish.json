@@ -1,0 +1,22 @@
+{
+  "toolchain": { "zig": "0.17.1" },
+  "target": "x86_64-windows-gnu",
+  "optimize": "ReleaseSafe",
+  "verify": [
+    { "program": "zig", "args": ["build", "{target}", "{optimize}", "check", "--summary", "all"] }
+  ],
+  "build": [
+    { "program": "zig", "args": ["build", "{target}", "{optimize}", "--prefix", "zig-out/portico-release", "test", "test-compile-errors", "install", "stage-release-config", "--summary", "all"] }
+  ],
+  "artifacts": [
+    { "source": "zig-out/portico-release/bin/hello.exe", "destination": "hello.exe", "kind": "pe-x64", "subsystem": 3 },
+    { "source": "zig-out/portico-release/bin/users.exe", "destination": "users.exe", "kind": "pe-x64", "subsystem": 3 },
+    { "source": "zig-out/portico-release/resources/application.zon", "destination": "resources/application.zon", "initialize": true }
+  ],
+  "preserve": ["dist/data", "dist/logs"],
+  "clean": {
+    "light": [".zig-cache"],
+    "full": [".zig-cache", "zig-out/bin/hello.exe", "zig-out/bin/hello.pdb", "zig-out/bin/users.exe", "zig-out/bin/users.pdb",
+      "zig-out/portico-release/bin/hello.exe", "zig-out/portico-release/bin/hello.pdb", "zig-out/portico-release/bin/users.exe", "zig-out/portico-release/bin/users.pdb"]
+  }
+}

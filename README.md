@@ -268,6 +268,34 @@ Run `scripts\clean.bat [none|light|full]` in the same project to clean separatel
 Do not run cleanup while that project is building. The release, data, logs, embedded assets,
 installed packages and SDK remain in place. The root cleaner does not clean child projects.
 
+### zig-publish pilot
+
+Each project in the table has its own `zig-publish.json`. Run the CLI from that
+project directory:
+
+```text
+zig-publish check
+zig-publish clean --dry-run --mode full
+zig-publish build --mode light
+zig-publish verify
+```
+
+For either desktop project, set `WEBVIEW2_SDK` to the absolute path of the
+extracted SDK if it is outside the default NuGet package location. For
+`workbench-desktop`, use Node.js 24 with Corepack or set `PNPM_EXE` to an
+absolute path to a native pnpm 12.29.0 executable. The project uses the frozen
+frontend lockfile. Both entry points extract the four-file ZIP into a private
+verification directory and compare all payload hashes before installation.
+Run `node examples/workbench-desktop/tests/release-files.mjs` from the repository
+root on Windows to check the valid, mismatched, damaged and extra-file cases.
+
+The pilot is validated against the BAT scripts at `3ea45f1`. Use the BAT
+scripts for production releases. The pilot cleaner lists individual staged
+executables, PDBs, WebView2 loaders, and licenses. The Workbench acceptance
+prefix is included in `full`. The pilot keeps the retired
+`dist/personal-workbench.exe` and `dist/personal-workbench-windows-x64.zip`.
+The Workbench BAT installer removes these two files during migration.
+
 ## Build and test commands
 
 Run these from `portico/`:

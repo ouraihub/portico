@@ -367,6 +367,13 @@ pub fn build(b: *std.Build) void {
     const examples = @import("build_examples.zig");
     examples.addHelloExample(b, target, optimize, portico, test_step, addTestRun);
     examples.addUsersExample(b, target, optimize, portico, core, test_step, addTestRun);
+
+    const release_config = b.addInstallFile(
+        b.path("examples/users/resources/application.zon"),
+        "resources/application.zon",
+    );
+    b.step("stage-release-config", "Stage the default users release configuration")
+        .dependOn(&release_config.step);
 }
 
 fn addTestRun(b: *std.Build, test_step: *std.Build.Step, name: []const u8, module: *std.Build.Module) *std.Build.Step.Run {
