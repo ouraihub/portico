@@ -44,7 +44,9 @@ test "empty bean list" {
     const C = di.Container(&.{}, di.EmptyConfig);
     var c: C = undefined;
     try c.init(testing.allocator, testing.io, di.Logger.init(testing.io, .debug), &di.EmptyConfig{});
-    defer c.deinit();
+    c.deinit();
+    c.deinit();
+    try testing.expectEqual(@as(usize, 0), c.built);
 }
 
 test "constructs beans and injects pointers, allocator, and config" {
@@ -94,6 +96,8 @@ test "deinitializes dependent beans in reverse construction order" {
     var c: C = undefined;
     try c.init(testing.allocator, testing.io, di.Logger.init(testing.io, .debug), &di.EmptyConfig{});
     c.deinit();
+    c.deinit();
+    try testing.expectEqual(@as(usize, 0), c.built);
     try testing.expectEqualStrings("21", Trace.slice());
 }
 
@@ -141,6 +145,9 @@ test "constructor failure rolls back earlier beans" {
     var failing = testing.FailingAllocator.init(testing.allocator, .{ .fail_index = 1 });
     var c: C = undefined;
     try testing.expectError(error.OutOfMemory, c.init(failing.allocator(), testing.io, di.Logger.init(testing.io, .debug), &di.EmptyConfig{}));
+    c.deinit();
+    c.deinit();
+    try testing.expectEqual(@as(usize, 0), c.built);
 }
 
 test "independent beans are constructed in declaration order" {

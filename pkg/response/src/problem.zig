@@ -5,6 +5,13 @@ const errors = @import("errors.zig");
 pub const max_error_body: usize = 4096;
 
 pub fn writeProblem(req: *std.http.Server.Request, entry: core.ErrorEntry, trace_id: []const u8, fields: []const core.FieldError, extra: []const std.http.Header, buf: []u8) void {
+    sendProblem(req, entry, trace_id, fields, extra, buf) catch {
+        req.head.keep_alive = false;
+    };
+}
+
+/// 写入错误响应并将提交失败交给调用方处理。
+pub fn sendProblem(req: *std.http.Server.Request, entry: core.ErrorEntry, trace_id: []const u8, fields: []const core.FieldError, extra: []const std.http.Header, buf: []u8) std.http.Server.Request.ExpectContinueError!void {
     const full: core.ErrorResponse = .{ .code = entry.code, .message = entry.message, .trace_id = trace_id, .errors = if (fields.len > 0) fields else null };
     const body = renderProblem(full, buf) orelse blk: {
         var bare = full;
@@ -23,7 +30,7 @@ pub fn writeProblem(req: *std.http.Server.Request, entry: core.ErrorEntry, trace
         headers[n] = h;
         n += 1;
     }
-    req.respond(body, .{ .status = entry.status, .keep_alive = req.head.keep_alive, .extra_headers = headers[0..n] }) catch {};
+    return req.respond(body, .{ .status = entry.status, .keep_alive = req.head.keep_alive, .extra_headers = headers[0..n] });
 }
 
 pub fn writeError(req: *std.http.Server.Request, err: errors.Error, trace_id: []const u8, buf: []u8) void {

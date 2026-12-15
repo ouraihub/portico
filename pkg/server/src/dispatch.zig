@@ -81,7 +81,7 @@ pub const Dispatch = struct {
                 self.invoke(self.context, m.entry.?, req, m.params, m.template, scratch);
             },
             .method_not_allowed => {
-                var allow_buf: [64]u8 = undefined;
+                var allow_buf: [router.table.max_allow_bytes]u8 = undefined;
                 const allow = router.table.formatAllow(m.allowed, &allow_buf);
                 var buf: [256]u8 = undefined;
                 response.writeProblem(req, response.entryOf(error.MethodNotAllowed), "", &.{}, &.{

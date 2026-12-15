@@ -15,6 +15,7 @@ pub const LoadOptions = struct {
     args: []const []const u8 = &.{},
 };
 
+/// 文件诊断由调用方传入的 arena 持有，CLI 诊断借用参数切片。
 pub const Diag = struct {
     message: []const u8 = "",
     path: []const u8 = "",

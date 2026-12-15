@@ -96,11 +96,29 @@ test "file diagnostics report location for invalid field" {
     try tmp.dir.writeFile(threaded.io(), .{ .sub_path = "conf.zon", .data = ".{\n    .server = .{},\n    .bad = 1,\n}\n" });
     const path = try tmp.dir.realPathFileAlloc(threaded.io(), "conf.zon", testing.allocator);
     defer testing.allocator.free(path);
-    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    try testing.checkAllAllocationFailures(testing.allocator, invalidConfig, .{ threaded.io(), path });
+}
+
+fn invalidConfig(allocator: std.mem.Allocator, io: std.Io, path: []const u8) !void {
+    var arena: std.heap.ArenaAllocator = .init(allocator);
     defer arena.deinit();
-    var diag: config.Diag = .{};
-    try testing.expectError(error.InvalidConfig, config.loadFromFile(AppCfg, threaded.io(), testing.allocator, arena.allocator(), path, &diag));
-    defer if (diag.message.len > 0) testing.allocator.free(diag.message);
-    try testing.expect(diag.line > 0);
-    try testing.expect(diag.message.len > 0);
+    // Use a writable, independently owned input so borrowed diagnostics fail deterministically.
+    const input = try testing.allocator.dupe(u8, path);
+    defer testing.allocator.free(input);
+    var diag: config.Diag = .{ .message = "stale diagnostic" };
+    if (config.loadFromFile(AppCfg, io, allocator, arena.allocator(), input, &diag)) |_| {
+        return error.ExpectedInvalidConfig;
+    } else |err| switch (err) {
+        error.OutOfMemory => {
+            try testing.expectEqual(config.Diag{}, diag);
+            return err;
+        },
+        error.InvalidConfig => {},
+        else => return err,
+    }
+    @memset(input, 'x');
+    try testing.expectEqualStrings(path, diag.path);
+    try testing.expectEqual(@as(u32, 3), diag.line);
+    try testing.expectEqual(@as(u32, 6), diag.column);
+    try testing.expect(std.mem.startsWith(u8, diag.message, path));
 }

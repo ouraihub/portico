@@ -60,6 +60,7 @@ pub fn App(
                 io: Io,
                 opts: Options,
                 config_value: spec.config,
+                logger: log_mod.Logger,
             ) !*State {
                 const self = try allocator.create(State);
                 errdefer allocator.destroy(self);
@@ -69,7 +70,7 @@ pub fn App(
                 self.shutdown = Shutdown.init(io);
                 self.lifecycle = .created;
                 self.config = config_value;
-                self.logger = log_mod.Logger.init(io, spec.log_level);
+                self.logger = logger;
 
                 self.container = undefined;
                 try self.container.init(allocator, io, self.logger, &self.config);
@@ -104,11 +105,7 @@ pub fn App(
 
         /// 构造应用。分配器与 Io 实现来自 `main` 的 `process.Init`。
         pub fn init(proc: std.process.Init, opts: Options) !Self {
-            return .{
-                .allocator = proc.gpa,
-                .io = proc.io,
-                .state = try State.create(proc.gpa, proc.io, opts, .{}),
-            };
+            return initWith(proc, opts, .{});
         }
 
         /// 用给定的配置值构造应用。
@@ -116,10 +113,15 @@ pub fn App(
         /// 典型流程：`loadConfig` 取得配置 → 由配置派生 `Options`（端口、体积上限）
         /// → `initWith`。两步分开，是因为服务器选项本身常常来自配置。
         pub fn initWith(proc: std.process.Init, opts: Options, cfg: spec.config) !Self {
+            return initWithLogger(proc, opts, cfg, log_mod.Logger.init(proc.io, spec.log_level));
+        }
+
+        /// 在构造 Bean 前装配日志器。sink 与共享级别控制由调用方持有，须活到应用销毁之后。
+        pub fn initWithLogger(proc: std.process.Init, opts: Options, cfg: spec.config, logger: log_mod.Logger) !Self {
             return .{
                 .allocator = proc.gpa,
                 .io = proc.io,
-                .state = try State.create(proc.gpa, proc.io, opts, cfg),
+                .state = try State.create(proc.gpa, proc.io, opts, cfg, logger),
             };
         }
 
@@ -131,7 +133,7 @@ pub fn App(
         /// `load.args` 通常来自 `config.processArgs(proc.minimal.args, arena)`。
         ///
         /// 失败时 `diag` 给出文件与行列（或违规字段名），调用方打印后退出。
-        /// 字符串字段分配在 `proc.arena`，生命周期与进程相同。
+        /// 文件配置与文件诊断由 `proc.arena` 持有。命令行诊断借用 `load.args`。
         pub fn loadConfig(
             proc: std.process.Init,
             load: config_mod.LoadOptions,
@@ -223,17 +225,17 @@ pub fn App(
             self.state.shutdown.request();
         }
 
-        /// 挂上日志 sink。默认不输出；生产通常写 stderr。
+        /// 启动前替换 App 的 sink。已注入 Bean 的 Logger 副本保留自己的 sink。
         pub fn withLogSink(self: *Self, sink: log_mod.Sink) void {
             self.state.logger = self.state.logger.withSink(sink);
         }
 
-        /// 设置日志级别。
+        /// 启动前设置 App 的默认级别。已绑定的共享级别优先，已注入的副本不更新。
         pub fn withLogLevel(self: *Self, level: log_mod.Level) void {
             self.state.logger.min_level = level;
         }
 
-        /// Bind a live level shared by the application and its services. Call before start.
+        /// 启动前为 App 绑定共享级别。Bean 需通过 initWithLogger 获取同一控制器。
         pub fn withLogLevelControl(self: *Self, control: *const log_mod.LevelControl) void {
             self.state.logger = self.state.logger.withLevelControl(control);
         }

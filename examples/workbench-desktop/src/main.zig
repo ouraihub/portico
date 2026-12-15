@@ -111,15 +111,14 @@ fn runConfigured(init: std.process.Init, data: std.Io.Dir, data_path: []const u8
     logger.info("workbench.database.selected", .{ .backend = std.meta.activeTag(settings.database.source) });
 
     stage.* = .application;
-    var app = try App.initWith(init, .{ .host = "127.0.0.1", .port = port, .body_limit = 8 * 1024 * 1024 }, settings);
-    defer app.deinit();
-    app.withLogSink(logger.sink.?);
     const level = log_panel.Viewer.savedLevel(init.io, sink.dir, settings.log_level) catch |err| blk: {
         logger.warn("workbench.logs.preference_unavailable", .{ .reason = portico.log.Safe{ .text = @errorName(err) } });
         break :blk settings.log_level;
     };
     var level_control = portico.log.LevelControl.init(level);
-    app.withLogLevelControl(&level_control);
+    const app_logger = logger.withTrace(.{}).withLevelControl(&level_control);
+    var app = try App.initWithLogger(init, .{ .host = "127.0.0.1", .port = port, .body_limit = 8 * 1024 * 1024 }, settings, app_logger);
+    defer app.deinit();
     var viewer: log_panel.Viewer = .{
         .sink = sink,
         .control = &level_control,
@@ -133,7 +132,7 @@ fn runConfigured(init: std.process.Init, data: std.Io.Dir, data_path: []const u8
         .port = bound,
         .plugin = try std.fs.path.join(init.arena.allocator(), &.{ data_path, "plugins", "cloudflared.exe" }),
         .system_root = init.environ_map.get("SystemRoot"),
-        .logger = logger,
+        .logger = logger.withLevelControl(&level_control),
     };
     defer tunnel.stop();
     const sessions = app.container().get(session.Session);

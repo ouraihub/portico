@@ -15,6 +15,7 @@ const Controller = struct {
         portico.get("/bytes", portico.EmbeddedWithCache("application/octet-stream", "a\x00b", "private").serve),
         portico.get("/headers", customHeaders),
         portico.post("/preview/{id}", submitPreview),
+        portico.patch("/preview/{article_id}", editPreview),
     };
 
     fn preview() portico.Html(.ok) {
@@ -34,6 +35,9 @@ const Controller = struct {
         if (!std.mem.eql(u8, id.value, "article-17")) return error.NotFound;
         if (!std.mem.eql(u8, origin.value orelse "", "http://localhost")) return error.Forbidden;
         return .{ .value = body.value.title };
+    }
+    fn editPreview(id: portico.Path([]const u8)) portico.Html(.ok) {
+        return .{ .value = id.value };
     }
     fn customHeaders() struct {
         pub fn write(_: @This(), writer: *portico.ResponseWriter) !void {
@@ -194,4 +198,169 @@ test "large JSON keeps the route parameter and origin available in the handler" 
     });
     defer result.deinit();
     try expectReply(result, 200, "text/html; charset=utf-8", "saved");
+}
+
+test "same-shaped routes dispatch the selected handler and build Allow" {
+    var app: portico.testing.TestApp(App) = undefined;
+    try app.init(testing.allocator, .{}, .{});
+    defer app.deinit();
+    var updated = try app.client.send(.{ .method = .PATCH, .path = "/preview/article-17" });
+    defer updated.deinit();
+    try expectReply(updated, 200, "text/html; charset=utf-8", "article-17");
+    var rejected = try app.client.send(.{ .method = .PUT, .path = "/preview/article-17" });
+    defer rejected.deinit();
+    try testing.expectEqual(@as(u16, 405), rejected.status);
+    try testing.expectEqualStrings("POST, PATCH", rejected.header("allow").?);
+}
+
+const PipelineBean = struct {
+    calls: usize = 0,
+    logger: portico.log.Logger,
+
+    pub fn init(logger: portico.log.Logger) PipelineBean {
+        logger.info("test.bean.init", .{});
+        return .{ .logger = logger };
+    }
+};
+
+const PipelineController = struct {
+    pub const routes = .{
+        portico.get("/ok", ok),
+        portico.get("/after", ok),
+        portico.get("/twice", ok),
+        portico.post("/denied", ok),
+        portico.get("/failure", fail),
+    };
+
+    fn ok(bean: *PipelineBean) portico.Html(.ok) {
+        bean.calls += 1;
+        bean.logger.info("test.bean.handled", .{});
+        return .{ .value = "handled" };
+    }
+
+    fn fail() portico.Error!void {
+        return error.Conflict;
+    }
+};
+
+const PipelineMiddleware = struct {
+    pub fn around(ctx: *portico.mw.Context, next: portico.mw.Next) portico.Error!void {
+        if (std.mem.eql(u8, ctx.template, "/denied")) return error.Forbidden;
+        try next(ctx);
+        if (std.mem.eql(u8, ctx.template, "/after")) return error.Internal;
+        if (std.mem.eql(u8, ctx.template, "/twice")) try next(ctx);
+    }
+};
+
+const pipeline_spec: portico.Spec = .{
+    .beans = &.{PipelineBean},
+    .middleware = &.{PipelineMiddleware},
+    .request_logging = true,
+};
+const PipelineApp = portico.App(pipeline_spec, portico.collectRoutes(pipeline_spec, &.{PipelineController}));
+
+test "middleware sends one final response and executes the handler once" {
+    var app: portico.testing.TestApp(PipelineApp) = undefined;
+    try app.init(testing.allocator, .{}, .{});
+    defer app.deinit();
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+
+    const Case = struct { request: []const u8, status: []const u8 };
+    for ([_]Case{
+        .{ .request = "POST /denied HTTP/1.1\r\nhost: t\r\nexpect: 100-continue\r\ncontent-length: 5\r\n\r\n", .status = "403" },
+        .{ .request = "GET /failure HTTP/1.1\r\nhost: t\r\n\r\n", .status = "409" },
+        .{ .request = "GET /after HTTP/1.1\r\nhost: t\r\n\r\n", .status = "200" },
+        .{ .request = "GET /twice HTTP/1.1\r\nhost: t\r\n\r\n", .status = "200" },
+    }) |case| {
+        const raw = try app.app.handleRaw(arena.allocator(), case.request);
+        try testing.expectEqualStrings(case.status, raw[9..12]);
+        try testing.expectEqual(@as(usize, 1), std.mem.count(u8, raw, "HTTP/1.1 "));
+    }
+    try testing.expectEqual(@as(usize, 2), app.app.container().get(PipelineBean).calls);
+}
+
+test "post-response middleware error preserves the next response boundary on loopback" {
+    var app: portico.testing.TestApp(PipelineApp) = undefined;
+    try app.init(testing.allocator, .{}, .{});
+    defer app.deinit();
+    try app.app.start();
+    const io = app.threaded.io();
+    const addr = try std.Io.net.IpAddress.parse("127.0.0.1", app.app.port());
+    const stream = try addr.connect(io, .{ .mode = .stream });
+    defer stream.close(io);
+    var write_buf: [512]u8 = undefined;
+    var writer = stream.writer(io, &write_buf);
+    try writer.interface.writeAll("GET /after HTTP/1.1\r\nhost: t\r\n\r\n" ++
+        "GET /failure HTTP/1.1\r\nhost: t\r\nconnection: close\r\n\r\n");
+    try writer.interface.flush();
+    var read_buf: [512]u8 = undefined;
+    var reader = stream.reader(io, &read_buf);
+    const raw = try reader.interface.allocRemaining(testing.allocator, .limited(4096));
+    defer testing.allocator.free(raw);
+    try testing.expectEqual(@as(usize, 2), std.mem.count(u8, raw, "HTTP/1.1 "));
+    try testing.expect(std.mem.startsWith(u8, raw, "HTTP/1.1 200 "));
+    try testing.expect(std.mem.find(u8, raw, "\r\n\r\nhandledHTTP/1.1 409 ") != null);
+}
+
+test "response write failure closes the connection and logs no completed response" {
+    var captured = portico.log.CapturingSink.init(testing.allocator);
+    defer captured.deinit();
+    var app: portico.testing.TestApp(PipelineApp) = undefined;
+    try app.init(testing.allocator, .{}, .{});
+    defer app.deinit();
+    app.app.withLogSink(captured.sink());
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+
+    for ([_][]const u8{ "/ok", "/failure" }) |path| {
+        const request = try std.fmt.allocPrint(arena.allocator(), "GET {s} HTTP/1.1\r\nhost: t\r\n\r\n", .{path});
+        var input: std.Io.Reader = .fixed(request);
+        var output: std.Io.Writer = .failing;
+        var http = std.http.Server.init(&input, &output);
+        var req = try http.receiveHead();
+        app.app.state.dispatch_obj.handle(&req, arena.allocator());
+        try testing.expect(!req.head.keep_alive);
+    }
+    const text = captured.text();
+    try testing.expectEqual(@as(usize, 2), std.mem.count(u8, text, "http.response.write_failed"));
+    try testing.expect(std.mem.find(u8, text, "http.request.completed") == null);
+}
+
+test "configured logger reaches Bean initialization, App and requests with a shared level" {
+    var threaded: std.Io.Threaded = .init(testing.allocator, .{});
+    defer threaded.deinit();
+    const io = threaded.io();
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+    var environ = std.process.Environ.Map.init(testing.allocator);
+    defer environ.deinit();
+    const proc: std.process.Init = .{
+        .gpa = testing.allocator,
+        .arena = &arena,
+        .io = io,
+        .environ_map = &environ,
+        .preopens = .empty,
+        .minimal = undefined,
+    };
+    var captured = portico.log.CapturingSink.init(testing.allocator);
+    defer captured.deinit();
+    var level = portico.log.LevelControl.init(.debug);
+    const logger = portico.log.Logger.init(io, .debug).withSink(captured.sink()).withLevelControl(&level);
+    var app = try PipelineApp.initWithLogger(proc, .{ .port = 0 }, .{}, logger);
+    defer app.deinit();
+    try app.start();
+    const request = "GET /after HTTP/1.1\r\nhost: t\r\n\r\n";
+    _ = try app.handleRaw(arena.allocator(), request);
+    level.set(.warn);
+    _ = try app.handleRaw(arena.allocator(), request);
+    app.stop();
+
+    const text = captured.text();
+    for ([_][]const u8{ "test.bean.init", "server.listen.start", "test.bean.handled", "http.request.completed" }) |event| {
+        try testing.expectEqual(@as(usize, 1), std.mem.count(u8, text, event));
+    }
+    try testing.expectEqual(@as(usize, 2), std.mem.count(u8, text, "http.middleware.after_response_failed"));
+    try testing.expect(std.mem.find(u8, text, "server.listen.stop") == null);
+    try testing.expect(std.mem.find(u8, text, "\"status\":500") == null);
 }

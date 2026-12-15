@@ -5,8 +5,8 @@
 //! 因此同时声明 `/users/me` 与 `/users/{id}` 时，`/users/me` 先命中。
 //!
 //! 语义：
-//! - 找到「最高优先级的模板」后，只在该模板上找 method
-//! - 该模板存在但没有这个 method → `method_not_allowed`，附带全部允许的 method
+//! - 找到最高优先级的形状后，只在同形路由组内找 method
+//! - 该组没有这个 method → `method_not_allowed`，附带该组允许的 method
 //! - 没有任何模板匹配 → `not_found`
 //!
 //! 实现取舍：用排好序的平坦线性扫描，而不是前缀树。
@@ -26,7 +26,12 @@ pub const Param = pattern.Param;
 /// 单条路径最多能绑定的参数个数。
 pub const max_params: usize = 8;
 /// `Allow` 头最多列出的 method 数。
-pub const max_allowed: usize = 8;
+pub const max_allowed: usize = @typeInfo(Method).@"enum".field_names.len;
+pub const max_allow_bytes: usize = blk: {
+    var len: usize = (max_allowed - 1) * 2;
+    for (@typeInfo(Method).@"enum".field_names) |name| len += name.len;
+    break :blk len;
+};
 
 pub const MatchKind = enum { found, method_not_allowed, not_found };
 
@@ -110,47 +115,37 @@ pub const Table = struct {
         params_out: []Param,
         allowed_out: []Method,
     ) Match {
-        // 1) 找最高优先级的匹配模板
-        var hit: ?*const Entry = null;
-        var hit_params: []const Param = &.{};
+        for (self.order, 0..) |idx, i| {
+            const first = &self.entries[idx];
+            const hit = pattern.matchSegments(first.segments, path, params_out) orelse continue;
 
-        for (self.order) |idx| {
-            const entry = &self.entries[idx];
-            if (pattern.matchSegments(entry.segments, path, params_out)) |m| {
-                hit = entry;
-                hit_params = m.params;
-                break;
+            // 排序使同形路由相邻，且组内的 method 顺序固定。
+            var n: usize = 0;
+            for (self.order[i..]) |candidate_idx| {
+                const candidate = &self.entries[candidate_idx];
+                if (!declaration.segmentShapeEqual(first.segments, candidate.segments)) break;
+                if (candidate.method == method) {
+                    const bound = if (candidate == first) hit else pattern.matchSegments(candidate.segments, path, params_out).?;
+                    return .{
+                        .kind = .found,
+                        .entry = candidate,
+                        .params = bound.params,
+                        .template = candidate.template,
+                    };
+                }
+                if (n < allowed_out.len) {
+                    allowed_out[n] = candidate.method;
+                    n += 1;
+                }
             }
+            return .{
+                .kind = .method_not_allowed,
+                .params = hit.params,
+                .allowed = allowed_out[0..n],
+                .template = first.template,
+            };
         }
-
-        const entry = hit orelse return .{ .kind = .not_found };
-        const template = entry.template;
-
-        // 2) 在该模板上找 method（同模板可能有多条 method 条目）
-        var n: usize = 0;
-        for (self.entries) |*candidate| {
-            if (!std.mem.eql(u8, candidate.template, template)) continue;
-
-            if (candidate.method == method) {
-                return .{
-                    .kind = .found,
-                    .entry = candidate,
-                    .params = hit_params,
-                    .template = template,
-                };
-            }
-            if (n < allowed_out.len) {
-                allowed_out[n] = candidate.method;
-                n += 1;
-            }
-        }
-
-        return .{
-            .kind = .method_not_allowed,
-            .params = hit_params,
-            .allowed = allowed_out[0..n],
-            .template = template,
-        };
+        return .{ .kind = .not_found };
     }
 
     /// 路径是否存在（任意 method）。供 405 构造 `Allow` 之外的自检使用。

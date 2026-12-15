@@ -12,7 +12,7 @@ pub const Spec = struct {
     /// 全局中间件链，按声明顺序包裹全部路由。
     /// 每个元素必须提供 `pub fn around(ctx: *Context, next: Next) Error!void`。
     middleware: []const type = &.{},
-    /// 日志级别。未调用 `withLogSink` 时不输出。
+    /// 默认日志级别。可通过 `initWithLogger` 在构造 Bean 前装配输出与级别控制。
     log_level: log_mod.Level = .info,
     /// Record matched HTTP routes through the application log sink.
     request_logging: bool = false,

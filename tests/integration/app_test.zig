@@ -436,6 +436,7 @@ test "secret in profile file is rejected without leaking value" {
         CfgApp.loadConfig(testProc(io, &environ_map, &arena), .{ .dir = dir, .profile = "dev" }, &diag),
     );
     try testing.expectEqualStrings("db.db_password", diag.message);
+    try testing.expect(std.mem.endsWith(u8, diag.path, "/application-dev.zon"));
     try testing.expect(std.mem.indexOf(u8, diag.message, "hunter2") == null);
 }
 
@@ -466,7 +467,7 @@ test "unknown field in file reports line" {
 
     var tmp = testing.tmpDir(.{});
     defer tmp.cleanup();
-    try writeCfg(io, tmp.dir, "application.zon", ".{\n  .server = .{\n    .prot = 1,\n  },\n}\n");
+    const invalid = ".{\n  .server = .{\n    .prot = 1,\n  },\n}\n";
 
     var environ_map = std.process.Environ.Map.init(testing.allocator);
     defer environ_map.deinit();
@@ -475,10 +476,13 @@ test "unknown field in file reports line" {
     const dir = try cfgDirPath(io, &tmp, arena.allocator());
 
     var diag: config_mod.Diag = .{};
-    try testing.expectError(
-        error.InvalidConfig,
-        CfgApp.loadConfig(testProc(io, &environ_map, &arena), .{ .dir = dir }, &diag),
-    );
-    defer testing.allocator.free(diag.message);
-    try testing.expectEqual(@as(u32, 3), diag.line);
+    for ([_][]const u8{ "application.zon", "application-dev.zon" }, [_][]const u8{ "", "dev" }) |name, profile| {
+        try writeCfg(io, tmp.dir, name, invalid);
+        try testing.expectError(error.InvalidConfig, CfgApp.loadConfig(testProc(io, &environ_map, &arena), .{ .dir = dir, .profile = profile }, &diag));
+        try testing.expect(std.mem.endsWith(u8, diag.path, name));
+        try testing.expectEqual(@as(u32, 3), diag.line);
+        try testing.expectEqual(@as(u32, 6), diag.column);
+        try testing.expect(std.mem.startsWith(u8, diag.message, diag.path));
+        try writeCfg(io, tmp.dir, name, ".{}");
+    }
 }

@@ -354,13 +354,13 @@ fn assertMappedErrors(comptime E: type, comptime catalogs: []const type, comptim
     }
 }
 
-/// 比较两条已归一化模板的「结构」：字面段必须相同，参数段与尾捕获视为同形。
+/// 比较两条已归一化模板的结构。参数和尾捕获分别比较，忽略各自的名字。
 /// 这样 `/u/{id}` 与 `/u/{name}` 会被判为冲突。
 pub fn patternShapeEqual(comptime a: []const u8, comptime b: []const u8) bool {
     return segmentShapeEqual(comptime pattern.parsePattern(a), comptime pattern.parsePattern(b));
 }
 
-fn segmentShapeEqual(segs_a: []const Segment, segs_b: []const Segment) bool {
+pub fn segmentShapeEqual(segs_a: []const Segment, segs_b: []const Segment) bool {
     if (segs_a.len != segs_b.len) return false;
     for (segs_a, segs_b) |sa, sb| {
         const tag_a = std.meta.activeTag(sa);

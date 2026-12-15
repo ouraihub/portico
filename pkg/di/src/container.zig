@@ -49,22 +49,13 @@ pub fn Container(comptime Beans: []const type, comptime Config: type) type {
 
         /// 按构造的逆序销毁。可重复调用。
         pub fn deinit(self: *Self) void {
-            if (comptime Beans.len == 0) {
-                self.* = undefined;
-                return;
-            }
             const order = comptime constructionOrder(Beans);
-
-            var i = self.built;
-            while (i > 0) {
-                i -= 1;
+            while (self.built > 0) {
+                self.built -= 1;
                 inline for (order, 0..) |bean_index, k| {
-                    if (k == i) destroyBean(Beans[bean_index], self);
+                    if (k == self.built) destroyBean(Beans[bean_index], self);
                 }
             }
-
-            self.built = 0;
-            self.* = undefined;
         }
 
         /// 取得 Bean 的指针。指针指向容器字段，在容器生命周期内稳定。

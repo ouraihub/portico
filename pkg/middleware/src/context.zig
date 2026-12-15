@@ -15,6 +15,8 @@ pub const Context = struct {
     allocator: std.mem.Allocator,
     shutdown: ?*base.Shutdown = null,
     io: std.Io,
+    /// 由 Chain 管理。每个 continuation 在同一链中只能进入一次。
+    chain_step: usize = 0,
 };
 
 pub const TraceStorage = struct {

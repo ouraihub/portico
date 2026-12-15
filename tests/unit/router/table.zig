@@ -146,6 +146,38 @@ test "method not allowed lists allowed methods" {
     try testing.expectEqualStrings("GET, POST", formatAllow(m.allowed, &buf));
 }
 
+test "same shape selects method and binds its parameter regardless of declaration order" {
+    const entries = [_]Entry{
+        entryOf(.PATCH, "/users/{user_id}"),
+        entryOf(.GET, "/users/{id}"),
+        entryOf(.DELETE, "/users/{key}"),
+        entryOf(.POST, "/users/{*rest}"),
+        entryOf(.GET, "/users/me"),
+    };
+    const reversed = [_]Entry{ entries[4], entries[3], entries[2], entries[1], entries[0] };
+    for ([_][]const Entry{ &entries, &reversed }) |routes| {
+        var table = try newTable(routes);
+        defer table.deinit();
+        var params: [max_params]Param = undefined;
+        var allowed: [max_allowed]Method = undefined;
+        for (entries[0..3], [_][]const u8{ "user_id", "id", "key" }) |expected, name| {
+            const hit = table.match(expected.method, "/users/42", &params, &allowed);
+            try testing.expectEqual(MatchKind.found, hit.kind);
+            try testing.expectEqual(expected.method, hit.entry.?.method);
+            try testing.expectEqualStrings(expected.template, hit.template);
+            try testing.expectEqualStrings(name, hit.params[0].name);
+            try testing.expectEqualStrings("42", hit.params[0].value);
+        }
+        const invalid = table.match(.POST, "/users/42", &params, &allowed);
+        try testing.expectEqual(MatchKind.method_not_allowed, invalid.kind);
+        try testing.expectEqualSlices(Method, &.{ .GET, .DELETE, .PATCH }, invalid.allowed);
+        const literal = table.match(.PATCH, "/users/me", &params, &allowed);
+        try testing.expectEqual(MatchKind.method_not_allowed, literal.kind);
+        try testing.expectEqualSlices(Method, &.{.GET}, literal.allowed);
+        try testing.expectEqualStrings("rest", table.match(.POST, "/users/a/b", &params, &allowed).params[0].name);
+    }
+}
+
 test "allow header formatting single method" {
     const methods = [_]Method{.GET};
     var buf: [32]u8 = undefined;

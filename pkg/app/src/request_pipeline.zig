@@ -8,11 +8,39 @@ const log = @import("log");
 const Param = router.pattern.Param;
 const Entry = router.declaration.Entry;
 
+const ResponseState = struct {
+    const Phase = enum { pending, writing, sent, failed };
+
+    phase: Phase = .pending,
+    status: std.http.Status = .ok,
+
+    fn begin(self: *ResponseState, status: std.http.Status) void {
+        std.debug.assert(self.phase == .pending);
+        self.status = status;
+        self.phase = .writing;
+    }
+
+    fn finish(self: *ResponseState, req: *std.http.Server.Request, result: std.http.Server.Request.ExpectContinueError!void) void {
+        if (result) |_| {
+            self.phase = .sent;
+        } else |_| {
+            self.fail(req);
+        }
+    }
+
+    fn fail(self: *ResponseState, req: *std.http.Server.Request) void {
+        self.phase = .failed;
+        req.head.keep_alive = false;
+    }
+};
+
 /// 请求读取状态：把 `std.http.Server.Request` 适配成提取器需要的回调。
 const RequestState = struct {
     req: *std.http.Server.Request,
     head_bytes: []const u8,
     body_limit: usize,
+    reply: *ResponseState,
+
     fn header(ctx: *anyopaque, name: []const u8) ?[]const u8 {
         const self: *RequestState = @ptrCast(@alignCast(ctx));
         var it = std.http.HeaderIterator.init(self.head_bytes);
@@ -26,11 +54,17 @@ const RequestState = struct {
         const self: *RequestState = @ptrCast(@alignCast(ctx));
 
         var buf: [4096]u8 = undefined;
-        const body_reader = self.req.readerExpectContinue(&buf) catch return error.BadRequest;
-        return body_reader.allocRemaining(allocator, .limited(self.body_limit)) catch |err| switch (err) {
-            error.OutOfMemory => return error.OutOfMemory,
-            error.StreamTooLong => return error.PayloadTooLarge,
-            else => return error.BadRequest,
+        const body_reader = self.req.readerExpectContinue(&buf) catch |err| {
+            if (err == error.WriteFailed) self.reply.fail(self.req);
+            return error.BadRequest;
+        };
+        return body_reader.allocRemaining(allocator, .limited(self.body_limit)) catch |err| {
+            self.req.head.keep_alive = false;
+            return switch (err) {
+                error.OutOfMemory => error.OutOfMemory,
+                error.StreamTooLong => error.PayloadTooLarge,
+                else => error.BadRequest,
+            };
         };
     }
 };
@@ -46,7 +80,7 @@ pub const CallInfo = struct {
     req: *std.http.Server.Request,
     params: []const Param,
     template: []const u8,
-    /// handler 是否已经写过响应。M3 的返回值分派会设置它。
+    /// 保留给直接使用 CallInfo 的调用方。框架响应状态由请求管线管理。
     written: bool = false,
 };
 
@@ -55,7 +89,6 @@ pub const CallInfo = struct {
 const Problem = struct {
     entry: ?core.ErrorEntry = null,
     validation: core.ValidationErrors = .{},
-    status: std.http.Status = .ok,
 };
 
 pub fn Pipeline(comptime State: type, comptime middleware: []const type, comptime request_logging: bool, comptime quiet_routes: []const []const u8) type {
@@ -75,11 +108,12 @@ pub fn Pipeline(comptime State: type, comptime middleware: []const type, comptim
             else
                 null;
 
+            var reply: ResponseState = .{};
             const original = req.head_buffer;
             // The HTTP reader reuses this buffer while reading the body.
             const head = if (entry.consumes_body) arena.dupe(u8, original) catch {
                 var buf: [256]u8 = undefined;
-                return response.writeError(req, error.OutOfMemory, "", &buf);
+                return writeFailure(req, &reply, response.entryOf(error.OutOfMemory), "", &.{}, &buf);
             } else original;
             var stable_params: [router.table.max_params]Param = undefined;
             const routed_params = if (entry.consumes_body) blk: {
@@ -90,7 +124,7 @@ pub fn Pipeline(comptime State: type, comptime middleware: []const type, comptim
                 break :blk stable_params[0..params.len];
             } else params;
             const target_offset = @intFromPtr(req.head.target.ptr) - @intFromPtr(original.ptr);
-            var req_state: RequestState = .{ .req = req, .head_bytes = head, .body_limit = self.server.opts.body_limit };
+            var req_state: RequestState = .{ .req = req, .head_bytes = head, .body_limit = self.server.opts.body_limit, .reply = &reply };
             var problem: Problem = .{};
             const parts: extract.Parts = .{
                 .params = routed_params,
@@ -119,6 +153,7 @@ pub fn Pipeline(comptime State: type, comptime middleware: []const type, comptim
                 .arena = arena,
                 .trace = &trace,
                 .problem = &problem,
+                .reply = &reply,
             };
 
             var chain_ctx: middleware_mod.Context = .{
@@ -132,29 +167,61 @@ pub fn Pipeline(comptime State: type, comptime middleware: []const type, comptim
                 .trace_storage = &trace,
             };
 
-            const result = runChain(&leaf, &chain_ctx);
-
             const method = chain_ctx.method;
-            const trace_id = if (trace.set) trace.hex[0..32] else "";
-            if (result) |_| {
-                if (start) |t| logRequest(self, t, trace, method, template, problem.status, null);
-            } else |err| {
-                const entry_out = problem.entry orelse response.entryOf(err);
-                if (start) |t| logRequest(self, t, trace, method, template, entry_out.status, err);
-                // Keep the status and trace even if the detailed error does not fit.
-                const buf = arena.alloc(u8, response.max_error_body) catch {
-                    var small: [256]u8 = undefined;
-                    return response.writeProblem(req, entry_out, trace_id, &.{}, &.{}, &small);
-                };
-                response.writeProblem(req, entry_out, trace_id, problem.validation.slice(), &.{}, buf);
+            const chain_error: ?response.Error = if (runChain(&leaf, &chain_ctx)) |_| null else |err| err;
+            const after_response = reply.phase == .sent;
+            var response_error: ?response.Error = null;
+            if (reply.phase == .pending) {
+                const err = chain_error orelse error.Internal;
+                const entry_out = if (problem.entry) |mapped|
+                    if (response.carrierOf(mapped.status) == err) mapped else response.entryOf(err)
+                else
+                    response.entryOf(err);
+                response_error = err;
+                const trace_id = if (trace.set) trace.hex[0..32] else "";
+                var small: [256]u8 = undefined;
+                const buf = arena.alloc(u8, response.max_error_body) catch &small;
+                writeFailure(req, &reply, entry_out, trace_id, problem.validation.slice(), buf);
             }
+
+            if (start) |t| switch (reply.phase) {
+                .sent => {
+                    if (after_response) {
+                        if (chain_error) |err| requestLogger(self, trace).err("http.middleware.after_response_failed", .{
+                            .route = log.Safe{ .text = template },
+                            .status = @backingInt(reply.status),
+                            .error_name = log.Safe{ .text = @errorName(err) },
+                        });
+                    }
+                    logRequest(self, t, trace, method, template, reply.status, response_error);
+                },
+                .failed => requestLogger(self, trace).err("http.response.write_failed", .{
+                    .method = method,
+                    .route = log.Safe{ .text = template },
+                }),
+                .pending, .writing => unreachable,
+            };
+        }
+
+        fn writeFailure(req: *std.http.Server.Request, reply: *ResponseState, entry: core.ErrorEntry, trace_id: []const u8, fields: []const core.FieldError, buf: []u8) void {
+            if (req.head.expect != null) {
+                // 拒绝尚未读入的请求体时，直接发送最终状态并关闭连接。
+                req.head.expect = null;
+                req.head.keep_alive = false;
+            }
+            reply.begin(entry.status);
+            reply.finish(req, response.problem.sendProblem(req, entry, trace_id, fields, &.{}, buf));
+        }
+
+        fn requestLogger(self: *State, trace: middleware_mod.TraceStorage) log.Logger {
+            return if (trace.set) self.logger.withTrace(.{ .bytes = trace.bytes, .set = true }) else self.logger;
         }
 
         fn logRequest(self: *State, start: std.Io.Clock.Timestamp, trace: middleware_mod.TraceStorage, method: std.http.Method, template: []const u8, status: std.http.Status, err: ?response.Error) void {
             if (@backingInt(status) < 400) {
                 inline for (quiet_routes) |route| if (std.mem.eql(u8, route, template)) return;
             }
-            const logger = if (trace.set) self.logger.withTrace(.{ .bytes = trace.bytes, .set = true }) else self.logger;
+            const logger = requestLogger(self, trace);
             const fields = .{
                 .method = method,
                 .route = log.Safe{ .text = template },
@@ -185,6 +252,7 @@ pub fn Pipeline(comptime State: type, comptime middleware: []const type, comptim
             arena: std.mem.Allocator,
             trace: *middleware_mod.TraceStorage,
             problem: *Problem,
+            reply: *ResponseState,
 
             /// 中间件链尾。无法从 `*Context` 反查 `leaf`，
             /// 因此由 `runChain` 通过 `Context.user_data` 传递。
@@ -201,6 +269,7 @@ pub fn Pipeline(comptime State: type, comptime middleware: []const type, comptim
                     self.arena,
                     self.trace,
                     self.problem,
+                    self.reply,
                 );
             }
         };
@@ -226,6 +295,7 @@ pub fn Pipeline(comptime State: type, comptime middleware: []const type, comptim
             arena: std.mem.Allocator,
             trace: *middleware_mod.TraceStorage,
             problem: *Problem,
+            reply: *ResponseState,
         ) response.Error!void {
             var outcome: router.declaration.CallOutcome = .{};
             entry.caller(&self.container, entry, req, params, template, parts, &outcome);
@@ -273,12 +343,15 @@ pub fn Pipeline(comptime State: type, comptime middleware: []const type, comptim
                 n += 1;
             }
 
-            problem.status = writer.status orelse .ok;
-            req.respond(writer.bytes(), .{
-                .status = problem.status,
+            const status = writer.status orelse .ok;
+            if (status.class() == .informational) return error.Internal;
+            reply.begin(status);
+            reply.finish(req, req.respond(writer.bytes(), .{
+                .status = status,
                 .keep_alive = req.head.keep_alive,
                 .extra_headers = headers[0..n],
-            }) catch {};
+            }));
+            if (reply.phase == .failed) return error.Internal;
         }
     };
 }

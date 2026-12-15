@@ -160,6 +160,10 @@ pub const MySqlDb = struct {
 
         pub fn rollback(self: *Tx) Error!void {
             if (self.finished) return error.InvalidConfiguration;
+            self.rollbackActive();
+        }
+
+        fn rollbackActive(self: *Tx) void {
             self.db.control(self.mc.conn, "ROLLBACK", false) catch {
                 self.mc.conn.connected = false;
             };
@@ -167,7 +171,7 @@ pub const MySqlDb = struct {
         }
 
         pub fn deinit(self: *Tx) void {
-            self.rollback();
+            if (!self.finished) self.rollbackActive();
             self.mc.deinit(self.db.io);
             self.* = undefined;
         }

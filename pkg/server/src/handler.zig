@@ -39,6 +39,8 @@ pub const FixedHandler = struct {
             .extra_headers = &.{
                 .{ .name = "content-type", .value = "text/plain; charset=utf-8" },
             },
-        }) catch {};
+        }) catch {
+            req.head.keep_alive = false;
+        };
     }
 };
