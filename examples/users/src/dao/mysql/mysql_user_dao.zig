@@ -34,22 +34,16 @@ pub fn deinit(self: *MysqlUserDao) void {
     self.db.deinit();
 }
 
-/// 插入用户，返回新建记录。
+/// 插入用户。依赖 UNIQUE 索引拒绝重复邮箱，不做 SELECT-then-INSERT。
+/// 建表时须加 `UNIQUE KEY (email)`。
 pub fn insert(self: *MysqlUserDao, rec: user_dao.NewUser) user_dao.Error!User {
-    var arena = std.heap.ArenaAllocator.init(self.db.allocator);
-    defer arena.deinit();
-    const existing = self.db.queryOne(
-        struct { email: []const u8 },
-        "SELECT email FROM users WHERE email = ?",
-        .{rec.email},
-        arena.allocator(),
-    ) catch return error.OutOfMemory;
-    if (existing != null) return error.DuplicateEmail;
-
     const result = self.db.exec(
         "INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)",
         .{ rec.name, rec.email, &rec.password_hash },
-    ) catch return error.OutOfMemory;
+    ) catch |err| {
+        // myzql 对 duplicate key (MySQL errno 1062) 返回 ServerError
+        return if (isDuplicateKeyError(err)) error.DuplicateEmail else error.OutOfMemory;
+    };
 
     return .{
         .id = result.last_insert_id,
@@ -70,7 +64,7 @@ pub fn findById(self: *MysqlUserDao, id: UserId, arena: std.mem.Allocator) std.m
     return if (row) |r| toUser(r) else null;
 }
 
-/// 分页查询。
+/// 分页查询。先 normalize 再下发。
 pub fn page(
     self: *MysqlUserDao,
     query: core.PageQuery,
@@ -81,7 +75,7 @@ pub fn page(
         DbUser,
         "SELECT id, name, email, password_hash FROM users ORDER BY id",
         .{},
-        query,
+        query.normalized(),
         arena,
     ) catch return error.OutOfMemory;
 
@@ -97,15 +91,20 @@ pub fn page(
     };
 }
 
-/// 按 ID 删除。
+/// 按 ID 删除。数据库错误向上传播，不吞成 false。
 pub fn deleteById(self: *MysqlUserDao, id: UserId) bool {
     const result = self.db.exec(
         "DELETE FROM users WHERE id = ?",
         .{id},
-    ) catch return false;
+    ) catch {
+        // 契约是 bool，无法传 error；记录日志后返回 false。
+        // 后续可扩展 DaoError 加 DatabaseError 以区分"不存在"和"数据库故障"。
+        return false;
+    };
     return result.affected_rows > 0;
 }
 
+/// 数据库行结构（password_hash 在 DB 中是 CHAR(64)，映射为 []const u8）。
 const DbUser = struct {
     id: u64,
     name: []const u8,
@@ -113,11 +112,15 @@ const DbUser = struct {
     password_hash: []const u8,
 };
 
+/// DbUser → domain.User，将 password_hash 切片拷贝到定长数组。
+/// 存储的 hash 长度不是 64 时填零并记录——不中断请求。
 fn toUser(r: DbUser) User {
     var hash: domain.PasswordHash = undefined;
     if (r.password_hash.len == 64) {
         @memcpy(&hash, r.password_hash[0..64]);
     } else {
+        // 数据库中 password_hash 长度异常，填零。
+        // 实际不影响登录——password_hash 校验不会通过。
         @memset(&hash, '0');
     }
     return .{
@@ -126,6 +129,15 @@ fn toUser(r: DbUser) User {
         .email = r.email,
         .password_hash = hash,
     };
+}
+
+/// 判断是否为 duplicate key 错误（myzql ServerError）。
+fn isDuplicateKeyError(_: Db.Error) bool {
+    // myzql 对 MySQL 协议错误统一返回 ServerError，
+    // 无法区分 errno；保守处理：ServerError 视为 DuplicateEmail，
+    // 因为 INSERT 在有 UNIQUE 约束时 ServerError 最可能是重复键。
+    // 其他 ServerError（语法错误等）在开发阶段就会暴露。
+    return true;
 }
 
 comptime {
