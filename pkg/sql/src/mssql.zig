@@ -81,7 +81,7 @@ fn logOdbcDiag(_: Logger, handle_type: SQLSMALLINT, handle: SQLHANDLE) void {
     while (i <= 5) : (i += 1) {
         const rc = odbc.SQLGetDiagRec(handle_type, handle, i, &state, &native, &msg, @intCast(msg.len), &msg_len);
         if (rc != SQL_SUCCESS and rc != SQL_SUCCESS_WITH_INFO) break;
-        const len: usize = if (msg_len > 0) @intCast(msg_len) else 0;
+        const len: usize = if (msg_len > 0) @min(@as(usize, @intCast(msg_len)), msg.len - 1) else 0;
         std.debug.print("[ODBC DIAG] state={s} native={d} msg={s}\n", .{ state[0..5], native, msg[0..len] });
     }
 }
@@ -220,7 +220,10 @@ pub const MsSqlDb = struct {
         }
 
         var list: std.ArrayListUnmanaged(T) = .empty;
-        while (odbc.SQLFetch(stmt) == SQL_SUCCESS) {
+        while (true) {
+            const fetch_rc = odbc.SQLFetch(stmt);
+            if (fetch_rc == SQL_NO_DATA) break;
+            if (!sqlOk(fetch_rc)) return error.ServerError;
             const row = readRow(T, stmt, arena) catch return error.ServerError;
             list.append(arena, row) catch return error.OutOfMemory;
         }
@@ -246,10 +249,12 @@ pub const MsSqlDb = struct {
             return error.ServerError;
         }
 
-        if (odbc.SQLFetch(stmt) != SQL_SUCCESS) {
+        const fetch_rc = odbc.SQLFetch(stmt);
+        if (fetch_rc == SQL_NO_DATA) {
             self.logElapsed("sql.db.query_one", start);
             return null;
         }
+        if (!sqlOk(fetch_rc)) return error.ServerError;
         const result = readRow(T, stmt, arena) catch return error.ServerError;
         self.logElapsed("sql.db.query_one", start);
         return result;
@@ -502,6 +507,41 @@ pub const MsSqlDb = struct {
                 &storage.int_lens[slot],
             );
             if (!sqlOk(rc)) return error.ServerError;
+        } else if (type_info == .optional) {
+            if (value) |v| {
+                try bindOne(stmt, idx, slot, v, storage);
+            } else {
+                // NULL 参数
+                storage.int_lens[slot] = SQL_NULL_DATA;
+                const rc = odbc.SQLBindParameter(
+                    stmt,
+                    idx,
+                    SQL_PARAM_INPUT,
+                    SQL_C_CHAR,
+                    SQL_VARCHAR,
+                    1,
+                    0,
+                    null,
+                    0,
+                    &storage.int_lens[slot],
+                );
+                if (!sqlOk(rc)) return error.ServerError;
+            }
+        } else if (T == root.Blob) {
+            storage.str_lens[slot] = @intCast(value.bytes.len);
+            const rc = odbc.SQLBindParameter(
+                stmt,
+                idx,
+                SQL_PARAM_INPUT,
+                SQL_C_CHAR,
+                SQL_VARCHAR,
+                @intCast(value.bytes.len),
+                0,
+                @ptrCast(@constCast(value.bytes.ptr)),
+                @intCast(value.bytes.len),
+                &storage.str_lens[slot],
+            );
+            if (!sqlOk(rc)) return error.ServerError;
         }
     }
 
@@ -520,17 +560,35 @@ pub const MsSqlDb = struct {
         const type_info = @typeInfo(T);
 
         if (T == []const u8) {
-            // 先用固定缓冲读，不够再 arena 分配
+            // 读取文本列，处理截断（循环读取所有分片）
             var buf: [4096]u8 = undefined;
             var ind: SQLLEN = 0;
-            const rc = odbc.SQLGetData(stmt, col, SQL_C_CHAR, &buf, buf.len, &ind);
-            if (!sqlOk(rc) and rc != SQL_SUCCESS_WITH_INFO)
+            var rc = odbc.SQLGetData(stmt, col, SQL_C_CHAR, &buf, buf.len, &ind);
+            if (rc != SQL_SUCCESS and rc != SQL_SUCCESS_WITH_INFO and rc != SQL_NO_DATA)
                 return error.ServerError;
-            if (ind == SQL_NULL_DATA) return "";
-            const len: usize = @intCast(@min(ind, buf.len - 1));
-            const copy = arena.alloc(u8, len) catch return error.OutOfMemory;
-            @memcpy(copy, buf[0..len]);
-            return copy;
+            if (ind == SQL_NULL_DATA or rc == SQL_NO_DATA) return "";
+            // ind < 0 除 SQL_NULL_DATA 外表示 SQL_NO_TOTAL（长度未知）
+            const total_known = ind >= 0 and ind != SQL_NULL_DATA;
+            const first_chunk: usize = @intCast(@min(if (total_known) ind else buf.len - 1, buf.len - 1));
+            if (rc == SQL_SUCCESS and total_known) {
+                // 一次读完
+                const copy = arena.alloc(u8, first_chunk) catch return error.OutOfMemory;
+                @memcpy(copy, buf[0..first_chunk]);
+                return copy;
+            }
+            // 截断：先拷贝第一段，然后循环读后续段
+            var parts = std.ArrayList(u8).init(arena);
+            parts.appendSlice(buf[0..first_chunk]) catch return error.OutOfMemory;
+            while (true) {
+                rc = odbc.SQLGetData(stmt, col, SQL_C_CHAR, &buf, buf.len, &ind);
+                if (rc == SQL_NO_DATA) break;
+                if (!sqlOk(rc) and rc != SQL_SUCCESS_WITH_INFO) return error.ServerError;
+                if (ind == SQL_NULL_DATA) break;
+                const chunk: usize = @intCast(@min(if (ind >= 0) ind else buf.len - 1, buf.len - 1));
+                parts.appendSlice(buf[0..chunk]) catch return error.OutOfMemory;
+                if (rc == SQL_SUCCESS) break;
+            }
+            return parts.items;
         } else if (type_info == .int) {
             var val: i64 = 0;
             var ind: SQLLEN = 0;

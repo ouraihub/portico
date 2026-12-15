@@ -115,6 +115,7 @@ pub const MySqlDb = struct {
 
     pub fn page(self: *MySqlDb, comptime T: type, sql: []const u8, params: anytype, pq: core.PageQuery, arena: Allocator) Error!core.PageResult(T) {
         const start = Io.Clock.Timestamp.now(self.io, .awake);
+        const q = pq.normalized();
         var mc = try self.acquire();
         defer mc.deinit(self.io);
 
@@ -123,12 +124,12 @@ pub const MySqlDb = struct {
         const count = try self.read(struct { cnt: u64 }, true, mc.conn, count_sql, params, arena);
         const total = if (count) |c| c.cnt else 0;
         const records = if (total == 0) try arena.alloc(T, 0) else blk: {
-            const data_sql = try std.fmt.allocPrint(arena, "{s} LIMIT {d} OFFSET {d}", .{ sql, pq.page_size, pq.offset() });
+            const data_sql = try std.fmt.allocPrint(arena, "{s} LIMIT {d} OFFSET {d}", .{ sql, q.page_size, q.offset() });
             defer arena.free(data_sql);
             break :blk try self.read(T, false, mc.conn, data_sql, params, arena);
         };
         self.logElapsed("sql.db.page", start);
-        return .{ .records = records, .total = total, .page = pq.page, .page_size = pq.page_size };
+        return .{ .records = records, .total = total, .page = q.page, .page_size = q.page_size };
     }
 
     pub const Tx = struct {
