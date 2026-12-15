@@ -119,7 +119,7 @@ pub const SqliteDb = struct {
     /// 用 `errdefer tx.deinit()` 保证异常时自动回滚。
     pub const Tx = struct {
         db: *SqliteDb,
-        committed: bool = false,
+        finished: bool = false,
 
         /// 事务内查询多行。
         pub fn query(
@@ -129,6 +129,7 @@ pub const SqliteDb = struct {
             params: anytype,
             arena: Allocator,
         ) Error![]T {
+            if (self.finished) return error.InvalidConfiguration;
             return self.db.queryInner(T, sql, params, arena);
         }
 
@@ -140,6 +141,7 @@ pub const SqliteDb = struct {
             params: anytype,
             arena: Allocator,
         ) Error!?T {
+            if (self.finished) return error.InvalidConfiguration;
             return self.db.queryOneInner(T, sql, params, arena);
         }
 
@@ -149,23 +151,30 @@ pub const SqliteDb = struct {
             sql: []const u8,
             params: anytype,
         ) Error!root.ExecResult {
+            if (self.finished) return error.InvalidConfiguration;
             return self.db.execInner(sql, params);
         }
 
         pub fn commit(self: *Tx) Error!void {
+            if (self.finished) return error.InvalidConfiguration;
             try sqliteExec(self.db.handle, "COMMIT");
-            self.committed = true;
+            self.finished = true;
         }
 
-        /// Best-effort rollback. The transaction still owns the lock until deinit.
-        pub fn rollback(self: *Tx) void {
+        /// 显式回滚。
+        pub fn rollback(self: *Tx) Error!void {
+            if (self.finished) return error.InvalidConfiguration;
             if (sqlite.sqlite3_get_autocommit(self.db.handle) == 0)
                 sqliteExec(self.db.handle, "ROLLBACK") catch {};
+            self.finished = true;
         }
 
-        /// 未提交时自动回滚，释放互斥锁。
+        /// 未提交/回滚时自动回滚，释放互斥锁。
         pub fn deinit(self: *Tx) void {
-            if (!self.committed) self.rollback();
+            if (!self.finished) {
+                if (sqlite.sqlite3_get_autocommit(self.db.handle) == 0)
+                    sqliteExec(self.db.handle, "ROLLBACK") catch {};
+            }
             self.db.mutex.unlock(self.db.io);
         }
     };

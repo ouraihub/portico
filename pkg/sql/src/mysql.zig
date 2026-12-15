@@ -138,29 +138,28 @@ pub const MySqlDb = struct {
         finished: bool = false,
 
         pub fn query(self: *Tx, comptime T: type, sql: []const u8, params: anytype, arena: Allocator) Error![]T {
-            if (self.finished) return error.ConnectionError;
+            if (self.finished) return error.InvalidConfiguration;
             return self.db.read(T, false, self.mc.conn, sql, params, arena);
         }
 
         pub fn queryOne(self: *Tx, comptime T: type, sql: []const u8, params: anytype, arena: Allocator) Error!?T {
-            if (self.finished) return error.ConnectionError;
+            if (self.finished) return error.InvalidConfiguration;
             return self.db.read(T, true, self.mc.conn, sql, params, arena);
         }
 
         pub fn exec(self: *Tx, sql: []const u8, params: anytype) Error!root.ExecResult {
-            if (self.finished) return error.ConnectionError;
+            if (self.finished) return error.InvalidConfiguration;
             return self.db.execOn(self.mc.conn, sql, params);
         }
 
         pub fn commit(self: *Tx) Error!void {
-            if (self.finished) return error.ConnectionError;
+            if (self.finished) return error.InvalidConfiguration;
             try self.db.control(self.mc.conn, "COMMIT", false);
             self.finished = true;
         }
 
-        pub fn rollback(self: *Tx) void {
-            if (self.finished) return;
-            // Even a server ERR packet on ROLLBACK leaves session state uncertain.
+        pub fn rollback(self: *Tx) Error!void {
+            if (self.finished) return error.InvalidConfiguration;
             self.db.control(self.mc.conn, "ROLLBACK", false) catch {
                 self.mc.conn.connected = false;
             };

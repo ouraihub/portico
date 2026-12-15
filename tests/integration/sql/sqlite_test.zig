@@ -250,3 +250,75 @@ test "sqlite: mapper findById insert deleteById" {
     const gone = try mapper.findById(@intCast(new_id), arena.allocator());
     try testing.expect(gone == null);
 }
+
+test "sqlite: mapper updateById" {
+    var db = try freshDb();
+    defer db.deinit();
+
+    var mapper = UserMapper.init(&db);
+    const id: i64 = @intCast(try mapper.insert(.{ "Before", "before@x.io" }));
+
+    // 更新
+    const affected = try mapper.updateById(id, .{ "After", "after@x.io" });
+    try testing.expectEqual(@as(u64, 1), affected);
+
+    // 验证
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const u = (try mapper.findById(id, arena.allocator())).?;
+    try testing.expectEqualStrings("After", u.name);
+    try testing.expectEqualStrings("after@x.io", u.email);
+
+    // 不存在的 ID 返回 0 行
+    const zero = try mapper.updateById(99999, .{ "X", "x@x.io" });
+    try testing.expectEqual(@as(u64, 0), zero);
+}
+
+test "sqlite: mapper findAll" {
+    var db = try freshDb();
+    defer db.deinit();
+
+    var mapper = UserMapper.init(&db);
+
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+
+    // 空表
+    const empty = try mapper.findAll(arena.allocator());
+    try testing.expectEqual(@as(usize, 0), empty.len);
+
+    // 插入后
+    _ = try mapper.insert(.{ "Alice", "a@x.io" });
+    _ = try mapper.insert(.{ "Bob", "b@x.io" });
+    const all = try mapper.findAll(arena.allocator());
+    try testing.expectEqual(@as(usize, 2), all.len);
+}
+
+test "sqlite: mapper findPage" {
+    var db = try freshDb();
+    defer db.deinit();
+
+    var mapper = UserMapper.init(&db);
+    _ = try mapper.insert(.{ "A", "a@x.io" });
+    _ = try mapper.insert(.{ "B", "b@x.io" });
+    _ = try mapper.insert(.{ "C", "c@x.io" });
+
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const core = @import("core");
+
+    // 第一页
+    const p1 = try mapper.findPage(core.PageQuery{ .page = 1, .page_size = 2 }, arena.allocator());
+    try testing.expectEqual(@as(usize, 3), p1.total);
+    try testing.expectEqual(@as(usize, 2), p1.records.len);
+
+    // 第二页
+    const p2 = try mapper.findPage(core.PageQuery{ .page = 2, .page_size = 2 }, arena.allocator());
+    try testing.expectEqual(@as(usize, 3), p2.total);
+    try testing.expectEqual(@as(usize, 1), p2.records.len);
+
+    // 越界页
+    const p3 = try mapper.findPage(core.PageQuery{ .page = 99, .page_size = 2 }, arena.allocator());
+    try testing.expectEqual(@as(usize, 3), p3.total);
+    try testing.expectEqual(@as(usize, 0), p3.records.len);
+}

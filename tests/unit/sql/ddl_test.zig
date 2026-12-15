@@ -28,7 +28,7 @@ test "mysql: create table" {
             "age INT NOT NULL, " ++
             "active TINYINT(1) NOT NULL DEFAULT 0, " ++
             "password_hash CHAR(64) NOT NULL, " ++
-            "bio VARCHAR(255) NOT NULL NULL" ++
+            "bio VARCHAR(255) NULL" ++
             ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
         ddl.create,
     );
@@ -56,7 +56,7 @@ test "sqlite: create table" {
             "age INTEGER NOT NULL, " ++
             "active INTEGER NOT NULL DEFAULT 0, " ++
             "password_hash TEXT NOT NULL, " ++
-            "bio TEXT NOT NULL NULL" ++
+            "bio TEXT NULL" ++
             ")",
         ddl.create,
     );
@@ -72,15 +72,15 @@ test "sqlite: truncate uses DELETE" {
 test "mssql: create table" {
     const ddl = sql.Table(User, .mssql);
     try testing.expectEqualStrings(
-        "CREATE TABLE IF NOT EXISTS users (" ++
+        "IF OBJECT_ID(N'users', N'U') IS NULL BEGIN CREATE TABLE users (" ++
             "id BIGINT NOT NULL IDENTITY(1,1) PRIMARY KEY, " ++
             "name VARCHAR(255) NOT NULL, " ++
             "email VARCHAR(255) NOT NULL, " ++
             "age INT NOT NULL, " ++
             "active BIT NOT NULL DEFAULT 0, " ++
             "password_hash CHAR(64) NOT NULL, " ++
-            "bio VARCHAR(255) NOT NULL NULL" ++
-            ")",
+            "bio VARCHAR(255) NULL" ++
+            ") END",
         ddl.create,
     );
 }

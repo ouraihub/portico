@@ -96,13 +96,13 @@ pub fn Mapper(comptime Entity: type, comptime backend: Backend) type {
             return self.db.query(Entity, em.select_all, .{}, arena);
         }
 
-        /// 分页查询。
+        /// 分页查询（默认按主键排序，确保分页结果确定性）。
         pub fn findPage(
             self: Self,
             pq: @import("core").PageQuery,
             arena: std.mem.Allocator,
         ) DbType.Error!@import("core").PageResult(Entity) {
-            return self.db.page(Entity, em.select_all, .{}, pq, arena);
+            return self.db.page(Entity, em.select_all ++ " ORDER BY " ++ em.primary_key_name, .{}, pq, arena);
         }
 
         /// INSERT（跳过主键，自增）。返回 last_insert_id。
@@ -234,6 +234,7 @@ fn entityMeta(comptime Entity: type, comptime backend: Backend) type {
     const non_pk_sets = comptime setClause(all_names, pk);
 
     return struct {
+        pub const primary_key_name: []const u8 = pk;
         pub const PkType = all_types[pk_idx];
         pub const InsertTuple = @Tuple(InsertTypes);
         pub const UpdateTuple = @Tuple(UpdateTypes);
@@ -260,7 +261,7 @@ fn entityMeta(comptime Entity: type, comptime backend: Backend) type {
         /// 在 InsertTuple 末尾追加主键值，构成 UpdateTuple。
         pub fn appendPk(values: InsertTuple, id: PkType) UpdateTuple {
             var result: UpdateTuple = undefined;
-            const n = @typeInfo(InsertTuple).@"struct".fields.len;
+            const n = @typeInfo(InsertTuple).@"struct".field_names.len;
             inline for (0..n) |i| {
                 result[i] = values[i];
             }
@@ -382,35 +383,56 @@ fn buildCreate(
     comptime backend: Backend,
 ) []const u8 {
     comptime {
-        var sql_str: []const u8 = "CREATE TABLE IF NOT EXISTS " ++ tbl ++ " (";
+        // SQL Server 不支持 IF NOT EXISTS，用 IF OBJECT_ID 包裹
+        var sql_str: []const u8 = if (backend == .mssql)
+            "IF OBJECT_ID(N'" ++ tbl ++ "', N'U') IS NULL BEGIN CREATE TABLE " ++ tbl ++ " ("
+        else
+            "CREATE TABLE IF NOT EXISTS " ++ tbl ++ " (";
         for (names, types, 0..) |name, T, i| {
             if (i > 0) sql_str = sql_str ++ ", ";
-            sql_str = sql_str ++ name ++ " " ++ columnType(T, name, pk, backend);
+            sql_str = sql_str ++ name ++ " " ++ columnDef(T, name, pk, backend);
         }
         sql_str = sql_str ++ ")";
         // MySQL 默认 utf8mb4
         if (backend == .mysql) {
             sql_str = sql_str ++ " ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
         }
+        if (backend == .mssql) {
+            sql_str = sql_str ++ " END";
+        }
         return sql_str;
     }
 }
 
-fn columnType(
+/// 生成完整列定义（base type + nullability）。
+fn columnDef(
     comptime T: type,
     comptime name: []const u8,
     comptime pk: []const u8,
     comptime backend: Backend,
 ) []const u8 {
-    const is_pk = std.mem.eql(u8, name, pk);
-
-    // 可选类型：去掉 optional 包装
     const info = @typeInfo(T);
     if (info == .optional) {
-        return columnType(info.optional.child, name, pk, backend) ++ " NULL";
+        // optional → base type WITHOUT "NOT NULL"，加 "NULL"
+        return baseColumnType(info.optional.child, name, pk, backend, true);
     }
+    return baseColumnType(T, name, pk, backend, false);
+}
 
-    // 主键整型
+/// 生成列的 SQL 类型声明。nullable=true 时省略 NOT NULL、加 NULL。
+fn baseColumnType(
+    comptime T: type,
+    comptime name: []const u8,
+    comptime pk: []const u8,
+    comptime backend: Backend,
+    comptime nullable: bool,
+) []const u8 {
+    const is_pk = std.mem.eql(u8, name, pk);
+    const info = @typeInfo(T);
+    const not_null: []const u8 = if (nullable) "" else " NOT NULL";
+    const null_suffix: []const u8 = if (nullable) " NULL" else "";
+
+    // 主键整型（主键始终 NOT NULL，忽略 nullable）
     if (is_pk) {
         if (T == u64 or T == i64 or T == u32 or T == i32) {
             return switch (backend) {
@@ -422,45 +444,45 @@ fn columnType(
     }
 
     // 整型
-    if (T == u8 or T == i8) return "TINYINT NOT NULL";
-    if (T == u16 or T == i16) return "SMALLINT NOT NULL";
-    if (T == u32 or T == i32) return if (backend == .sqlite) "INTEGER NOT NULL" else "INT NOT NULL";
+    if (T == u8 or T == i8) return "TINYINT" ++ not_null ++ null_suffix;
+    if (T == u16 or T == i16) return "SMALLINT" ++ not_null ++ null_suffix;
+    if (T == u32 or T == i32) return if (backend == .sqlite) "INTEGER" ++ not_null ++ null_suffix else "INT" ++ not_null ++ null_suffix;
     if (T == u64 or T == i64) return switch (backend) {
-        .mysql, .mssql => "BIGINT NOT NULL",
-        .sqlite => "INTEGER NOT NULL",
+        .mysql, .mssql => "BIGINT" ++ not_null ++ null_suffix,
+        .sqlite => "INTEGER" ++ not_null ++ null_suffix,
     };
 
     // 浮点
-    if (T == f32) return "FLOAT NOT NULL";
-    if (T == f64) return "DOUBLE NOT NULL";
+    if (T == f32) return "FLOAT" ++ not_null ++ null_suffix;
+    if (T == f64) return "DOUBLE" ++ not_null ++ null_suffix;
 
     // 布尔
     if (T == bool) return switch (backend) {
-        .mysql => "TINYINT(1) NOT NULL DEFAULT 0",
-        .sqlite => "INTEGER NOT NULL DEFAULT 0",
-        .mssql => "BIT NOT NULL DEFAULT 0",
+        .mysql => "TINYINT(1)" ++ not_null ++ " DEFAULT 0" ++ null_suffix,
+        .sqlite => "INTEGER" ++ not_null ++ " DEFAULT 0" ++ null_suffix,
+        .mssql => "BIT" ++ not_null ++ " DEFAULT 0" ++ null_suffix,
     };
 
     // 字符串切片 → VARCHAR
     if (T == []const u8) return switch (backend) {
-        .mysql, .mssql => "VARCHAR(255) NOT NULL",
-        .sqlite => "TEXT NOT NULL",
+        .mysql, .mssql => "VARCHAR(255)" ++ not_null ++ null_suffix,
+        .sqlite => "TEXT" ++ not_null ++ null_suffix,
     };
 
     // 定长数组 [N]u8 → CHAR(N)
     if (info == .array and info.array.child == u8) {
         const len = info.array.len;
         return switch (backend) {
-            .mysql, .mssql => std.fmt.comptimePrint("CHAR({d}) NOT NULL", .{len}),
-            .sqlite => "TEXT NOT NULL",
+            .mysql, .mssql => std.fmt.comptimePrint("CHAR({d})", .{len}) ++ not_null ++ null_suffix,
+            .sqlite => "TEXT" ++ not_null ++ null_suffix,
         };
     }
 
     // Blob
     if (T == Blob) return switch (backend) {
-        .mysql => "BLOB NOT NULL",
-        .sqlite => "BLOB NOT NULL",
-        .mssql => "VARBINARY(MAX) NOT NULL",
+        .mysql => "BLOB" ++ not_null ++ null_suffix,
+        .sqlite => "BLOB" ++ not_null ++ null_suffix,
+        .mssql => "VARBINARY(MAX)" ++ not_null ++ null_suffix,
     };
 
     @compileError("Table: unsupported field type " ++ @typeName(T) ++ " for column '" ++ name ++ "'");
