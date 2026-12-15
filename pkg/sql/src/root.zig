@@ -318,3 +318,139 @@ fn setClause(
         return r;
     }
 }
+
+// ── DDL：编译期建表/删表 ─────────────────────────────────────────────
+
+/// 编译期 DDL 生成器。从实体结构体生成跨后端的 CREATE TABLE / DROP TABLE。
+///
+///     const ddl = sql.Table(User, .mysql);
+///     try db.exec(ddl.create, .{});         // CREATE TABLE IF NOT EXISTS ...
+///     try db.exec(ddl.drop, .{});           // DROP TABLE IF EXISTS ...
+///     try db.exec(ddl.truncate, .{});       // TRUNCATE / DELETE FROM
+pub fn Table(comptime Entity: type, comptime backend: Backend) type {
+    if (!@hasDecl(Entity, "table"))
+        @compileError(@typeName(Entity) ++ " 缺少 pub const table");
+
+    const info = @typeInfo(Entity).@"struct";
+    const tbl: []const u8 = Entity.table;
+    const pk: []const u8 = if (@hasDecl(Entity, "primary_key"))
+        Entity.primary_key
+    else
+        "id";
+
+    return struct {
+        pub const create: []const u8 = buildCreate(
+            info.field_names,
+            info.field_types,
+            tbl,
+            pk,
+            backend,
+        );
+
+        pub const drop: []const u8 = "DROP TABLE IF EXISTS " ++ tbl;
+
+        pub const truncate: []const u8 = if (backend == .sqlite)
+            "DELETE FROM " ++ tbl
+        else
+            "TRUNCATE TABLE " ++ tbl;
+    };
+}
+
+fn buildCreate(
+    comptime names: []const []const u8,
+    comptime types: []const type,
+    comptime tbl: []const u8,
+    comptime pk: []const u8,
+    comptime backend: Backend,
+) []const u8 {
+    comptime {
+        var sql_str: []const u8 = "CREATE TABLE IF NOT EXISTS " ++ tbl ++ " (";
+        for (names, types, 0..) |name, T, i| {
+            if (i > 0) sql_str = sql_str ++ ", ";
+            sql_str = sql_str ++ name ++ " " ++ columnType(T, name, pk, backend);
+        }
+        sql_str = sql_str ++ ")";
+        // MySQL 默认 utf8mb4
+        if (backend == .mysql) {
+            sql_str = sql_str ++ " ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
+        }
+        return sql_str;
+    }
+}
+
+fn columnType(
+    comptime T: type,
+    comptime name: []const u8,
+    comptime pk: []const u8,
+    comptime backend: Backend,
+) []const u8 {
+    const is_pk = std.mem.eql(u8, name, pk);
+
+    // 可选类型：去掉 optional 包装
+    const info = @typeInfo(T);
+    if (info == .optional) {
+        return columnType(info.optional.child, name, pk, backend) ++ " NULL";
+    }
+
+    // 主键整型
+    if (is_pk) {
+        if (T == u64 or T == i64 or T == u32 or T == i32) {
+            return switch (backend) {
+                .mysql => intKeyword(T) ++ " NOT NULL AUTO_INCREMENT PRIMARY KEY",
+                .sqlite => "INTEGER PRIMARY KEY",
+                .mssql => intKeyword(T) ++ " NOT NULL IDENTITY(1,1) PRIMARY KEY",
+            };
+        }
+    }
+
+    // 整型
+    if (T == u8 or T == i8) return "TINYINT NOT NULL";
+    if (T == u16 or T == i16) return "SMALLINT NOT NULL";
+    if (T == u32 or T == i32) return if (backend == .sqlite) "INTEGER NOT NULL" else "INT NOT NULL";
+    if (T == u64 or T == i64) return switch (backend) {
+        .mysql, .mssql => "BIGINT NOT NULL",
+        .sqlite => "INTEGER NOT NULL",
+    };
+
+    // 浮点
+    if (T == f32) return "FLOAT NOT NULL";
+    if (T == f64) return "DOUBLE NOT NULL";
+
+    // 布尔
+    if (T == bool) return switch (backend) {
+        .mysql => "TINYINT(1) NOT NULL DEFAULT 0",
+        .sqlite => "INTEGER NOT NULL DEFAULT 0",
+        .mssql => "BIT NOT NULL DEFAULT 0",
+    };
+
+    // 字符串切片 → VARCHAR
+    if (T == []const u8) return switch (backend) {
+        .mysql, .mssql => "VARCHAR(255) NOT NULL",
+        .sqlite => "TEXT NOT NULL",
+    };
+
+    // 定长数组 [N]u8 → CHAR(N)
+    if (info == .array and info.array.child == u8) {
+        const len = info.array.len;
+        return switch (backend) {
+            .mysql, .mssql => std.fmt.comptimePrint("CHAR({d}) NOT NULL", .{len}),
+            .sqlite => "TEXT NOT NULL",
+        };
+    }
+
+    // Blob
+    if (T == Blob) return switch (backend) {
+        .mysql => "BLOB NOT NULL",
+        .sqlite => "BLOB NOT NULL",
+        .mssql => "VARBINARY(MAX) NOT NULL",
+    };
+
+    @compileError("Table: unsupported field type " ++ @typeName(T) ++ " for column '" ++ name ++ "'");
+}
+
+fn intKeyword(comptime T: type) []const u8 {
+    if (T == u64 or T == i64) return "BIGINT";
+    if (T == u32 or T == i32) return "INT";
+    if (T == u16 or T == i16) return "SMALLINT";
+    return "INT";
+}

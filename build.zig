@@ -256,6 +256,16 @@ pub fn build(b: *std.Build) void {
         _ = addTestRun(b, driver_step, "test-sql-driver-run", driver);
         sql_test_step.dependOn(driver_step);
 
+        // DDL generation tests (offline, no database needed)
+        const ddl_test = b.createModule(.{
+            .root_source_file = b.path("tests/unit/sql/ddl_test.zig"),
+            .target = target,
+            .optimize = optimize,
+        });
+        ddl_test.addImport("portico_sql", mod);
+        const ddl_step = b.step("test-sql-ddl", "Test DDL generation offline");
+        _ = addTestRun(b, ddl_step, "test-sql-ddl-run", ddl_test);
+        sql_test_step.dependOn(ddl_step);
         const contract_options = b.addOptions();
         contract_options.addOption(?u16, "mysql_port", b.option(u16, "sql-test-mysql-port", "Loopback port for a disposable MySQL contract fixture"));
         contract_options.addOption(?[]const u8, "mysql_ca", b.option([]const u8, "sql-test-mysql-ca", "Optional CA file to require and verify TLS for the MySQL fixture"));
