@@ -3,6 +3,7 @@ const std = @import("std");
 const core = @import("core");
 const domain = @import("domain");
 const user_dao = @import("user_dao");
+const user_error = @import("user_error");
 
 const User = domain.User;
 const UserId = domain.UserId;
@@ -79,7 +80,7 @@ pub fn page(
     return .{ .records = out[0..n], .total = total, .page = q.page, .page_size = q.page_size };
 }
 
-pub fn deleteById(self: *MemoryUserDao, id: UserId) bool {
+pub fn deleteById(self: *MemoryUserDao, id: UserId) user_error.DaoError!bool {
     self.lock();
     defer self.unlock();
     for (self.rows.items, 0..) |u, i| if (u.id == id) {

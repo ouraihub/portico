@@ -84,6 +84,7 @@ pub fn addUsersExample(
     });
     dao_impl.addImport("domain", domain);
     dao_impl.addImport("user_dao", dao_api);
+    dao_impl.addImport("user_error", errors);
     dao_impl.addImport("core", core);
 
     // MySQL DAO — 仅在 -Dsql=true 时可用

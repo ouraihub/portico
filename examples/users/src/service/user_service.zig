@@ -51,7 +51,11 @@ pub fn UserService(comptime Dao: type) type {
         }
 
         pub fn deleteById(self: *Self, id: domain.UserId) user_error.ServiceError!void {
-            if (!self.dao.deleteById(id)) return error.UserNotFound;
+            const deleted = self.dao.deleteById(id) catch |err| switch (err) {
+                error.DatabaseError => return error.DatabaseError,
+                else => return error.DatabaseError,
+            };
+            if (!deleted) return error.UserNotFound;
         }
     };
 }

@@ -53,7 +53,7 @@ const FakeDao = struct {
         };
         return .{ .records = out[0..n], .total = seen, .page = q.page, .page_size = q.page_size };
     }
-    pub fn deleteById(self: *FakeDao, id: domain.UserId) bool {
+    pub fn deleteById(self: *FakeDao, id: domain.UserId) !bool {
         for (&self.slots) |*slot| if (slot.*) |u| if (u.id == id) {
             slot.* = null;
             return true;

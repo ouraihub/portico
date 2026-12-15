@@ -13,6 +13,24 @@ pub const PageResult = @import("core").PageResult;
 /// a query returns bytes owned by the caller's arena. Null uses `?Blob`.
 pub const Blob = struct { bytes: []const u8 };
 
+/// 统一的数据库错误类型。各后端内部错误均映射到此错误集。
+pub const SqlError = error{
+    /// 连接池资源耗尽
+    PoolExhausted,
+    /// SQL 执行/解析失败
+    ServerError,
+    /// 连接建立失败
+    ConnectionError,
+    /// 内存不足
+    OutOfMemory,
+    /// 违反唯一/外键等约束
+    Constraint,
+    /// 数据库忙（锁等待超时）
+    Busy,
+    /// 配置参数无效
+    InvalidConfiguration,
+};
+
 pub const Backend = enum { mysql, sqlite, mssql };
 
 /// 根据后端返回数据库类型。

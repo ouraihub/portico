@@ -48,7 +48,7 @@ pub const MySqlDb = struct {
     allocator: Allocator,
     logger: Logger,
 
-    pub const Error = error{ PoolExhausted, ServerError, ConnectionError, OutOfMemory, Constraint, Busy, InvalidConfiguration };
+    pub const Error = root.SqlError;
     pub const backend = root.Backend.mysql;
 
     /// DI 容器自动调用。注入 Allocator、std.Io、Logger、Config。

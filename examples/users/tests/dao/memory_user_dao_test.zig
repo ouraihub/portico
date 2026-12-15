@@ -21,7 +21,7 @@ test "insert copies caller strings" {
     var arena = std.heap.ArenaAllocator.init(testing.allocator);
     defer arena.deinit();
     const stored = (try dao.findById(u.id, arena.allocator())).?;
-    try testing.expect(dao.deleteById(u.id));
+    try testing.expect(try dao.deleteById(u.id));
     try testing.expectEqualStrings("ann", stored.name);
 }
 
@@ -67,7 +67,7 @@ test "page snapshot remains readable after the record is deleted" {
     const user = try dao.insert(rec("ann", "ann@example.com"));
     var out: [1]domain.User = undefined;
     const snapshot = try dao.page(.{}, &out, arena.allocator());
-    try testing.expect(dao.deleteById(user.id));
+    try testing.expect(try dao.deleteById(user.id));
     try testing.expectEqualStrings("ann", snapshot.records[0].name);
     try testing.expectEqualStrings("ann@example.com", snapshot.records[0].email);
 }
@@ -76,8 +76,8 @@ test "deleteById frees and reports missing" {
     var dao = MemoryUserDao.init(testing.allocator);
     defer dao.deinit();
     const b = try dao.insert(rec("b", "b@x.io"));
-    try testing.expect(dao.deleteById(b.id));
-    try testing.expect(!dao.deleteById(b.id));
+    try testing.expect(try dao.deleteById(b.id));
+    try testing.expect(!try dao.deleteById(b.id));
 }
 
 test "allocation failure leaves no partial row" {

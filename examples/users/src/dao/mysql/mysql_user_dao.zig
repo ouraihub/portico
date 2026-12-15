@@ -91,16 +91,12 @@ pub fn page(
     };
 }
 
-/// 按 ID 删除。数据库错误向上传播，不吞成 false。
-pub fn deleteById(self: *MysqlUserDao, id: UserId) bool {
+/// 按 ID 删除。数据库错误映射为 DatabaseError 向上传播。
+pub fn deleteById(self: *MysqlUserDao, id: UserId) user_error.DaoError!bool {
     const result = self.db.exec(
         "DELETE FROM users WHERE id = ?",
         .{id},
-    ) catch {
-        // 契约是 bool，无法传 error；记录日志后返回 false。
-        // 后续可扩展 DaoError 加 DatabaseError 以区分"不存在"和"数据库故障"。
-        return false;
-    };
+    ) catch return error.DatabaseError;
     return result.affected_rows > 0;
 }
 

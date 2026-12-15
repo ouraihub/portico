@@ -24,7 +24,7 @@ pub const SqliteDb = struct {
     logger: Logger,
     mutex: Io.Mutex = .init,
 
-    pub const Error = error{ ServerError, ConnectionError, OutOfMemory, Constraint, Busy, InvalidConfiguration };
+    pub const Error = root.SqlError;
     pub const backend = root.Backend.sqlite;
 
     /// DI 容器自动调用。注入 Allocator、std.Io、Logger、Config。

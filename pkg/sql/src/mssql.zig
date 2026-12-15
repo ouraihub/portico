@@ -89,16 +89,24 @@ fn logOdbcDiag(_: Logger, handle_type: SQLSMALLINT, handle: SQLHANDLE) void {
 const SQL_COMMIT: SQLSMALLINT = 0;
 const SQL_ROLLBACK: SQLSMALLINT = 1;
 
-/// 从 SQL 字符串中去除末尾的 ORDER BY 子句（不区分大小写）。
+/// 从 SQL 字符串中去除**最外层**的 ORDER BY 子句（不区分大小写）。
+/// 追踪括号深度，忽略子查询内部的 ORDER BY。
 fn stripOrderBy(sql: []const u8) []const u8 {
-    // 从末尾向前找 "ORDER BY"（简单实现，不处理嵌套子查询中的 ORDER BY）
+    // 从末尾向前扫描，记录括号深度（depth > 0 表示在子查询内）
+    var depth: usize = 0;
     var i: usize = sql.len;
-    while (i > 8) {
+    while (i > 0) {
         i -= 1;
-        if (i + 8 <= sql.len) {
+        const c = sql[i];
+        if (c == ')') {
+            depth += 1;
+        } else if (c == '(') {
+            if (depth > 0) depth -= 1;
+        }
+        // 只在最外层（depth == 0）匹配 ORDER BY
+        if (depth == 0 and i + 8 <= sql.len) {
             const chunk = sql[i .. i + 8];
             if (std.ascii.eqlIgnoreCase(chunk, "ORDER BY")) {
-                // 确认前面是空白或行首
                 if (i == 0 or sql[i - 1] == ' ' or sql[i - 1] == '\n' or sql[i - 1] == '\t') {
                     return std.mem.trimEnd(u8, sql[0..i], " \t\n\r");
                 }
@@ -134,35 +142,39 @@ pub const Config = struct {
     database: []const u8 = "",
     /// ODBC 驱动名，默认 SQL Server 自带。
     driver: []const u8 = "ODBC Driver 17 for SQL Server",
+    /// 连接池大小。
+    pool_size: u8 = 4,
 };
 
 pub const MsSqlDb = struct {
+    const max_pool = 32;
+
     env: SQLHENV,
-    dbc: SQLHDBC,
+    /// 连接池：固定大小数组 + mutex + 空闲标记。
+    conns: []SQLHDBC,
+    free: []bool,
+    pool_size: u8,
+    mutex: Io.Mutex = .init,
     io: Io,
     allocator: Allocator,
     logger: Logger,
 
-    pub const Error = error{ PoolExhausted, ServerError, ConnectionError, OutOfMemory };
+    pub const Error = root.SqlError;
     pub const backend = root.Backend.mssql;
 
     /// DI 容器自动调用。注入 Allocator、std.Io、Logger、Config。
     pub fn init(allocator: Allocator, io: Io, logger: Logger, cfg: Config) Error!MsSqlDb {
+        const size = @max(cfg.pool_size, 1);
+        if (size > max_pool) return error.InvalidConfiguration;
+
         // 分配 ODBC 环境
         var env: SQLHENV = null;
         if (!sqlOk(odbc.SQLAllocHandle(SQL_HANDLE_ENV, null, &env)))
             return error.ConnectionError;
         errdefer _ = odbc.SQLFreeHandle(SQL_HANDLE_ENV, env);
-
         _ = odbc.SQLSetEnvAttr(env, SQL_ATTR_ODBC_VERSION, @ptrFromInt(@as(usize, @intCast(SQL_OV_3))), 0);
 
-        // 分配连接句柄
-        var dbc: SQLHDBC = null;
-        if (!sqlOk(odbc.SQLAllocHandle(SQL_HANDLE_DBC, env, &dbc)))
-            return error.ConnectionError;
-        errdefer _ = odbc.SQLFreeHandle(SQL_HANDLE_DBC, dbc);
-
-        // 构建或使用连接串
+        // 构建连接串
         const conn_str = if (cfg.connection_string.len > 0)
             cfg.connection_string
         else blk: {
@@ -175,39 +187,87 @@ pub const MsSqlDb = struct {
         };
         defer if (cfg.connection_string.len == 0) allocator.free(conn_str);
 
-        const rc = odbc.SQLDriverConnect(
-            dbc,
-            null,
-            conn_str.ptr,
-            @intCast(conn_str.len),
-            null,
-            0,
-            null,
-            SQL_DRIVER_NOPROMPT,
-        );
-        if (!sqlOk(rc)) {
-            logOdbcDiag(logger, SQL_HANDLE_DBC, dbc);
-            return error.ConnectionError;
+        // 创建连接池
+        const conns = allocator.alloc(SQLHDBC, size) catch return error.OutOfMemory;
+        errdefer allocator.free(conns);
+        const free_flags = allocator.alloc(bool, size) catch return error.OutOfMemory;
+        errdefer allocator.free(free_flags);
+
+        var created: u8 = 0;
+        errdefer for (conns[0..created]) |c| {
+            _ = odbc.SQLDisconnect(c);
+            _ = odbc.SQLFreeHandle(SQL_HANDLE_DBC, c);
+        };
+
+        for (0..size) |idx| {
+            var dbc: SQLHDBC = null;
+            if (!sqlOk(odbc.SQLAllocHandle(SQL_HANDLE_DBC, env, &dbc)))
+                return error.ConnectionError;
+
+            const rc = odbc.SQLDriverConnect(dbc, null, conn_str.ptr, @intCast(conn_str.len), null, 0, null, SQL_DRIVER_NOPROMPT);
+            if (!sqlOk(rc)) {
+                logOdbcDiag(logger, SQL_HANDLE_DBC, dbc);
+                _ = odbc.SQLFreeHandle(SQL_HANDLE_DBC, dbc);
+                return error.ConnectionError;
+            }
+            conns[idx] = dbc;
+            free_flags[idx] = true;
+            created += 1;
         }
 
-        return .{ .env = env, .dbc = dbc, .io = io, .allocator = allocator, .logger = logger };
+        return .{ .env = env, .conns = conns, .free = free_flags, .pool_size = size, .io = io, .allocator = allocator, .logger = logger };
     }
 
     pub fn deinit(self: *MsSqlDb) void {
-        _ = odbc.SQLDisconnect(self.dbc);
-        _ = odbc.SQLFreeHandle(SQL_HANDLE_DBC, self.dbc);
+        for (self.conns) |c| {
+            _ = odbc.SQLDisconnect(c);
+            _ = odbc.SQLFreeHandle(SQL_HANDLE_DBC, c);
+        }
         _ = odbc.SQLFreeHandle(SQL_HANDLE_ENV, self.env);
+        self.allocator.free(self.conns);
+        self.allocator.free(self.free);
+    }
+
+    /// 从池中获取一个空闲连接。
+    fn acquireConn(self: *MsSqlDb) Error!SQLHDBC {
+        self.mutex.lockUncancelable(self.io);
+        defer self.mutex.unlock(self.io);
+        for (self.free, 0..) |*f, i| {
+            if (f.*) {
+                f.* = false;
+                return self.conns[i];
+            }
+        }
+        return error.PoolExhausted;
+    }
+
+    /// 归还连接到池。
+    fn releaseConn(self: *MsSqlDb, dbc: SQLHDBC) void {
+        self.mutex.lockUncancelable(self.io);
+        defer self.mutex.unlock(self.io);
+        for (self.conns, 0..) |c, i| {
+            if (c == dbc) {
+                self.free[i] = true;
+                return;
+            }
+        }
     }
 
     // ── 查询 API ──────────────────────────────────────────────────────
 
     /// 查询多行，映射为 `[]T`。
     pub fn query(self: *MsSqlDb, comptime T: type, sql: []const u8, params: anytype, arena: Allocator) Error![]T {
+        const dbc = try self.acquireConn();
+        defer self.releaseConn(dbc);
+        return self.queryWith(dbc, T, sql, params, arena);
+    }
+
+    fn queryWith(self: *MsSqlDb, dbc: SQLHDBC, comptime T: type, sql: []const u8, params: anytype, arena: Allocator) Error![]T {
         const start = Io.Clock.Timestamp.now(self.io, .awake);
         const sql_z = arena.dupeSentinel(u8, sql, 0) catch return error.OutOfMemory;
 
         var stmt: SQLHSTMT = null;
-        if (!sqlOk(odbc.SQLAllocHandle(SQL_HANDLE_STMT, self.dbc, &stmt)))
+        if (!sqlOk(odbc.SQLAllocHandle(SQL_HANDLE_STMT, dbc, &stmt)))
             return error.ServerError;
         defer _ = odbc.SQLFreeHandle(SQL_HANDLE_STMT, stmt);
 
@@ -233,11 +293,17 @@ pub const MsSqlDb = struct {
 
     /// 查询单行。
     pub fn queryOne(self: *MsSqlDb, comptime T: type, sql: []const u8, params: anytype, arena: Allocator) Error!?T {
+        const dbc = try self.acquireConn();
+        defer self.releaseConn(dbc);
+        return self.queryOneWith(dbc, T, sql, params, arena);
+    }
+
+    fn queryOneWith(self: *MsSqlDb, dbc: SQLHDBC, comptime T: type, sql: []const u8, params: anytype, arena: Allocator) Error!?T {
         const start = Io.Clock.Timestamp.now(self.io, .awake);
         const sql_z = arena.dupeSentinel(u8, sql, 0) catch return error.OutOfMemory;
 
         var stmt: SQLHSTMT = null;
-        if (!sqlOk(odbc.SQLAllocHandle(SQL_HANDLE_STMT, self.dbc, &stmt)))
+        if (!sqlOk(odbc.SQLAllocHandle(SQL_HANDLE_STMT, dbc, &stmt)))
             return error.ServerError;
         defer _ = odbc.SQLFreeHandle(SQL_HANDLE_STMT, stmt);
 
@@ -262,14 +328,20 @@ pub const MsSqlDb = struct {
 
     /// 执行写操作（INSERT / UPDATE / DELETE）。
     pub fn exec(self: *MsSqlDb, sql: []const u8, params: anytype) Error!root.ExecResult {
+        const dbc = try self.acquireConn();
+        defer self.releaseConn(dbc);
+        return self.execWith(dbc, sql, params);
+    }
+
+    fn execWith(self: *MsSqlDb, dbc: SQLHDBC, sql: []const u8, params: anytype) Error!root.ExecResult {
         const start = Io.Clock.Timestamp.now(self.io, .awake);
         const sql_z = self.allocator.dupeSentinel(u8, sql, 0) catch return error.OutOfMemory;
         defer self.allocator.free(sql_z);
 
         var stmt: SQLHSTMT = null;
-        const alloc_rc = odbc.SQLAllocHandle(SQL_HANDLE_STMT, self.dbc, &stmt);
+        const alloc_rc = odbc.SQLAllocHandle(SQL_HANDLE_STMT, dbc, &stmt);
         if (!sqlOk(alloc_rc)) {
-            logOdbcDiag(self.logger, SQL_HANDLE_DBC, self.dbc);
+            logOdbcDiag(self.logger, SQL_HANDLE_DBC, dbc);
             return error.ServerError;
         }
         defer _ = odbc.SQLFreeHandle(SQL_HANDLE_STMT, stmt);
@@ -366,41 +438,52 @@ pub const MsSqlDb = struct {
 
     pub const Tx = struct {
         db: *MsSqlDb,
+        dbc: SQLHDBC,
         committed: bool = false,
 
         pub fn query(self: *Tx, comptime T: type, sql: []const u8, params: anytype, arena: Allocator) Error![]T {
-            return self.db.query(T, sql, params, arena);
+            return self.db.queryWith(self.dbc, T, sql, params, arena);
         }
 
         pub fn queryOne(self: *Tx, comptime T: type, sql: []const u8, params: anytype, arena: Allocator) Error!?T {
-            return self.db.queryOne(T, sql, params, arena);
+            return self.db.queryOneWith(self.dbc, T, sql, params, arena);
         }
 
         pub fn exec(self: *Tx, sql: []const u8, params: anytype) Error!root.ExecResult {
-            return self.db.exec(sql, params);
+            return self.db.execWith(self.dbc, sql, params);
         }
 
         pub fn commit(self: *Tx) Error!void {
-            if (!sqlOk(odbc.SQLEndTran(SQL_HANDLE_DBC, self.db.dbc, SQL_COMMIT)))
+            if (!sqlOk(odbc.SQLEndTran(SQL_HANDLE_DBC, self.dbc, SQL_COMMIT))) {
+                _ = odbc.SQLEndTran(SQL_HANDLE_DBC, self.dbc, SQL_ROLLBACK);
+                self.restoreAndRelease();
                 return error.ServerError;
+            }
             self.committed = true;
-            // 恢复自动提交
-            _ = odbc.SQLSetConnectAttr(self.db.dbc, SQL_ATTR_AUTOCOMMIT, @ptrFromInt(SQL_AUTOCOMMIT_ON), 0);
+            self.restoreAndRelease();
         }
 
         pub fn deinit(self: *Tx) void {
             if (!self.committed) {
-                _ = odbc.SQLEndTran(SQL_HANDLE_DBC, self.db.dbc, SQL_ROLLBACK);
-                _ = odbc.SQLSetConnectAttr(self.db.dbc, SQL_ATTR_AUTOCOMMIT, @ptrFromInt(SQL_AUTOCOMMIT_ON), 0);
+                _ = odbc.SQLEndTran(SQL_HANDLE_DBC, self.dbc, SQL_ROLLBACK);
+                self.restoreAndRelease();
             }
+        }
+
+        fn restoreAndRelease(self: *Tx) void {
+            _ = odbc.SQLSetConnectAttr(self.dbc, SQL_ATTR_AUTOCOMMIT, @ptrFromInt(SQL_AUTOCOMMIT_ON), 0);
+            self.db.releaseConn(self.dbc);
         }
     };
 
-    /// 开始事务。
+    /// 开始事务。从池中获取专用连接并关闭 autocommit。
     pub fn begin(self: *MsSqlDb) Error!Tx {
-        if (!sqlOk(odbc.SQLSetConnectAttr(self.dbc, SQL_ATTR_AUTOCOMMIT, @ptrFromInt(SQL_AUTOCOMMIT_OFF), 0)))
+        const dbc = try self.acquireConn();
+        if (!sqlOk(odbc.SQLSetConnectAttr(dbc, SQL_ATTR_AUTOCOMMIT, @ptrFromInt(SQL_AUTOCOMMIT_OFF), 0))) {
+            self.releaseConn(dbc);
             return error.ServerError;
-        return .{ .db = self };
+        }
+        return .{ .db = self, .dbc = dbc };
     }
 
     // ── 内部 ──────────────────────────────────────────────────────────
